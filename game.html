@@ -7125,7 +7125,7 @@ body.vbattle .passes .pass{background:none!important;border:0!important;border-i
 .ledger .mcards .mcard .mcb span .ri{width:14px;height:14px;vertical-align:-3px;margin-right:2px;image-rendering:pixelated}
 /* 피로도 막대 — 경험치와 같은 틀 · 수치는 왼쪽, 채움은 붉은 막대(적 체력 그림) (2026-11-11) */
 .ledger .mcards .mcard .mcb.ft{height:16px;min-height:16px;border-width:4px 6px;border-image:url("map/체력-틀.png") 4 8 4 8 fill / 4px 8px 4px 8px round;overflow:visible;width:calc(86% - 66px);margin-left:66px;box-sizing:border-box}
-.ledger .mcards .mcard .mcb.ft u{background:url("map/체력-적.png") 0 0/8px 100% repeat-x;filter:none;image-rendering:pixelated}
+.ledger .mcards .mcard .mcb.ft u,.mcard .mcb.ft u{background:url("map/피로도-게이지-채움.png") 0 0/8px 100% repeat-x;filter:none;image-rendering:pixelated}   /* 받은 그림 (2026-11-29) */
 .ledger .mcards .mcard .mcb.ft span{inset:auto;left:-72px;width:62px;top:50%;transform:translateY(-50%);z-index:1;font-size:12px;line-height:14px;display:flex;align-items:center;justify-content:flex-end;gap:3px;color:#f0e2c4;text-shadow:0 1px 0 #000,0 0 4px #000;white-space:nowrap}
 .ledger .mcards .mcard .mcb.ft span .ri{width:13px;height:13px;margin:0}
 .ledger .mcards .mcard .dchip.kw{background:none!important;text-decoration:none!important;box-shadow:none!important}
@@ -7953,7 +7953,6 @@ const fxPick = a => a[Math.floor(fxRand() * a.length)];
       (유니티 엔진 · 시뮬레이터) 규칙도 이것을 부른다. 두 벌로 적으면 언젠가 어긋난다. */
 function soulReviveStand(r){
   if(!r||!r.t) return;
-  if(r.t.down&&run&&run.heroes&&run.heroes.indexOf(r.t)>=0) fatRevive(r.t);
   r.t.hp=r.hp; r.t.down=0;
   if(!r.t.slot&&r.to&&!allUnits().some(u=>u!==r.t&&u.slot===r.to)) r.t.slot=r.to;   /* 쓰러진 자리(downSlot)에서 일어선다 — 칸이 0 이면 그려지지 않아 사라져 보였다 */
   r.t.downSlot=0; if(B) B.mins=(B.mins||[]).filter(m=>m!==r.m);
@@ -10336,7 +10335,7 @@ const DEB_SHEET={
   /* 취약 · 피로 — 받은 띄 (status-fatigue-vulnerable-apply-v1, 2026-11-29). 칸 길이는 usage.json 그대로,
      멈춤은 4번째 칸(at:3) — 취약 110ms · 피로 180ms. 취약은 몸통 가운데 · 피로는 머리 위 */
   vuln:{key:"fx_deb_vuln",ms:[55,65,75,120,90,80,70,65],at:3,hold:110,y:0.5,px:120,glow:"#c0392b"},
-  fatigue:{key:"fx_deb_fatigue",ms:[70,70,80,110,90,80,70,70],at:3,hold:180,y:0.26,px:120,glow:"#8d6a9f"}};
+  tired:{key:"fx_deb_fatigue",ms:[70,70,80,110,90,80,70,70],at:3,hold:180,y:0.26,px:120,glow:"#8d6a9f"}};
 function debSheetFX(side,slot,k,SH,src,r,keep,done){
   const l=document.getElementById("fx"); if(!l){ done(); return }
   const x=r.left+r.width/2, y=r.top+r.height*SH.y;
@@ -17229,9 +17228,7 @@ const COMMON=[
    h=>{ (run.after=run.after||[]).push({item:engBookMake(engBookN(),0)}) }),
  R("상급: 각인서","상급","무작위 긍정적인 각인이 3개 적힌 각인서를 얻습니다.",
    h=>{ (run.after=run.after||[]).push({item:engBookMake(3,0)}) }),
- R("목 축이기","하급","피로도가 10 감소합니다. 금화를 4개 얻습니다.",h=>{ fatAdd(h,-10); run.gold+=4 }),
- R("추가 작업","하급","피로도가 15 증가합니다. 금화를 11개 얻습니다.",h=>{ fatAdd(h,15); run.gold+=11 }),
- R("채광","하급","피로도가 15 증가합니다. 제련석을 6개 얻습니다.",h=>{ fatAdd(h,15); run.stone=(run.stone||0)+6 }),
+ /* 피로도 보상 셋(목 축이기 · 추가 작업 · 채광)은 피로도 개편으로 내렸다 (사용자 2026-11-29) */
  R("상인과 인사","하급","떠돌이 상인의 평판이 5 상승합니다. 금화를 5개 얻습니다.",h=>{ repAdd("merchant",5,"상인과 인사"); run.gold+=5 }),
  R("브란과 하이파이브","하급","브란의 평판이 5 상승합니다. 제련석을 2개 얻습니다.",h=>{ repAdd("smith",5,"브란과 하이파이브"); run.stone=(run.stone||0)+2 }),
  R("정찰대장과 냄새맡기","하급","정찰대장의 평판이 5 상승합니다. 활동량을 1 얻습니다.",
@@ -21500,33 +21497,74 @@ function skOpen(h,i){ if(i<2) return true; if(typeof run!=="undefined"&&run&&run
 function mastUnlockOk(h,i){ return !!(h&&h.skOpen&&!mastLegacy()&&(i===2||i===3)&&!h.skOpen[i]&&(i===2||h.skOpen[2])&&(h.mastery||0)>=MAST_UNLOCK[i]) }
 function mastUnlock(h,i){ if(!mastUnlockOk(h,i)) return false; h.mastery-=MAST_UNLOCK[i]; h.skOpen[i]=1; return true }
 function skLockTxt(h,i){ return h&&h.skOpen&&!mastLegacy()?(i===3&&!h.skOpen[2]?`3번 기술 해제 뒤 숙련도 ${MAST_UNLOCK[3]}`:`숙련도 ${MAST_UNLOCK[i]}${[0,3,6].indexOf(MAST_UNLOCK[i]%10)>=0?"으로":"로"} 해제`):`${UNLOCK[i]}레벨에 열림` }   /* 21 · 24 · 26 을 하급 → 중급 (사용자 2026-10-23) */
-/* ═══════════ 피로도 (사용자 2026-11-10) ═══════════
-   대원마다 0~100, 처음 30. 쓰러졌다 일어나면 50 에서 다시.
-   ★ 굴림은 **대원마다 따로** (확률도 대원마다). 게임 주사위(Math.random)를 쓴다 — 규칙이다.
-   ★ 피로도가 하는 일은 「성향」에서 나온다(이번에는 안 넣었다) — 지금은 쌓이고 보이기만 한다.
-   올리고 내리는 것은 fatAdd 한 곳. 표시는 fatOf. */
-const FAT_START=30, FAT_REVIVE=50, FAT_MAX=100;
-const FAT_INCENSE=10, FAT_REST=10;            /* 향초 · 지도 쉼터 휴식하기 — 모든 대원 −10 */
-function fatOf(h){ return h?(h.fat==null?FAT_START:h.fat):0 }
-function fatAdd(h,v){ if(!h||!v) return 0; const was=fatOf(h);
-  h.fat=Math.max(0,Math.min(FAT_MAX,was+v)); return h.fat-was }
-const fatRoll=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
-/* p 확률로 a~b — 대원마다 따로 굴린다 */
-function fatChance(list,p,a,b){ (list||[]).forEach(h=>{ if(h&&Math.random()<p) fatAdd(h,fatRoll(a,b)) }) }
+/* ═══════════ 피로도 (사용자 2026-11-29 · 2026-11-30) ═══════════
+   전투 안의 게이지 하나다. 0 에서 차 올라 한도(기본 20)에 닿으면 「피로」가 걸린다.
+     차는 것 : 피해를 받음(한 번에 1) · 기술 사용(기술마다) · 행동(카드 내기 1) · 사건
+     차면   「피로」 — 한 턴 동안 아무것도 못 하고, 피로도는 0 으로 돌아간다
+     라운드 : 라운드가 열릴 때 0 (사용자 2026-11-30)
+   한도는 주둔지 휴식소의 「목욕」으로 **대원 하나**에게 +5/10/15/20/25 (시설 레벨별, 원정 내내 h.fatUp).
+
+   ⚠️ 2026-11-30 에 옛 「원정 피로도」(0~100, 지도를 걸으며 쌓이고 향초 · 쉼터로 줄이던 것)를 **통째로 갈아치웠다.**
+     지도 이동 · 전투 입장 · 다른 대원 쓰러짐 · 구역 진입 · 오염도로 차던 것은 다 지웠다 (사용자 2026-11-30).
+     성향도 이제 피로도와 상관이 없다 — 선 · 악 발동 확률은 10% 로 고정이다 (disposition.js 의 DISP_BASE).
+     향초(상점)는 쓸 데가 없어 품목에서 뺐다.
+
+   ★ 올리고 내리는 곳은 fatAdd 하나. 한도는 fatCapOf 하나. 기술이 채우는 양은 fatSkill 하나. */
+const FAT_CAP=20;                              /* 모든 대원의 바탕 한도 */
+const FAT_BATH=[5,10,15,20,25];                /* 목욕 — 휴식소 단계별로 한도가 이만큼 오른다 */
+const FAT_HIT=1;                               /* 피해를 한 번 받을 때 */
+const FAT_MOVE=1;                              /* 「행동」 — 움직이기로 한 칸 옮길 때 */
+/* 한도 = 바탕 20 + 목욕(h.fatUp) + 오늘 하루 기록(맑은 아침) */
+function fatCapOf(h){ return FAT_CAP+((h&&h.fatUp)||0)+((typeof recOnV==="function"&&recOnV("fatCap"))||0) }
+function fatOf(h){ return h?(h.fat||0):0 }
+/* 기술 하나가 채우는 양 — 총괄 노트의 「피로도」 칸(s.fat)이 채워지기 전까지는 비용으로 어림한다.
+   ⚠️ 값을 적을 곳은 기술 정의의 fat 하나다. 여기 비용 셈은 그것이 없을 때의 임시값이다 */
+function fatSkill(h,i,s){
+  if(!s) return 0;
+  if(s.fat!=null) return s.fat;
+  if(h&&!h.isMin&&i===3) return 5;             /* 궁극기 */
+  if(s.costType&&s.costType!=="mana") return 2;   /* 마나가 아닌 자원은 비용으로 못 견준다 */
+  const c=s.cost||0;
+  return c>=3?4:c>=2?3:2;
+}
+/* 늘리고 줄이는 한 곳. 다 차면 「피로」가 걸리고 0 으로 돌아간다 */
+function fatAdd(h,v){
+  if(!h||!v) return 0;
+  const cap=fatCapOf(h), was=fatOf(h);
+  h.fat=Math.max(0,Math.min(cap,was+v));
+  const d=h.fat-was;
+  if(v>0&&h.fat>=cap) fatBurst(h);
+  return d;
+}
+/* 한도에 닿았다 — 한 턴 동안 아무것도 못 한다 */
+function fatBurst(h){
+  h.fat=0;
+  if(typeof B==="undefined"||!B||B.over) return;
+  if(!h.hp||h.hp<=0||h.down) return;
+  if(typeof run==="undefined"||!run||!run.heroes||run.heroes.indexOf(h)<0) return;
+  if(deb(h,"tired")>0) return;                 /* 이미 지쳐 있다 */
+  addDeb(h,"tired",1,null);                    /* 상태 칸 · 부여 띠 · 녹음은 addDeb 한 길로 */
+  (h.tiredNew=1);                              /* 건 그 턴은 세지 않는다 — 잠금(lockNew)과 같은 결 */
+  if(typeof say==="function") say(`${h.name}${jo(h.name,"ig")} 지쳤습니다 — 한 턴 동안 아무것도 할 수 없습니다.`,"t2");
+}
+/* 지금 지쳐 있는가 — doSkill · 카드 내기 · 이동이 묻는 한 곳 */
+function fatTired(h){ return !!(h&&typeof deb==="function"&&deb(h,"tired")>0) }
+/* 내 턴이 끝날 때 하나씩 (건 턴은 건너뛴다) */
+function fatTiredTick(h){
+  if(!h||!h.deb) return;
+  if(h.tiredNew){ h.tiredNew=0; return }
+  if(h.deb.tired>0&&--h.deb.tired<=0){
+    h.deb.tired=0;
+    if(typeof say==="function") say(`${h.name}의 피로가 풀립니다.`,"t3");
+  }
+}
+/* 라운드가 열릴 때 — 0 에서 다시 (사용자 2026-11-30) */
+function fatRoundReset(h){ if(h){ h.fat=0; h.tiredNew=0; if(h.deb) h.deb.tired=0 } }
+/* 전장에 선 대원 — 사건 · 기록이 모두에게 걸 때 */
 const fatParty=()=>(typeof run!=="undefined"&&run&&run.heroes&&!run.sandbox)?run.heroes:[];
-/* 늘어나는 것 */
-function fatBattleIn(){ fatChance(fatParty(),0.5,1,5) }                    /* 전투 입장 — 50% +1~5 */
-function fatStep(){ fatChance(fatParty(),0.05,1,2) }                       /* 지도에서 한 칸 — 5% +1~2 */
-function fatEnter(cell){                                                   /* 구역에 들어설 때 */
-  if(cell&&cell.t==="event") fatChance(fatParty(),0.5,1,2);                /* 미지의 구역 — 50% +1~2 */
-  if((run.taint||0)>=50) fatChance(fatParty(),0.1,1,2) }                   /* 오염도 50 이상 — 아무 구역 10% +1~2 */
-function fatAllyDown(h){                                                   /* 전투에서 다른 대원이 쓰러짐 — +5~20 */
-  fatParty().forEach(x=>{ if(x!==h&&!x.down&&x.hp>0) fatAdd(x,fatRoll(5,20)) }) }
-/* 줄어드는 것 */
-function fatBattleWon(){ fatChance(fatParty(),0.4,-3,-1) }                 /* 전투 승리 — 40% −1~3 */
-function fatAll(v){ fatParty().forEach(h=>fatAdd(h,v)) }                   /* 모두 — 향초 · 쉼터 휴식 · 목욕 */
-/* 쓰러졌다 일어남 — 50 에서 다시 */
-function fatRevive(h){ if(h) h.fat=FAT_REVIVE }
+function fatAll(v){ fatParty().forEach(h=>{ if(!h.down) fatAdd(h,v) }) }
+/* 목욕 — 대원 하나의 한도를 올린다 (원정 내내) */
+function fatBath(h,v){ if(!h||!(v>0)) return 0; h.fatUp=(h.fatUp||0)+v; return v }
 /* ═══════════ 성향 (사용자 2026-11-10) ═══════════
    원정 시작 · 새 대원 영입 때 무작위 (h.disp = {good:[…], bad:[…]}).
    ★ 2026-11-17 : 없음 50% · 1개 30% · 2개 20%, 하나하나 선 · 악 무작위 (전에는 선 1~2 · 악 1~2).
@@ -21586,11 +21624,15 @@ function dispGive(h){ if(!h||h.disp||!dispOn()) return;   /* 시뮬은 굴리지
 /* 성향마다의 오차 ±15% — 얻을 때 한 번 굴려 h.dispOff 에 (옛 저장본은 처음 볼 때) */
 const DISP_SWAY=.15;
 function dispSway(h,n){ const o=h.dispOff||(h.dispOff={}); if(o[n]==null) o[n]=Math.round((Math.random()*2-1)*DISP_SWAY*100)/100; return o[n] }
-/* 발현 확률 바탕 — 악 = 피로도% · 선 = (100 − 피로도)% (사용자 2026-11-17). 오차는 dispChance 가 더한다 */
-function dispP(h,good){ const f=fatOf(h)/FAT_MAX; return good?1-f:f }
+/* 발현 확률 바탕 — 선 · 악 모두 10% 고정 (사용자 2026-11-29 : 피로도와 무관).
+   사건으로 오르내릴 수 있다 — run.dispBias[이름] 에 쌓인다. 오차는 dispChance 가 더한다 */
+const DISP_BASE=.10;
+function dispP(h,good){ const b=(run&&run.dispBias&&run.dispBias[h&&h.name])||0; return Math.max(0,Math.min(1,DISP_BASE+b)) }
+/* 사건이 발동 확률을 올리고 내린다 (백분율) */
+function dispBias(h,pc){ if(!h||!run) return; run.dispBias=run.dispBias||{}; run.dispBias[h.name]=((run.dispBias[h.name]||0)+pc/100) }
 /* 지금 발동 확률 0~1 — 피로도 · 오차 · 조급함 배율 (dispFire 와 같은 셈, 화면이 보여 준다) */
 function dispChance(h,n){ if(!h) return 0; const good=!!DISP_GOOD[n];
-  let p=Math.max(0,Math.min(1,dispP(h,good)+dispSway(h,n))); const T=DISP_BAD[n]; if(T&&T.scale) p*=T.scale; return p }
+  let p=Math.max(0,Math.min(1,dispP(h,good)*(1+dispSway(h,n))));   /* 오차는 비율로 — 바탕이 10% 라 더하면 바탕이 묻힌다 (2026-11-29) */ const T=DISP_BAD[n]; if(T&&T.scale) p*=T.scale; return p }
 /* 이 대원에게 그 성향이 있고 지금 발현하나 */
 function dispFire(h,n){
   if(!dispOn()||!h||!h.disp) return false;
@@ -21851,7 +21893,7 @@ const GAR_MAKE={"infirmary":{gold:5,h:6},"scout-lodge":{gold:10,h:6},"forge":{go
 const GAR_MAX=5;
 /* 단계별 값 */
 const GAR_V={
-  revivePct:[30,40,50,60,70], healPct:[30,40,50,60,70], bathFat:[25,30,35,40,45],
+  revivePct:[30,40,50,60,70], healPct:[30,40,50,60,70], bathFat:FAT_BATH,   /* 피로도 한도 +5/10/15/20/25 (사용자 2026-11-29) */
   trainExp:[0,20,35,50,65],                       /* 2단계부터 */
   bellAct:[7,8,9,10,11], bellSilver:[1,2,3,4,5], bellCleanse:[40,45,50,55,60],
   smeltDay:[1,2,3,4,5], hardenPct:[0,30,40,50,60], hardenStone:5,   /* 벼림 2단계부터 — 1단계 값(20)은 쓰지 않는다 */
@@ -21936,7 +21978,7 @@ function garActs(){
    {k:"rest", fac:"infirmary", obj:"rest-bed", n:"휴식", silver:1, daily:0,
     d:()=>`모든 대원의 체력을 ${garV("healPct","infirmary")}% 회복시킵니다.`, ok:()=>!coreFx("noRest"), why:()=>coreFx("noRest")?"잔혹한 세계핵 — 휴식할 수 없습니다.":""},
    {k:"bath", fac:"infirmary", obj:"bath-tub", n:"목욕", silver:1, daily:0,
-    d:()=>`모든 대원의 피로도를 ${garV("bathFat","infirmary")} 감소시킵니다.`, ok:()=>true, why:()=>""},
+    d:()=>`대원 하나를 골라 피로도 한도를 ${garV("bathFat","infirmary")} 늘립니다.`, ok:()=>true, why:()=>""},
    {k:"bell", fac:"bell-tower", obj:"bell-and-rope", n:"종 울리기", silver:0, daily:0,
     d:()=>`밤을 넘깁니다. 오염도가 ${garV("bellCleanse","bell-tower")} 감소합니다.`, ok:()=>!!run.night, why:()=>run.night?"":"18시가 지나야 종을 울릴 수 있습니다."},
    {k:"train", fac:"training-hall", obj:"practice-dummy", n:"수련", silver:1, daily:1, need:2,
@@ -21988,12 +22030,14 @@ function garDo(k,arg){
   const a=garActs().find(x=>x.k===k); if(!a||garWhy(a)) return null;
   const pay=()=>{ run.silver-=a.silver||0; run.gar.used[k]=(run.gar.used[k]||0)+1 };
   if(k==="revive"){ pay(); const p=garV("revivePct","infirmary"); let n=0;
-    run.heroes.forEach(h=>{ if(h.down){ h.down=0; h.hp=Math.max(1,Math.round(h.maxHp*p/100)); fatRevive(h); n++ } });
+    run.heroes.forEach(h=>{ if(h.down){ h.down=0; h.hp=Math.max(1,Math.round(h.maxHp*p/100)); n++ } });
     return `쓰러진 대원 ${n}명이 체력 ${p}%로 일어났습니다.` }
   if(k==="rest"){ pay(); const p=garV("healPct","infirmary");
     run.heroes.forEach(h=>{ if(!h.down) h.hp=Math.min(h.maxHp,h.hp+Math.round(h.maxHp*p/100)) });
     return `모든 대원이 체력을 ${p}% 회복했습니다.` }
-  if(k==="bath"){ pay(); const v=garV("bathFat","infirmary"); fatAll(-v); return `모든 대원의 피로도가 ${v} 감소했습니다.` }
+  if(k==="bath"){ const h=(run.heroes||[]).find(x=>x.name===arg)||(run.heroes||[])[0]; if(!h) return null;
+    pay(); const v=garV("bathFat","infirmary"); fatBath(h,v);
+    return `${h.name}의 피로도 한도가 ${v} 늘어 ${fatCapOf(h)}가 됐습니다.` }
   if(k==="bell"){ pay(); const v=garV("bellCleanse","bell-tower"); addTaint(-v); if(!run.lost) nextDay(1); return `종소리가 밤을 걷어 냅니다. 오염도가 ${v} 감소했습니다.` }
   if(k==="train"){ pay(); const v=garV("trainExp","training-hall"); run.pendingLv=run.pendingLv||[];
     run.heroes.forEach(h=>{ if(!h.down) addExp(h,v) }); return `모든 대원이 경험치를 ${v} 얻었습니다.` }
@@ -22536,11 +22580,14 @@ function garPanel(k){
   if(k==="scout") garScoutOddsBody(body);
   if(k==="shelter") garShelterBody(body);
   if(k==="assay") garAssayBody(body);
+  if(k==="bath"){ garBathPick();
+    body.querySelectorAll(".bathpick").forEach(r=>{ r.onclick=()=>{ const h=(run.heroes||[]).find(x=>x.name===r.dataset.h);
+      if(!h||h.down) return; GAR_BATH=h.name; try{ SFX.play("click") }catch(e){} render() } }) }
   /* 정찰 보상은 여기서 받지 않는다 — 정찰대장을 누른다 (2026-11-11) */
   const go=a.panel?null:box.querySelector(".gpgo");   /* 벼림처럼 창이 단추를 따로 다는 활동은 건드리지 않는다 */
   if(go) go.onclick=()=>{ if(go.disabled) return; go.disabled=true;   /* 한 번만 */
     if(k==="train"&&!go.dataset.played){ go.dataset.played="1"; garTrainPlay(box,()=>{ go.disabled=false; go.onclick() }); return }   /* 허수아비를 친 뒤에 경험치 */
-    const res=garDo(k); GAR_UI.panel=null;
+    const res=garDo(k,k==="bath"?garBathPick():undefined); GAR_UI.panel=null;
     if(res==null){ render(); return }
     if(k==="smelt"){ garSfx(GAR_ACT_SND.smelt); render(); return }   /* 제련 화면으로 */
     if(res) toast(res);
@@ -22578,6 +22625,12 @@ function garTrainPlay(box,done){
   step() }
 /* 활동 창 단추의 말 (사용자 2026-11-10 밤 시안 「휴식하기」) */
 const GAR_VERB={revive:"치료하기",rest:"휴식하기",bath:"목욕하기",bell:"종 울리기",train:"수련하기",scout:"정찰 보내기",shelter:"쉼터 배치하기",smelt:"제련하기",assay:"감정하기"};
+/* 목욕 — 한도를 올릴 대원 하나 (사용자 2026-11-29). 창을 열 때 첫 사람으로 선다 */
+let GAR_BATH=null;
+function garBathPick(){ const L=(run.heroes||[]).filter(h=>!h.down);
+  if(!L.length) return null;
+  if(!GAR_BATH||!L.some(h=>h.name===GAR_BATH)) GAR_BATH=L[0].name;
+  return GAR_BATH }
 /* 대원 줄 — 하면 어떻게 되나를 미리 (규칙 garDo 와 같은 셈. 바꾸지 않고 보기만) */
 function garPrevRows(k){
   const row=(cls,face,name,st,pb,pa,num,gain)=>`<div class="rrow ${cls}"><div class="expart">${face}</div>
@@ -22590,9 +22643,11 @@ function garPrevRows(k){
       const a=k==="revive"?(h.down?Math.max(1,Math.round(m*p/100)):b):(h.down?0:Math.min(m,b+Math.round(m*p/100)));
       const r={b:b,a:a,m:m,down:h.down&&k==="rest",rev:h.down&&k==="revive"}, st=restRowState(r,pc(a,m));
       return row(st[0],figure(h.name),h.name,st[1],pc(b,m),pc(a,m),r.down?"—":`${b} → <b>${a}</b> / ${m}`,a>b?`+${a-b}`:"") }).join("") }
-  if(k==="bath"){ const v=garV("bathFat","infirmary");
-    return run.heroes.map(h=>{ const f0=fatOf(h), f1=Math.max(0,f0-v);
-      return row(f1<f0?"ok":"full",figure(h.name),h.name,`피로도 ${f1}`,pc(f0,FAT_MAX),pc(f1,FAT_MAX),`${f0} → <b>${f1}</b> / ${FAT_MAX}`,f0>f1?`-${f0-f1}`:"") }).join("") }
+  if(k==="bath"){ const v=garV("bathFat","infirmary"), M=FAT_CAP+FAT_BATH[FAT_BATH.length-1], sel0=garBathPick();
+    return run.heroes.map(h=>{ const c0=fatCapOf(h), c1=c0+v, on=!h.down&&sel0===h.name;
+      return `<div class="bathpick${on?" on":""}" data-h="${esc(h.name)}">`+
+        row(h.down?"down":(on?"ok":"full"),figure(h.name),h.name,h.down?"쓰러짐":`한도 ${on?c1:c0}`,
+            pc(c0,M),pc(on?c1:c0,M),h.down?"—":`${c0}${on?` → <b>${c1}</b>`:""}`,on?`+${v}`:"")+`</div>` }).join("") }
   if(k==="train"){ const v=garLv("training-hall")>=2?garV("trainExp","training-hall"):GAR_V.trainExp[1];
     return run.heroes.map(h=>{ if(h.down) return row("down",figure(h.name),h.name,"쓰러짐",0,0,"—","");
       const need=needExp(h.lv), e0=h.exp, e1=e0+v, up=h.lv<30&&e1>=need;
@@ -24633,13 +24688,14 @@ const DEBUFF={
  duel :{n:"도전장",d:"유망주에게 피해를 100 줄 때까지 다른 모든 대상이 정지 상태가 됩니다.",c:"#c04040"},
  exec :{n:"처형",d:"턴이 끝날 때, 누적된 처형보다 체력이 낮다면 쓰러집니다. 부정 보호막 1개가 처형 10을 지웁니다.",c:"#8a1c1c"},
  dmgDn:{n:"감소",d:"감소 수치만큼 줄 수 있는 피해량이 감소합니다.",c:"#d95a50"},   /* 이름 · 글 — 사용자 2026-11-03 */
+ tired:{n:"피로",d:"피로도가 한도에 닿았습니다. 한 턴 동안 아무것도 할 수 없습니다.",c:"#8d6a9f"},   /* 사용자 2026-11-29 */
  vuln :{n:"취약",d:"표식입니다. 그 자체로는 아무 일도 하지 않고, 일부 기술과 보상이 조건으로 읽습니다.",c:"#c0392b"},   /* 사용자 2026-11-30 — 효과 없는 상시 표식 디버프 */
  bleed:{n:"출혈",d:"이 대상이 피해를 받을 때, 중첩만큼 추가 피해를 입고 출혈이 1 감소합니다.",c:"#b8323a"}   /* 사용자 2026-11-21 — 기술로 맞을 때만 (bleedPop) */
 };
 const INFECT_TIP="턴이 끝날 때 피해를 1(추가 ∴) 주고 감염 중첩을 1 감소";
 const DEB_KEYS=Object.keys(DEBUFF);
 /* 무작위로 거는 상태 이상 — 광기의 투기장 셋(상처 · 오늘의 주인공 · 도전장)은 적이 대원에게만 거는 것이라 뺀다 (2026-11-03) */
-const DEB_RAND=DEB_KEYS.filter(k=>["wound","star","duel","exec","dmgDn","bleed","vuln"].indexOf(k)<0);
+const DEB_RAND=DEB_KEYS.filter(k=>["wound","star","duel","exec","dmgDn","bleed","vuln","tired"].indexOf(k)<0);
 function deb(u,k){ return (u&&u.deb&&u.deb[k])||0 }
 /* 출혈 (사용자 2026-11-21) — 이 대상이 피해를 받을 때 중첩만큼 추가 피해, 출혈 −1.
    ⚠️ 출혈 피해도 「피해」라 그냥 두면 출혈이 출혈을 다시 터뜨려 끝없이 돈다 — B._bleeding 깃발로 막는다.
@@ -24659,7 +24715,7 @@ function bleedPop(u,src){
 }
 const uid=x=>!x?"":(x.isFoe||x.id!=null&&x.maxHp!=null&&!x.sk?"F"+x.id:"H"+x.name);
 /* 걸리는 순간의 녹음 — art/소리/<이름>.wav (사용자 2026-10-06) */
-const DEB_SND={vuln:"취약",exec:"처형 부여",wound:"상처 부여",dmgDn:"감소 부여",fear:"공포",bind:"속박",stun:"기절",
+const DEB_SND={vuln:"취약",tired:"피로",exec:"처형 부여",wound:"상처 부여",dmgDn:"감소 부여",fear:"공포",bind:"속박",stun:"기절",
   atkDn:"공격 약화 얻을 때",magDn:"마법 약화 얻을 때",defDn:"보호 약화 얻을 때"};   /* 약화는 셋을 갈라 쓴다 (53) */
 /* 부정 보호막을 얻었을 때 — 이미 걸린 부정적인 효과부터 그만큼 걷어낸다 (키워드 '이미 적용된 효과 먼저 제거' (사용자 2026-10-07)) */
 /* 부정 보호막 하나가 **중첩을 모두** 걷는 효과 (사용자 2026-10-14) — 쌓이는 지속 피해 셋.
@@ -24845,6 +24901,7 @@ const KW_ICON={
   "맞수":"status_naikos_rival",   /* 나이코스 (2026-11-21) */
   "출혈":"status_bleeding",   /* 새 디버프 (2026-11-21) */
   "취약":"status_vulnerable",   /* 취약점 게이지가 차면 (2026-11-29) */
+  "피로":"currency_fatigue",   /* 피로도가 한도에 닿으면 (2026-11-29) — 전용 아이콘을 받기 전까지는 재화 그림을 빌린다 */
   "마나 상한":"status_mana_limit",
   "타락의 초읽기":"skill_ira_corruption_countdown_no_frame",   /* 이라 상급 보상 — 사용자가 고른 테두리 없는 쪽 (2026-10-13) */
   "기억":"status_someone_memory_stack",   /* 「누군가의 기억」의 기억 중첩 — 수는 따로 얹는다 (㊿) */
@@ -27150,7 +27207,7 @@ function makeHero(name){
     sk:d.skills.map(s=>{ const o=Object.assign({},s); if(s.alt) o.alt=Object.assign({},s.alt); if(s.opts) o.opts=s.opts.map(x=>Object.assign({},x)); return o }),   /* alt·opts 도 제 것으로 — 정의를 같이 쓰면 보상(연쇄 회오리)이 모든 대원에 번진다 (2026-09-17) */
     passive:d.passive,
     tag:{armors:["강철 갑옷","강철 각반","강철 군화"]},   /* 기본 셋 — 강철 투구 · 마법 부여 보호구 · 영광의 휘장은 보상으로 더해진다 (사용자 2026-10-07) */
-    wins:0, items:[], down:0, fat:FAT_START, mastery:MAST_START, mastGot:MAST_START, skOpen:{}};   /* 숙련도 · 3번 · 궁극기 해금 (2026-11-10) */
+    wins:0, items:[], down:0, fat:0, fatUp:0, mastery:MAST_START, mastGot:MAST_START, skOpen:{}};   /* 숙련도 · 3번 · 궁극기 해금 (2026-11-10) */
 }
 function needExp(lv){ return 5+(lv-1)*3 }   /* 레벨마다 +3 (사용자 2026-09-29, 전에는 +2) */
 
@@ -27233,8 +27290,8 @@ function newRun(name,pack){
   run.prisonBoss=BOSS_POOLS[0][mapBossSeed(run.grid)%2];
   try{ run.unlock0=unlockSnap() }catch(e){}   /* 이번 판에 새로 열린 것을 끝에서 견주려고 (사용자 2026-10-12) */
   rollPatrol();                       /* 간수 순찰로 — 튜토리얼이 아닌 새 판에서도 (사용자 2026-09-15 — 안 나오던 버그) */
-  run.heroes.forEach(dispGive);       /* 성향 — 원정 시작 때 (2026-11-10). 고르기 화면에서 본 것 그대로 */
-  if(dispOnlyBad(run.heroes[0].disp)){ run.comfort=1; PACK_COMFORT.fx(run) }   /* 악성향만 — 모닥불의 위로 (2026-11-17) */
+  /* 처음 영입 대원은 무작위 성향을 굴리지 않는다 (사용자 2026-11-29) — 우두머리 처치 뒤 영입(recruit · caveReturn)만 굴린다.
+     「모닭불의 위로」는 첫 대원의 악성향에 기대던 덧짐이라 같이 내렸다 */
   seeStart();                         /* 지도 밝히기 — 선 자리 둘레만 보인다 (사용자 2026-10-30). 주사위를 안 굴린다 */
   if(pack) pack.fx(run);
   const q=run.bonusLv; run.bonusLv=null;
@@ -27356,23 +27413,20 @@ const REC_N=[[0,.3],[1,.5],[2,.2]];
 const recAct=()=>Math.min(2,(run&&run.field)||0);
 const REC=[
  {id:"nk_undefeated", hero:"나이코스", n:"무패의 검투사", art:"record_naikos_arena_salute", ic:"atk", w:"중", acts:[0,1,2],
-  more:h=>fatOf(h)<=40,
   intro:"\"지는 법을 모르는 자!!! 역대 투기장 최고의 검투사!!! 지금 바로 입장합니다!!! 함성 부탁드립니다!!!\"",
   d:a=>`오늘 하루동안 나이코스가 추가 공격력을 ${[1,2,3][a]} 얻습니다.`, day:a=>({atk:[1,2,3][a]})},
  {id:"nk_fought", hero:"나이코스", n:"맞서 싸운 자", art:"record_naikos_fought_back", ic:"atk", w:"하", acts:[0,1,2], zone:"arena", keep:1,   /* keep — 아침 양피지에 「영구」 이름표 (화면만) */
-  more:h=>fatOf(h)<=30||(run.taint||0)<=20,
+  more:()=>(run.taint||0)<=20,
   intro:"\"그는 최후까지 맞서 싸운 자며, 마지막까지 용맹한 검투사의 기상을 보여주었다네\"",
   d:()=>"관중의 환호도에 따라 나이코스가 영구적으로 추가 공격력을 얻습니다.",
   now:h=>{ const c=(typeof cheerNow==="function")?cheerNow():0, v=c<=40?1:c<=80?2:3;
     h.atk+=v; h.recAtk=(h.recAtk||0)+v;
     return `관중의 환호 ${c} — 나이코스가 영구적으로 추가 공격력을 ${v} 얻었습니다.` }},
  {id:"dr_outlaw", hero:"데린저", n:"무법자", art:"record_derringer_outlaw", ic:"gold", w:"중", acts:[0,1,2],
-  more:h=>fatOf(h)<=40,
   intro:"\"세상 무서운 법을 모르는 그녀는 돈이 되는 것들은 절대 놓치지 않습니다.\"",
   d:a=>`오늘 하루동안 미지의 구역에 방문하면 금화를 ${[2,4,6][a]}개 얻습니다.`, day:a=>({unknownGold:[2,4,6][a]})},
  /* ── 시안에서 채택 (사용자 2026-11-21) — 그림은 나중에 (art 없음) ── */
  {id:"nk_nightmare", hero:"나이코스", n:"패배의 악몽", art:"record_naikos_nightmare_of_defeat", ic:"atk", w:"하", acts:[0,1,2], bad:1,
-  more:h=>fatOf(h)>=70,
   intro:"관중의 야유. 날아오는 돌덩이.",
   d:()=>"오늘 하루동안 나이코스가 자부심을 얻지 못합니다.", day:()=>({noPride:1})},   /* 시안 글은 「승리해도」 — 맞수 리메이크로 자부심은 승리로 안 얻어 「얻지 못합니다」로 */
  {id:"dr_bounty", hero:"데린저", n:"현상금 사냥", art:"record_derringer_bounty_hunt", ic:"gold", w:"하", acts:[0,1,2],
@@ -27380,7 +27434,6 @@ const REC=[
   intro:"안타깝게도, 저 괴물은 오늘 데린저의 눈에 걸렸군요.",
   d:a=>`오늘 하루동안 정예 전투에서 승리하면 데린저가 보물 점수를 ${[3,6,12][a]} 얻습니다.`, day:a=>({eliteTrea:[3,6,12][a]})},
  {id:"kz_song", hero:"카제", n:"바람의 노래", art:"record_kaze_wind_song", ic:"def", w:"중", acts:[0,1,2],
-  more:h=>fatOf(h)<=40,
   intro:"새벽바람이 칼끝을 스치고, 정령들은 나에게 속삭이네.",
   d:a=>`오늘 하루동안 회오리 장막으로 얻는 보호막이 ${[1,2,3][a]} 늘어납니다.`, day:a=>({veilPlus:[1,2,3][a]})},
  {id:"kz_storm", hero:"카제", n:"폭풍 전야", art:"record_kaze_before_the_storm", ic:"move", w:"하", acts:[0,1,2], zone:"forest",
@@ -27391,7 +27444,7 @@ const REC=[
   intro:"어젯밤 굴라가 무엇을 먹었는지는 아무도 모릅니다. 아침에 대원 수를 세어 보았고, 다행히 모두 있었습니다.",
   d:()=>"오늘 하루 동안 굴라가 폭식으로 얻는 최대 체력이 2배가 됩니다.", day:()=>({greedX:1})},
  {id:"it_overcharge", hero:"이테리오", n:"과충전", art:"record_iterio_overcharge", ic:"mag", w:"중", acts:[0,1,2],
-  only:h=>(h.lv||1)>=5, more:h=>fatOf(h)<=40,
+  only:h=>(h.lv||1)>=5,
   intro:"하늘이 번쩍이고, 프로토타입은 다시 태어났습니다. 구원자가 탄생하는 순간이었습니다.",
   d:()=>"오늘 하루동안 이테리오가 전투 첫 턴에 마나를 1 더 얻고 시작합니다.", day:()=>({firstMana:1})},
  {id:"tr_banner", hero:"트리스탄", n:"옛 군대의 깃발", art:"record_tristan_old_banner", ic:"atk", w:"중", acts:[0,1,2],
@@ -27399,7 +27452,6 @@ const REC=[
   d:a=>`트리스탄이 사명감을 ${[1,2,3][a]} 얻습니다.`,
   now:(h,a)=>{ const v=[1,2,3][a]; dutyGain(h,v); return `트리스탄이 사명감을 ${v} 얻었습니다.` }},
  {id:"tr_order", hero:"트리스탄", n:"마지막 명령", art:"record_tristan_last_command", ic:"atk", w:"하", acts:[1,2],
-  more:h=>fatOf(h)<=30,
   intro:"\"맞서 싸워라!!! 절대로 물러서지 마라!!!\"",
   d:a=>`오늘 하루 동안 트리스탄의 명중 피해가 ${[5,15,30][a]} 증가합니다.`, day:a=>({snipe:[5,15,30][a]}),
   on:(h,x)=>addMod(h,"명중","dmg",x.v.snipe,"마지막 명령"), off:h=>recModOff(h,"명중","마지막 명령")},   /* 기술 칸 숫자에도 보이게 mods 로 — 날이 밝으면 걷는다 */
@@ -27420,8 +27472,7 @@ const REC=[
  {id:"cm_morning", n:"맑은 아침", art:"record_common_clear_morning", ic:"hp", w:"상", acts:[0,1,2],
   more:()=>(run.taint||0)<=10,
   intro:"간만에 맑은 하늘이 보입니다. 좋은 일이 일어날 것만 같습니다.",
-  d:a=>`모든 대원의 피로도가 ${[5,8,10][a]} 감소합니다.`,
-  now:(h,a)=>{ const v=[5,8,10][a]; run.heroes.filter(x=>!x.down).forEach(x=>fatAdd(x,-v)); return `모든 대원의 피로도가 ${v} 감소했습니다.` }},
+  d:a=>`오늘 하루 동안 모든 대원의 피로도 한도가 ${[5,8,10][a]} 늘어납니다.`, day:a=>({fatCap:[5,8,10][a]})},   /* 피로도 개편 (2026-11-30) */
  {id:"cm_barker", n:"호객 행위", art:"record_common_sales_pitch", ic:"gold", w:"중", acts:[0,1,2],
   intro:"\"싸다 싸! 안오면 손해에요옳!\"",
   d:a=>`오늘 하루 동안 상점 품목 가격이 ${[10,15,20][a]}% 감소합니다.`, day:a=>({shopPct:[10,15,20][a]})},
@@ -27432,7 +27483,6 @@ const REC=[
   intro:"'요즘 제련석이 풍년이라네. 부담없이 오게나'",
   d:a=>`오늘 하루 동안 제련에 필요한 제련석이 ${[1,2,3][a]}개 감소합니다.`, day:a=>({forgeCut:[1,2,3][a]})},
  {id:"cm_fog", n:"짙은 안개", art:"record_common_thick_fog", ic:"move", w:"중", acts:[0,1,2], bad:1,
-  more:()=>run.heroes.filter(x=>!x.down).every(x=>fatOf(x)>=60),
   intro:"한 치 앞도 보이지 않습니다. 오늘은 조심해야겠군요.",
   d:()=>"오늘 하루 동안 지도에서 한 칸 이동할 때마다 시간이 5분 더 소요됩니다.", day:()=>({moveMin:5})},
  {id:"cm_bloodmoon", n:"핏빛 달", art:"record_common_blood_moon", ic:"hp", w:"하", acts:[0,1,2], bad:1,
@@ -27440,10 +27490,10 @@ const REC=[
   intro:"붉은 달이 떠오르고, 헛것이 보이기 시작합니다.",
   d:()=>"오늘 밤의 습격 확률이 20% 증가합니다. 습격 전투 시작 시 모든 대원의 피로도가 5 증가합니다.", day:()=>({raidUp:20,raidFat:5})},
  {id:"cm_nightmare", n:"악몽", art:"record_common_nightmare", ic:"atk", w:"중", acts:[0,1,2], bad:1,
-  more:()=>run.heroes.some(x=>!x.down&&fatOf(x)>=60),
   intro:"누군가 비명을 지르며 깨어났습니다. 심한 악몽이었나 보네요.",
-  d:a=>`피로도가 가장 높은 대원이 오늘 하루 동안 추가 공격력과 마법력을 ${[1,2,3][a]} 잃습니다.`, day:a=>({malus:[1,2,3][a]}),
-  pick:()=>{ const L=run.heroes.filter(x=>!x.down); return L.length?L.reduce((p,q)=>fatOf(q)>fatOf(p)?q:p):null }},   /* 그날 그 대원에게 붙는다 */
+  d:a=>`체력 비율이 가장 낮은 대원이 오늘 하루 동안 추가 공격력과 마법력을 ${[1,2,3][a]} 잃습니다.`, day:a=>({malus:[1,2,3][a]}),
+  pick:()=>{ const L=run.heroes.filter(x=>!x.down); const rt=x=>(x.hp||0)/Math.max(1,x.maxHp||1);
+    return L.length?L.reduce((p,q)=>rt(q)<rt(p)?q:p):null }},   /* 피로도 개편 — 밖에서는 피로도로 가릴 수 없다 (2026-11-30) */   /* 그날 그 대원에게 붙는다 */
 ];
 /* 오늘 켜진 기록의 몫 — hero 를 주면 그 대원 것만 (쓰러진 대원 몫은 안 센다) */
 function recOnV(k,hero){
@@ -27812,7 +27862,7 @@ function nextField(){
   /* 다음 구역으로 넘어가도 몸은 다 낫지 않는다 — 최대 체력의 40%만 회복 */
   run.heroes.forEach(h=>{
     const v=Math.max(1,Math.round(h.maxHp*0.4));
-    if(h.down){ h.down=0; h.hp=v; fatRevive(h) }                    /* 쓰러졌던 대원은 40%로 일어난다 */
+    if(h.down){ h.down=0; h.hp=v }                    /* 쓰러졌던 대원은 40%로 일어난다 */
     else h.hp=Math.min(h.maxHp,h.hp+v);
     h.slot=0;
   });
@@ -30577,6 +30627,7 @@ const GAME_VER="0.8";   /* 0.8 — 대체 막(고철의 무덤 · 광기의 투�
 /* 업데이트 기록 — 타이틀 오른쪽 패널. 새 줄은 배포 때 tools/changelog-add.py 가 맨 앞에 더한다 (메시지 앞에 ★ 를 두면 중요 표시).
    옛 기록은 pages 저장소의 배포 커밋에서 뽑았다 (2026-09-16). 판이 바뀐 첫 빌드는 저절로 중요 */
 const CHANGELOG=[
+ {"b": 519, "v": "0.8", "d": "2026-11-30", "t": "피로도 개편 — 전투 게이지 20, 피로 1턴, 목욕으로 한도, 성향 10% 고정", "big": 0},
  {"b": 518, "v": "0.8", "d": "2026-11-30", "t": "취약 · 취약점 게이지, 처치 슬로모션, 클릭 줌 배경, 적 컷인 바로 행동 자리로", "big": 0},
  {"b": 517, "v": "0.8", "d": "2026-11-29", "t": "행동 카메라 — 적 컷인 · 대원 비용 등급 · 클릭 줌, 카드 꼬리표 · 레벨 아이콘", "big": 0},
  {"b": 516, "v": "0.8", "d": "2026-11-28", "t": "열 개편 — 사거리 없애고 열 조건, 움직이기, 적 열 배치", "big": 0},
@@ -32288,7 +32339,7 @@ const CHANGELOG=[
  {"b": 2, "v": "0.1", "d": "2026-09-07", "t": "필드 격자 맵, 시간/일차/오염도, 주둔지, 상점/미지의 구역 UI, 보상 36종, 디버프 시스템", "big": 0},
  {"b": 1, "v": "0.1", "d": "2026-09-07", "t": "균열 전투 프로토타입 첫 배포", "big": 1},
 ];
-const BUILD_NO=518;
+const BUILD_NO=519;
 const UI_TXT={
   title:"균 열",
   sub:"갈라진 세상을 닫으러 간다",
@@ -34160,7 +34211,7 @@ function drawStart(app){
   });
   /* 골라 둔 선물의 설명 카드 — 왼쪽에 고정. 안의 낱말(카드·장신구)은 여느 풍선처럼 커서로 본다 */
   /* 모닥불의 위로 — 가운데 대원이 악성향만 가졌으면 덤으로 얻는 선물. 고른 선물 칸 밑에 같이 (사용자 2026-11-17) */
-  const comfort=!TUT.on&&dispOnlyBad(dispPre(center));
+  const comfort=false;   /* 처음 영입은 성향을 굴리지 않는다 (2026-11-29) */
   if((PICK_PACK!=null&&startPacks[PICK_PACK])||comfort){
     const p=PICK_PACK!=null?startPacks[PICK_PACK]:null, cp=PACK_COMFORT;
     /* 선물을 골랐으면 파수꾼 대사는 이 카드 밑에 (사용자 2026-09-19) */
@@ -34218,7 +34269,6 @@ function pickPanel(nm){
       <span class="kw" data-kw="경험치 증가" data-tip="레벨마다 더 드는 경험치입니다">${icGrow("expLv")} ${needExp(2)-needExp(1)}</span>
       <span class="kw" data-kw="성장 체력" data-tip="레벨이 오를 때마다 늘어나는 최대 체력입니다">${icGrow("hpLv")} 성장 체력 ${d.hpLv}</span></div>
     ${d.focus?`<div class="pkpfocus">${richFocus(d.focus)}</div>`:""}
-    ${(dispPre(nm).good.length+dispPre(nm).bad.length)?`<div class="pkprow pkdisp">${dispChips(null,nm)}</div>`:""}
     <div class="pkprow"><span class="pkpl">지속 기술</span>${pas}</div>
     <div class="pkprow sk">${sks}</div>
   </div>`);
@@ -34666,11 +34716,12 @@ function dispChips(h,name,cls){
   const D=h?h.disp:dispPre(name); if(!D) return "";
   const one=(n,good)=>`<span class="dchip ${good?"dgood":"dbad"} kw" data-kw="${esc(n)}" data-tip="${esc(dispDesc(n)+(h?` 발동 확률 ${Math.round(dispChance(h,n)*100)}%.`:""))}">${esc(n)}</span>`;
   return `<span class="dispchips ${cls||""}">${D.good.map(n=>one(n,1)).join("")}${D.bad.map(n=>one(n,0)).join("")}</span>` }
-/* 피로도 표 — 지도 대원란(얼굴 위) · 전투(고른 대원의 체력바 밑) (사용자 2026-11-10). 아이콘 currency_fatigue */
+/* 피로도 표 — 지도 대원란(얼굴 위) · 전투(고른 대원의 체력바 밑) (사용자 2026-11-10 · 피로도 개편 2026-11-30).
+   전투 안의 게이지다 — 한도는 대원마다 다르고(목욕), 라운드마다 0 에서 다시 차오른다 */
 function fatChip(h,cls){
-  const v=fatOf(h), u=(typeof ICON_PNG!=="undefined")&&ICON_PNG.currency_fatigue;
+  const v=fatOf(h), M=fatCapOf(h), u=(typeof ICON_PNG!=="undefined")&&ICON_PNG.currency_fatigue;
   const pg=Math.round(dispP(h,1)*100), pb=Math.round(dispP(h,0)*100);
-  return `<span class="fatchip ${cls||""} ${v>=70?"hi":v>=50?"mid":""} kw" data-kw="피로도" data-tip="피로도 ${v}/${FAT_MAX}. 선성향 발동 확률 ${pg}%, 악성향 발동 확률 ${pb}%.">${u?`<img src="${u}" alt="">`:""}${v}</span>` }
+  return `<span class="fatchip ${cls||""} ${v>=M*.75?"hi":v>=M*.5?"mid":""} kw" data-kw="피로도" data-tip="피로도 ${v}/${M}. 다 차면 한 턴 동안 아무것도 할 수 없습니다. 라운드마다 0 에서 다시 찹니다. 선성향 발동 확률 ${pg}%, 악성향 발동 확률 ${pb}%.">${u?`<img src="${u}" alt="">`:""}${v}</span>` }
 /* 대원 카드 — 받은 세로 카드 위에 그림·이름·체력·경험치 막대 (사용자 2026-09-18) */
 let MAP_QTAB="q";   /* 퀘스트 판의 탭 — q 퀘스트 · e 지속 효과 */
 function heroCardM(h,i){
@@ -34681,7 +34732,7 @@ function heroCardM(h,i){
     ${h.down?`<div class="mcs">쓰러짐</div>`:""}
     <div class="mcb hp kw" data-kw="체력" data-tip="${h.hp}/${h.maxHp}. 0 이 되면 쓰러집니다."><u style="width:${hp}%"></u><span>${ic("hp")}${h.hp}/${h.maxHp}</span></div>
     <div class="mcb ex kw" data-kw="경험치" data-tip="${h.exp}/${needExp(h.lv)}. 다 채우면 레벨이 오릅니다."><u style="width:${ex}%"></u><span>${ic("exp")}${h.exp}/${needExp(h.lv)}</span></div>
-    ${typeof fatOf==="function"?`<div class="mcb ft kw" data-kw="피로도" data-tip="피로도 ${fatOf(h)}/${FAT_MAX}."><u style="width:${Math.max(0,Math.min(100,fatOf(h)/FAT_MAX*100))}%"></u><span>${(typeof ICON_PNG!=="undefined"&&ICON_PNG.currency_fatigue)?`<img class="ri" src="${ICON_PNG.currency_fatigue}" alt="">`:""}${fatOf(h)}/${FAT_MAX}</span></div>`:""}
+    ${typeof fatOf==="function"?`<div class="mcb ft kw" data-kw="피로도" data-tip="피로도 ${fatOf(h)}/${fatCapOf(h)}. 전투 안에서 차고 라운드마다 0 에서 다시 찹니다."><u style="width:${Math.max(0,Math.min(100,fatOf(h)/Math.max(1,fatCapOf(h))*100))}%"></u><span>${(typeof ICON_PNG!=="undefined"&&ICON_PNG.currency_fatigue)?`<img class="ri" src="${ICON_PNG.currency_fatigue}" alt="">`:""}${fatOf(h)}/${fatCapOf(h)}</span></div>`:""}
     ${gearRow(h)}
   </div>`);
   c.onclick=()=>{ run.showHero=(run.showHero===i)?null:i; render() };
@@ -34948,7 +34999,7 @@ function walkRoute(){
     const seen0=run.seen?Object.keys(run.seen).length:0;
     run.pos={r:p.r,c:p.c}; fogLift(p.r,p.c);
     const newly=run.seen?Object.keys(run.seen).length>seen0:false;   /* 지도 밝히기 — 이 걸음에 새로 보인 칸이 있나 */
-    spend(stepHours()+recOnV("moveMin")/60,0); addTaint(moveTaint()); fatStep();   /* 피로도 — 한 칸 5% +1~2 */   /* 이동은 활동량을 안 쓴다 (2026-10-08) */
+    spend(stepHours()+recOnV("moveMin")/60,0); addTaint(moveTaint());   /* 이동은 활동량을 안 쓴다 (2026-10-08) */
     crowdStep(cell);   /* 광기의 투기장 관중석 — 환호 +5 */ questProgress("mapWalk",null);   /* 지도에서 한 칸 (기중기 바퀴, 2026-10-21) */
     if(run.taint>=taintMax()||run.lost) return;
     if(run.day!==day0){ toast("길에서 날이 밝아 발길을 멈춥니다."); view="map"; render(); return }
@@ -35035,7 +35086,7 @@ function moveTo2(r,c){
   SFX.play(sfxHas("발걸음")?"발걸음":"tock");   /* 발걸음 (사용자 2026-10-05) — 셋 중 하나 */ /* 한 칸 = 1시간 (사용자 2026-10-08 — 30분에서 되돌림). 초침이 넘어간다 */
   run.route=null; run.mapSel=null;
   run.pos={r:r,c:c}; fogLift(r,c);
-  spend(stepHours()+recOnV("moveMin")/60,0); addTaint(moveTaint()); fatStep();   /* 피로도 — 한 칸 5% +1~2 */   /* 이동은 활동량을 안 쓴다 (2026-10-08) */
+  spend(stepHours()+recOnV("moveMin")/60,0); addTaint(moveTaint());   /* 이동은 활동량을 안 쓴다 (2026-10-08) */
   crowdStep(cell);   /* 광기의 투기장 관중석 — 환호 +5 */ questProgress("mapWalk",null);   /* 지도에서 한 칸 (기중기 바퀴, 2026-10-21) */
   /* ⚠️ **졌으면 여기서 멈춘다.** 아래 `arriveAt` 이 `view="map"` 으로 되돌려 버린다 —
      브라우저는 패배 연출의 뒷정리가 다시 `over` 로 돌려 주지만, 화면이 없는 덩이에는
@@ -35218,7 +35269,6 @@ function enterCell(r,c){
   const cell=run.grid[r][c];
   if(cell.done||cell.t==="empty"){ enterCell0(r,c); return }
   if(!payEnter(cell,r,c)) return;   /* 활동량 — 들어설 때 낸다 (사용자 2026-10-08) */
-  fatEnter(cell);   /* 피로도 — 미지의 구역 50% · 오염도 50 이상이면 아무 구역 10% */
   /* 시간도 같은 자리에서 (사용자 2026-10-10). 다만 **전투로 갈 수 있는 기믹**은 들어갈 때 안 내고
      run.nodeCost 에 얹어 둔다 — 싸우기로 하면 전투가 그것을 0 으로 지우고(gimFenceBattle),
      싸우지 않으면 나설 때 낸다. 「전투로 이어지면 시간이 안 든다」가 잣대다 (사용자 2026-10-10).
@@ -37325,7 +37375,7 @@ function campActs(){
     +(run.bag||[]).filter(i=>i.g==="파편"||i.g==="일반").length;
   return [
    campAct("revive","치료소","쓰러진 대원을 절반의 체력으로 일으킵니다.",downed>0,
-     ()=>{ restRecord(()=>run.heroes.forEach(h=>{ if(h.down){ h.down=0; h.hp=Math.max(1,Math.round(h.maxHp*0.5)); fatRevive(h) } }),"revive"); SFX.play("heal") }),   /* 회복 결과 화면 (사용자 2026-10-04) */
+     ()=>{ restRecord(()=>run.heroes.forEach(h=>{ if(h.down){ h.down=0; h.hp=Math.max(1,Math.round(h.maxHp*0.5)) } }),"revive"); SFX.play("heal") }),   /* 회복 결과 화면 (사용자 2026-10-04) */
    /* 다친 대원이 없어도 들어간다 (사용자 2026-10-09) — 쉼터는 회복만 하는 자리가 아니다. 지도의 휴식소와 결이 같다 */
    campAct("heal","쉼터",coreFx("noRest")?"잔혹한 세계핵 — 쉼터에서 휴식할 수 없습니다."
      :hurt>0?`다친 대원이 최대 체력의 ${restPct(40)}%를 회복합니다.${restUpV()?` (편안한 휴식 +${restUpV()}%)`:""}`
@@ -38037,7 +38087,6 @@ function startDungeon(cell,r,c){
 }
 /* 대원을 고른 뒤 — 피로도 · 성향은 참여한 대원만 받는다 */
 function startDungeonGo(){ const cell=run.dun.cell;
-  fatBattleIn();   /* 피로도 — 전투 입장 50% +1~5 (사용자 2026-11-10) */
   dispBattleIn();  /* 성향 — 겁 (밤 전투) */
   run.lastBattleBgm=run.dun.bgm;
   if(zmOn(cell)){ zmStart(); render(); return }   /* 전투 구역 지도 — 입구를 고른 뒤에 첫 라운드 (사용자 2026-11-18) */
@@ -38467,10 +38516,10 @@ const ZM_RELIC={
    tip:"아직 따뜻합니다.", d:"아직 따뜻합니다.",
    kinds:["battle1","battle2","battle3","elite"], acts:[0,1,2],
    o:[{t:"불 지피기",d:"{clock}30분 소요됩니다. 잠시 몸을 녹입니다.",
-        r:()=>[{t:`모든 대원 피로도 −${[5,10,15][zmAct()]}`},{t:`체력 ${zmRS([[1,3],[3,5],[5,7]])} 회복`}],
+        r:()=>[{t:`모든 대원 피로도 한도 +${[5,10,15][zmAct()]}`},{t:`체력 ${zmRS([[1,3],[3,5],[5,7]])} 회복`}],
         f:()=>{ zmSpend(.5); const fv=[5,10,15][zmAct()], hv=zmRR([[1,3],[3,5],[5,7]][zmAct()]);
-          zmUp().forEach(h=>{ fatAdd(h,-fv); healUp(h,hv,1) });
-          return {icDone:"rift_relic_extinguished_campfire_lit",lines:[{txt:`모든 대원의 피로도가 ${fv} 감소했습니다.`},{ic:"life",txt:`모든 대원이 체력을 ${hv} 회복했습니다.`}]} }},
+          zmUp().forEach(h=>{ fatBath(h,fv); healUp(h,hv,1) });   /* 피로도 개편 — 줄이는 것은 밖에서 뜻이 없어 한도를 올린다 (2026-11-30) */
+          return {icDone:"rift_relic_extinguished_campfire_lit",lines:[{txt:`모든 대원의 피로도 한도가 ${fv} 늘어났습니다.`},{ic:"life",txt:`모든 대원이 체력을 ${hv} 회복했습니다.`}]} }},
       {t:"잿더미 뒤지기",d:"{clock}15분 소요됩니다.",
         r:()=>[{t:`50% 금화 ${zmRS(ZM_GOLD_S)}`},{t:"50% 없음"}],
         f:()=>{ zmSpend(.25); return {lines:[Math.random()<.5?zmGold(zmRR(ZM_GOLD_S[zmAct()])):{txt:"아무것도 발견하지 못했습니다."}]} }}]},
@@ -38533,7 +38582,7 @@ const ZM_RELIC={
           return {icDone:"rift_relic_merchant_cart_searched",lines:got.length?got.map(c=>({txt:`[${c}] 카드를 얻었습니다.`})):[{txt:"아무것도 발견하지 못했습니다."}]} }},
       {t:"썩은 음식 먹기",d:"{clock}15분 소요됩니다.",
         r:()=>[{t:"모든 대원의 체력 20% 회복"},{t:"모든 대원의 피로도 20% 증가",bad:1}],
-        f:()=>{ zmSpend(.25); const fv=Math.round(FAT_MAX*.2);
+        f:()=>{ zmSpend(.25); const fv=Math.max(1,Math.round(FAT_CAP*.2));
           zmUp().forEach(h=>{ healUp(h,Math.max(1,Math.round((h.maxHp||0)*.2)),1); fatAdd(h,fv) });
           return {lines:[{ic:"life",txt:"모든 대원이 최대 체력의 20%만큼 회복했습니다."},{txt:`모든 대원의 피로도가 ${fv} 증가했습니다.`,bad:1}]} }}]},
  "낡은 우물":{ic:"rift_relic_old_well",tier:"하",zones:["all"],
@@ -39773,7 +39822,7 @@ const SHOP_STOCK=[
                         s2p:[2,4], s3p:[3,5], s3q:[2,4]},   /* 값 낮춤 (사용자 2026-10-05) */
  {n:"제련석",           d:"장신구을 제련할 때 씁니다.",                    p:[2,6],  q:[3,8], k:"stone", s2p:[4,8], s3p:[9,15], s3q:[2,5]},   /* 3구역 값 올림 (사용자 2026-10-12) */
  {n:"튼튼한 부츠",      d:"활동량을 1 얻습니다.",                          p:[2,4],  q:[1,2], k:"act"},   /* 활동량 3→1 · 값 3~6→2~4 (사용자 2026-10-08) */
- {n:"향초",             d:"모든 대원의 피로도가 10 감소합니다.",              p:[3,6],  q:[1,2], k:"incense", s3p:[6,10]},   /* 피로도 (사용자 2026-11-10 — 값은 내가 정함) */
+ /* 향초는 피로도 개편으로 품목에서 뻐다 — 나중에 따로 고친다 (사용자 2026-11-30) */   /* 피로도 (사용자 2026-11-10 — 값은 내가 정함) */
  {n:"라이티늄 부적",    d:"오염도를 20 낮춥니다.",                         p:[4,8],  q:[1,2], k:"taint", s3p:[10,16]},   /* 3구역 값 올림 (사용자 2026-10-12) */
  {n:"무작위 파편 장신구",d:"어떤 파편이 나올지는 열어봐야 압니다.",         p:[8,16], q:[1,1], k:"shard", s3q:[1,3], s3p:[16,28]},   /* 3구역 값 올림 (사용자 2026-10-12) */
  {n:"무작위 하급 보상", d:"하급 보상 하나를 고릅니다.",                    p:[15,25],q:[1,1], k:"하급", s2q:[1,3], s3q:[1,5], s3p:[28,42]},   /* 3구역 값 올림 (사용자 2026-10-12) */
@@ -42484,7 +42533,7 @@ function buy(g,via){
   if(g.k==="stone"){ run.stone=(run.stone||0)+1; render(); return }
   if(g.k==="act"){ run.act=Math.round(run.act)+1; toast("활동량을 1 얻었습니다."); render(); return }
   if(g.k==="taint"){ addTaint(-20); toast("오염도가 20 낮아졌습니다."); render(); return }
-  if(g.k==="incense"){ fatAll(-FAT_INCENSE); toast(`향초 — 모든 대원의 피로도가 ${FAT_INCENSE} 감소했습니다.`); render(); return }
+  /* 향초(incense)는 피로도 개편으로 품목에서 뻐다 (사용자 2026-11-30) */
   if(g.k==="crystal"){ const n=crystalUp(1); toast(n?`푸른 수정이 1 충전되었습니다. (${run.crystal}/${CRYSTAL_MAX})`:"푸른 수정이 이미 가득합니다."); render(); return }
   /* 장신구 선택 — 띠를 열고 거기서 하나를 고른다 (사용자 2026-10-14) */
   if(g.k==="pickshard"||g.k==="picknormal"||g.k==="pickrare"){
@@ -42551,10 +42600,10 @@ function restActs(){
   const noRest=!!coreFx("noRest");          /* 잔혹한 세계핵 — 쉼터에서 휴식할 수 없다 */
   return [
    restAct("heal","휴식하기",
-     `쓰러지지 않은 모든 대원이 최대 체력의 ${restPct(30)}%를 회복합니다.${restUpNote()}<br>모든 대원의 피로도가 ${FAT_REST} 감소합니다.`,
+     `쓰러지지 않은 모든 대원이 최대 체력의 ${restPct(30)}%를 회복합니다.${restUpNote()}`,
      !noRest,
      /* ⚠️ 셈은 restPct 한 곳에서 — 여기에 제 셈을 따로 적으면 보이는 값과 회복하는 값이 어긋난다 (2026-10-22) */
-     ()=>{ restHeal(h=>Math.round(h.maxHp*restPct(30)/100),"rest"); fatAll(-FAT_REST); SFX.play("heal") },   /* 피로도 −10 도 (사용자 2026-11-10) */
+     ()=>{ restHeal(h=>Math.round(h.maxHp*restPct(30)/100),"rest"); SFX.play("heal") },
      noRest?"잔혹한 세계핵 — 쉼터에서 휴식할 수 없습니다.":"쓰러진 대원은 일어나지 않습니다."),
    restAct("train","단련하기",`${grade} 보상을 ${n}개 고릅니다.`,true,
      ()=>{ run.after=run.after||[]; for(let i=0;i<n;i++) run.after.push({grade:grade}); afterChest() }),
@@ -43053,7 +43102,7 @@ const EVENTS=[
   o:[{t:"진료 받기",d:"금화 15. 쓰러진 대원을 체력 10으로 일으킵니다.",
       when:()=>run.gold>=15,
       f:()=>{ run.gold-=15; const h=run.heroes.find(x=>x.down);
-        if(h){ h.down=0; h.hp=10; fatRevive(h) }
+        if(h){ h.down=0; h.hp=10 }
         return h?`${h.name}이 눈을 뜹니다. 체력 10.`:"일으킬 대원이 없습니다." }},
      {t:"진료 거부하기",d:"오염도가 10 오릅니다.",
       f:()=>{ addTaint(10); return "톱날이 등 뒤에서 웃습니다. 오염도가 10 올랐습니다." }}]},
@@ -45928,6 +45977,7 @@ function moveSkillUse(h){
   if(!B||B.over||B.busy) return false;
   if(B.step&&B.step.by==="움직이기"&&B.step.id===uid(h)){ B.step=null; return true }   /* 한 번 더 누르면 거둔다 */
   if(lassoWait()) return false;
+  if(typeof fatTired==="function"&&fatTired(h)){ say(`움직이기 — ${h.name}${jo(h.name,"ig")} 지쳐 움직일 수 없습니다.`,"t2"); return false }
   const why=moveSkillWhy(h); if(why){ say(`움직이기 — ${why}`,"t2"); return false }
   B.step={id:uid(h),from:h.slot,by:"움직이기",spots:stepSpots(h,MOVE_STEPS),cost:MOVE_COST};
   say(`움직이기 — ${h.name}${jo(h.name,"ig")} 갈 자리를 고르세요 (최대 ${MOVE_STEPS}칸).`,"t1");
@@ -45977,6 +46027,7 @@ const ROUND_RESET={
   wingTurn:0,                      /* 대악마의 날개죽지 — 라운드를 넘지 않는다 (2026-11-11) */
   freeBlock:0, freePush:0, cutUses:0, shotUses:0, guardStack:0,
   limitUsed:{},                    /* 사용한도는 라운드마다 다시 찬다 */
+  fat:0, tiredNew:0,               /* 피로도 — 라운드마다 0 (사용자 2026-11-30). 「피로」는 deb 가 같이 비운다 */
   shotFree:0, thornTmp:0,
   windBuff:0, windDmg:0, potential:0, lock:{}, lockNew:{}, airUp:0, manaUsed:0,
   mom:0,                           /* 추진력 — 라운드마다 (사용자 2026-10-05) */
@@ -46308,7 +46359,7 @@ function ottoTurnStart(){
   run.heroes.forEach(h=>{ if(!(h.standbyAt&&h.down&&B.turn>=h.standbyAt)) return; h.standbyAt=0;
     if(!run.heroes.some(x=>x!==h&&!x.down&&x.hp>0)) return;
     let sl=h.downSlot; if(!(sl>0)||unitAt(sl)) sl=emptyAllySlot(sl||1); if(!sl) return;
-    h.down=0; h.downSlot=0; h.slot=sl; h.hp=Math.max(1,Math.ceil(h.maxHp/2)); fatRevive(h);
+    h.down=0; h.downSlot=0; h.slot=sl; h.hp=Math.max(1,Math.ceil(h.maxHp/2));
     fx({side:"mine",slot:sl,ring:"#7fd39a",glow:1,txt:"재기동",cls:"heal",gap:200});
     say(`대기 상태 돌입 — ${h.name}${jo(h.name,"ig")} 다시 움직입니다. (체력 ${h.hp})`,"t1") });
   lifeAuraSync(); }
@@ -52423,7 +52474,8 @@ function stepDrop(slot){
   if(!a){ render(); return true }
   moveTo(a,slot);
   /* 움직이기 — 실제로 옮겨 갔을 때만 마나를 치른다 (속박 따위로 막히면 그대로) */
-  if(G.cost&&a.slot===slot&&G.from!==slot){ a.mana-=G.cost; a.manaUsed=(a.manaUsed||0)+G.cost; mpAbsorbHook(a,G.cost) }
+  if(G.cost&&a.slot===slot&&G.from!==slot){ a.mana-=G.cost; a.manaUsed=(a.manaUsed||0)+G.cost; mpAbsorbHook(a,G.cost);
+    if(!a.isMin&&typeof fatAdd==="function") fatAdd(a,FAT_MOVE) }   /* 피로도 — 「행동」 (사용자 2026-11-29) */
   render();
   return true;
 }
@@ -55826,6 +55878,7 @@ function envyKinds(f){
 }
 function doSkill(target){
   if(B.busy) return;
+  if(sel&&sel.hero&&fatTired(sel.hero)){ say(`${sel.hero.name}${jo(sel.hero.name,"ig")} 지쳐 아무것도 할 수 없습니다.`,"t2"); return }   /* 피로 (사용자 2026-11-29) */
   if(B.golem||B.srcPick||B.veinPick){   /* 고르는 화면이 먼저다 — 둘이 겹쳐 뜨면 포개진다 */
     say(B.srcPick?"먼저 장신구를 고르세요.":B.veinPick?"먼저 광맥을 고르세요.":"먼저 부속을 고르세요.","t2"); return }
   const h=sel.hero,i=sel.skill,n=sel.count,s0=h.sk[i];
@@ -55991,6 +56044,7 @@ function doSkill(target){
         h.spentTurn=(h.spentTurn||0)+C; } }
     if(s.ammo){ h.ammo=Math.max(0,(h.ammo||0)-(s.ammo||1)) }   /* 변형 총은 발당 2~4 (2026-10-14) */
     if(s.limit) h.limitUsed[i]=(h.limitUsed[i]||0)+1;
+    if(!h.isMin) fatAdd(h,fatSkill(h,i,s));   /* 피로도 — 기술마다 (사용자 2026-11-29) */
     if(h.isMin&&h.golem) golemSkillUsed(h,s);   /* 분업 · 합맞추기 — 하수인 골렘이 기술을 쓴 뒤 (노트 2026-10-13) */
     /* 수호 활동 — 후미 준비는 더 이상 잠기지 않는다 */
     /* 잠금 3이면 3부터 세어 내려간다. 예전에는 4부터 시작해 한 턴 더 잠겼다 */
@@ -58840,6 +58894,7 @@ function hurtAlly(f,t,raw,label,el,evMsg,pierce,ownFx){   /* evMsg — 회피했
       say(`피의 서약 — ${L.map(a=>a.name).join(", ")} 보호막 +${v}`,"t2") } }
   t.hp-=d;
   if(d>0&&!t.isMin) questProgress("heroDmg",null,d);   /* 배당판 — 야성 본능 (대원이 받은 피해) */
+  if(d>0&&!t.isMin) fatAdd(t,FAT_HIT);   /* 피로도 — 피해를 한 번 받을 때마다 (사용자 2026-11-29) */
   fuelPreviewHit(t,raw,d,0);
   sh+=eh;
   if(t.isMin&&raw>0){ const o=ottoOn(); if(o&&o.tag&&o.tag.rootLink){ o.eshield=(o.eshield||0)+o.tag.rootLink; skinProg("ottoEsh",o.tag.rootLink);
@@ -58947,7 +59002,6 @@ function unitDown(t){
   say(`${t.name} 쓰러짐 — 그 자리에 그대로 남습니다.`,"t3");
   if(run) run.anyDown=1;   /* 이 원정에서 누군가 쓰러졌다 — 무패의 장군 해금 셈 */
   t.hp=0; t.down=1; t.downSlot=t.slot; t.slot=0; onDeath("ally"); lifeAuraSync();
-  if(run&&run.heroes&&run.heroes.indexOf(t)>=0) fatAllyDown(t);   /* 피로도 — 다른 대원 +5~20 */
   dispAllyDown(t);   /* 성향 — 의지 상실 · 의지 충만 */
   gsdDeadAbsorb(t);   /* 그슨대 망자 흡수 (중급) */
   if(synOn("사후",2)){ const L=run.heroes.filter(a=>a!==t&&!a.down&&a.hp>0&&hasTag(a,"사후"));   /* 사후 2 — 아군이 쓰러질 때마다 모든 능력치 +1 (노트 2026-10-04) */
@@ -59217,6 +59271,7 @@ const OH_ORDER=[0,1,0,1,0,1,0,1,2,3,4,5,6,7], OH_MS=[80,72,72,62,62,52,52,45,45,
 /* 터짐 크기 — 처음엔 작다가 터질 때마다(피해가 커질수록) 커진다 (사용자 2026-11-16). k = 몇 번째 터짐 */
 const ohZ=k=>Math.min(1.8,0.55+0.15*k);
 function heroEndOnce(h,bump){
+    try{ fatTiredTick(h) }catch(e){}   /* 피로 — 한 턴 (사용자 2026-11-29) */
     { const en=itemBt(h,"endNeg"); if(en){ negGain(h,en); bump(); if(itemBt(h,"negMana")) h.negManaNext=1;
         fx({side:"mine",slot:h.slot,s:"guard",ring:"#7fd39a",txt:"부정 보호막 "+h.negShield,cls:"shd",gap:150}) }
       const mn=itemBt(h,"momNeg");
@@ -59991,7 +60046,6 @@ function rivalKill(by,f){
   if(t.rivalChain) rivalPick("분노 전환");
 }
 function battleWon(){
-  fatBattleWon();
   try{ recEliteWon() }catch(e){ console.error(e) }   /* 기록 — 현상금 사냥 (정예 승리) */   /* 피로도 — 전투 승리 40% −1~3 */
   /* 피의 계약서 (사탄 전리품, 2026-11-11) — 전투 종료 시 피해 5. 겹쳐 받으면 그만큼. 체력 1 밑으로는 안 내린다 */
   run.heroes.forEach(h=>{ const n=(h.tag&&h.tag.bloodPact)||0; if(!n||h.down||h.hp<=0) return;
