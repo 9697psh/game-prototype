@@ -1162,6 +1162,8 @@ button.dtl{padding:3px 10px;font-size:11.5px}
 .ccard.cf .cc-own{position:absolute;left:79.5%;top:0;width:19.2%;height:11px;margin:0;padding:0;border:none;border-radius:0;
   display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;line-height:1;color:#fff2c2;background:none;pointer-events:auto;
   text-shadow:1px 0 #3a2210,-1px 0 #3a2210,0 1px #3a2210,0 -1px #3a2210,1px 1px #3a2210,-1px -1px #3a2210,1px -1px #3a2210,-1px 1px #3a2210}   /* 굵고 밝게 — 양피지 위에서도 읽히게 테두리 (사용자 2026-10-01) */
+.ccard.cf .cc-tag+.cc-tag{margin-left:.5em}   /* 소멸성 · 적 대상 — 붙어 보였다 (사용자 2026-11-29) */
+.ccard .cc-level .lvic{height:13px;width:auto;vertical-align:-3px;margin-right:2px;image-rendering:pixelated}
 .ccard.cf .cc-tag{display:inline;margin:0;padding:0;border:none;border-radius:0;background:none;font-size:inherit;color:#6b2d73}
 .ccard.cf .cc-art{left:7.1%;top:11.8%;width:85.7%;height:34.6%;border:none;border-radius:0;background:none}
 .ccard.cf .cc-art img,.ccard.cf .cc-art svg{width:68px;height:68px}
@@ -4377,7 +4379,24 @@ body.vbattle .bagbtn{bottom:auto;top:9px;right:auto;left:16px;padding:6px 10px;g
 .bfstage .slot.far{opacity:.55}
 /* 적 행동 조명 — 캐릭터와 그 행동의 그림 이펙트가 함께 강조된다 (2026-10-16) */
 .bfstage .field::before{content:"";position:absolute;inset:-20%;background:rgba(0,0,0,.22);z-index:20;pointer-events:none;opacity:0;transition:opacity .25s}
-.bfstage .field.foe-focus::before{opacity:1}
+.bfstage .field.foe-focus::before{opacity:1;background:rgba(5,4,7,.5)}   /* 적 컷인 — 더 어둡게, 배경과 배치는 보이게 (2026-11-28) */
+/* 행동 카메라 (src/fx/act-cam.js, 2026-11-28) — 머리 위 행동 이름 · 대원 기술 강조 */
+.actname{position:fixed;z-index:950;pointer-events:none;transform:translate(-50%,-100%);transform-origin:50% 100%;white-space:nowrap;
+  font-family:var(--serif);font-size:24px;line-height:1;letter-spacing:.02em;padding:0 2px;
+  -webkit-text-stroke:5px #100b09;paint-order:stroke fill;text-shadow:0 3px 0 #100b09,0 0 10px rgba(0,0,0,.6)}
+.actname.atk{color:#f1d2b8}
+.actname.buff{color:#ead59d}
+.slot.act-named .intentbar{visibility:hidden}   /* 의도 줄과 이름이 겹쳐 뜨지 않게 */
+.bfstage .field.hero-cast::before{opacity:1;background:rgba(5,4,7,.28)}
+.bfstage .field.hero-cast2::before{opacity:1;background:rgba(5,4,7,.6)}
+.bfstage .field.hero-cast-out::before{opacity:0}
+.bfstage .field.hero-cast .slot:not(.ha-actor):not(.ha-target){filter:brightness(.62);opacity:.6;transition:filter .2s,opacity .25s}
+.bfstage .field.hero-cast2 .slot:not(.ha-actor):not(.ha-target){filter:brightness(.6);opacity:.15;transition:filter .2s,opacity .3s}   /* 시안 — 나머지는 거의 지운다 */
+.bfstage .field.hero-cast-out .slot{filter:none;opacity:1}
+.bfstage .field .slot.ha-actor{z-index:40!important}
+.bfstage .field .slot.ha-target{z-index:35!important}
+.bfstage .field .slot.fa-actor .gear,.bfstage .field .slot.fa-target .gear,.bfstage .field .slot.ha-actor .gear,.bfstage .field .slot.ha-target .gear{visibility:hidden}   /* 확대 연출 중 — 장신구 칸이 크게 나온 몸과 겹친다 (사용자 2026-11-29) */
+.pop.lasthit{scale:1.2}   /* 마지막 타격 — 숫자를 조금 크게 (2026-11-28) */
 /* 적 살펴보기 강조 (사용자 2026-11-16) — 고른 적 · 공격 범위 칸만 어둠 위로, 범위 칸은 붉게 일렁인다 */
 .bfstage .field.peekfocus::before{opacity:1;background:rgba(0,0,0,.58)}
 .bfstage .field.peekfocus .slot{filter:brightness(.42) saturate(.7);transition:filter .2s}
@@ -4392,10 +4411,12 @@ body.vbattle .bagbtn{bottom:auto;top:9px;right:auto;left:16px;padding:6px 10px;g
 .bfstage .field.peekfocus .slot.inrng .no{color:#ff8a72;text-shadow:0 0 6px rgba(255,60,40,.9)}
 @keyframes peekRng{0%,100%{opacity:.72;transform:scale(.96)}50%{opacity:1;transform:scale(1.04)}}
 .bfstage .field.foe-focus .slot{filter:brightness(.6);opacity:.84;transition:filter .2s,opacity .2s}
-.bfstage .field.foe-focus .slot.fa-actor{filter:brightness(1.1);opacity:1;z-index:40}
-.bfstage .field.foe-focus .slot.fa-target{filter:none;opacity:1;z-index:35}
+.bfstage .field.foe-focus .slot.fa-actor{filter:brightness(1.1);opacity:1;z-index:40!important}   /* 칸 순서(#foeSide nth-child)보다 위로 — 암전 위에 선다 */
+.bfstage .field.foe-focus .slot.fa-target{filter:none;opacity:1;z-index:35!important}
 .bfstage .field.foe-focus.foe-focus-aoe::before{opacity:.5}   /* 범위 행동 — 다 같이 맞으니 덜 어둡게 (2026-11-21) */
 .bfstage .field.foe-focus.foe-focus-aoe .slot:not(.fa-actor):not(.fa-target){filter:brightness(.82);opacity:.94}
+.bfstage .field.foe-cut::before{background:rgba(5,4,7,.72)}
+.bfstage .field.foe-cut:not(.foe-focus-aoe) .slot:not(.fa-actor):not(.fa-target){opacity:.15;filter:brightness(.6);transition:filter .2s,opacity .3s}   /* 적 컷인 — 나머지는 거의 지운다 (시안 C) */
 .bfstage .field.foe-focus-out::before{opacity:0}
 .bfstage .field.foe-focus-out .slot{filter:none;opacity:1}
 .fa-effect>.fa-graphic{position:absolute;inset:0;pointer-events:none;background-position:inherit;background-size:inherit;background-repeat:inherit;image-rendering:inherit;transform:scale(var(--fa-zoom,1));transform-origin:inherit}
@@ -9133,7 +9154,7 @@ let CARD_BATCH=0;
 /* 적 행동 집중 (사용자 2026-11-21, 시안 enemy-action-focus-preview-v1) — 공격자 1.23 · 대상 1.13, 발 기준.
    범위 행동은 대상을 조금만(1.04) 키우고 덜 어둡게. 강한 기술(sk.cam:1)만 전장을 1.065 당긴다.
    기술 그림(FOE_FX_Z)은 예전 크기 그대로 둔다 — 새 입자 · 후광은 없다. */
-const FOE_FOCUS_Z=1.23, FOE_FOCUS_TZ=1.13, FOE_FOCUS_AOE_Z=1.04, FOE_FOCUS_CAM=1.065, FOE_FX_Z=1.16, FOE_FOCUS_IN=420, FOE_FOCUS_OUT=300;
+const FOE_FOCUS_Z=1.23, FOE_FOCUS_TZ=1.13, FOE_FOCUS_AOE_Z=1.04, FOE_FOCUS_CAM=1.065, FOE_FX_Z=1.16, FOE_FOCUS_IN=420, FOE_FOCUS_OUT=440;
 const FOE_FOCUS_RM=typeof matchMedia==="function"&&matchMedia("(prefers-reduced-motion: reduce)").matches;   /* 움직임 줄이기 — 확대 · 전진 · 카메라 없이 밝기만 */
 /* 전투 값은 즉시 확정하고, 화면 사본만 각 행동의 연출 시점에 갱신한다.
    다시 그리거나 전투를 떠나도 실제 피해·회복·소환 결과는 사라지지 않는다. */
@@ -9210,6 +9231,7 @@ function foeViewLater(fn,ms){
 
 function foeFocusClear(keepShade){
   const a=FOE_FOCUS; FOE_FOCUS=null;
+  if(a&&ACT_NAME&&ACT_NAME.side==="foe") actNameClear(1);
   if(a) foeFocusDrop(a);
   if(!keepShade)FOE_SHADE=null;
   document.querySelectorAll('.fa-actor,.fa-target').forEach(e=>e.classList.remove('fa-actor','fa-target'));
@@ -9224,9 +9246,9 @@ function foeFocusPlay(a,key,el,inKeys,outKeys){
   if(a.arts[key]===el&&old&&old._out===out) return;
   if(old) old.cancel();
   a.arts[key]=el;
-  const d=Math.max(1,Math.round((out?FOE_FOCUS_OUT:FOE_FOCUS_IN)*a.speed));
+  const d=Math.max(1,Math.round((out?FOE_FOCUS_OUT:(a.inMs&&key!=="camF"&&key!=="camB"?a.inMs:FOE_FOCUS_IN))*a.speed));
   if(key==="actor"||key[0]==="t") el.style.transformOrigin='50% 100%';   /* 발 기준 */
-  const an=el.animate(out?outKeys:inKeys,{duration:d,fill:'both',easing:out?'cubic-bezier(.3,.6,.3,1)':'cubic-bezier(.2,.8,.3,1)'});
+  const an=el.animate(out?outKeys:inKeys,{duration:d,fill:'both',easing:out?'cubic-bezier(.3,.6,.3,1)':a.inMs?'linear':'cubic-bezier(.2,.8,.3,1)'});
   an._out=out; an.currentTime=Math.min(d,Math.max(0,Date.now()-(out?a.out:a.at)));
   a.anims[key]=an;
 }
@@ -9271,6 +9293,7 @@ function foeFocusSync(){
   const fld=document.querySelector('.bfstage .field');if(!fld)return;
   fld.classList.add('foe-focus');fld.classList.toggle('foe-focus-out',!!shade?.out);
   fld.classList.toggle('foe-focus-aoe',!!(a&&a.aoe&&!a.out));
+  fld.classList.toggle('foe-cut',!!(a&&a.inMs&&!a.out&&!FOE_FOCUS_RM));   /* 컷인 — 나머지는 거의 지운다 (시안) */
   if(!a)return;
   document.querySelectorAll('.fa-actor,.fa-target').forEach(e=>e.classList.remove('fa-actor','fa-target'));
   const rm=FOE_FOCUS_RM, T=(x,y)=>x+'px '+(y||0)+'px', els=[];
@@ -9280,24 +9303,39 @@ function foeFocusSync(){
     slot.classList.add('fa-actor'); els.push(slot);
     if(a.dx==null) a.dx=foeFocusReach(a,slot);   /* 처음 한 번 재 둔다 — 다시 그려도 같은 자리로 */
     const Z=rm?1:FOE_FOCUS_Z, dx=a.dx, wd=rm||!a.attack?0:a.ranged?6:9;
+    if(a.inMs&&!rm){
+      /* 적 컷인 (시안 C) — 공격자와 대상을 무대로 끌어낸다 (stagePlan, src/fx/act-cam.js). 한 번 재 두면 다시 그려도 같은 자리 */
+      if(!a.stage){ const t0=(a.targets||[]).find(t=>t.side==='mine')||(a.targets||[])[0], tp=t0&&ctrOf(t0.side,t0.slot);
+        a.stageT=t0&&tp&&tp.e!==slot?t0:null;
+        a.stage=stagePlan('foe',a.attack?(a.ranged?'ranged':'melee'):'buff',a.inMs,slot,a.stageT?tp.e:null,a.aoe||(a.targets||[]).length>1) }
+      const G=a.stage;
+      if(G){ foeFocusPlay(a,'actorS',slot,G.actS,G.outActS); foeFocusPlay(a,'actor',slot.querySelector('.art'),G.actA,G.outActA) }
+    }else
     foeFocusPlay(a,'actor',slot.querySelector('.art'),
       [{scale:1,translate:T(0)},{scale:Z,translate:T(0),offset:.45},{scale:Z,translate:T(wd),offset:.7},{scale:Z,translate:T(dx)}],
       [{scale:Z,translate:T(dx)},{scale:1,translate:T(0)}]);
-  }else foeFocusStop(a,'actor');   /* 행동 중에 쓰러졌다 — 그 몸만 내려놓고 대상은 끝까지 */
+  }else{ foeFocusStop(a,'actor'); foeFocusStop(a,'actorS') }   /* 행동 중에 쓰러졌다 — 그 몸만 내려놓고 대상은 끝까지 */
   /* 대상 — 대원이든 같은 편 적이든. 자기에게 건 행동은 대상이 없다 (한 몸만 밝다) */
   const TZ=rm?1:a.aoe?FOE_FOCUS_AOE_Z:FOE_FOCUS_TZ, live={};
   (a.targets||[]).forEach(t=>{
     const p=ctrOf(t.side,t.slot); if(!p||!p.e||p.e===slot) return;
     const k='t'+t.side+t.slot; live[k]=1;
     p.e.classList.add('fa-target'); els.push(p.e);
-    foeFocusPlay(a,k,p.e.querySelector('.art'),[{scale:1},{scale:TZ}],[{scale:TZ},{scale:1}]);
+    const G=a.inMs&&!rm&&a.stage;
+    if(G){ if(G.tS&&a.stageT&&a.stageT.side===t.side&&a.stageT.slot===t.slot){ live['S'+k]=1; foeFocusPlay(a,'S'+k,p.e,G.tS,G.outTS) }
+      foeFocusPlay(a,k,p.e.querySelector('.art'),G.tA,G.outTA) }
+    else foeFocusPlay(a,k,p.e.querySelector('.art'),[{scale:1},{scale:TZ}],[{scale:TZ},{scale:1}]);
   });
-  Object.keys(a.anims).forEach(k=>{ if(k[0]==='t'&&!live[k]) foeFocusStop(a,k) });   /* 사라진 대상 칸 — 남은 확대를 걷는다 */
+  Object.keys(a.anims).forEach(k=>{ if((k[0]==='t'||k[0]==='S')&&!live[k]) foeFocusStop(a,k) });   /* 사라진 대상 칸 — 남은 확대를 걷는다 */
   foeFocusCam(a,els);
 }
 function foeFocusStart(meta){
   if(view!=="battle"||!B||!document.querySelector('.bfstage')) return;
   foeFocusClear(true);
+  camReset(); actCastClear();   /* 클릭 줌 · 대원 기술 카메라를 걷고 컷인 카메라로 */
+  { const u=meta.u, I=u&&u.intent, S=I&&I.t==="sk"&&((FOE[u.name]||{}).sk||[])[I.i];
+    const nm=I?(I.t==="sk"?(I.n||(S&&S.n)):I.pat||(typeof INTENT_W!=="undefined"&&INTENT_W[I.t])||""):"";
+    if(nm) actNameShow({side:"foe",slotFn:()=>{ const v=foeViewUnit(u); return v&&v.alive?v.slot:0 },text:String(nm),kind:meta.attack?"atk":"buff",pop:ACT_POP[2]}) }
   if(!FOE_SHADE||FOE_SHADE.battle!==B||FOE_SHADE.out)FOE_SHADE={battle:B,at:Date.now(),out:0};
   const fxLayer=document.getElementById("fx"); if(fxLayer) fxLayer.style.setProperty("--fa-zoom",FOE_FX_Z);
   FOE_FOCUS=Object.assign({battle:B,at:Date.now(),speed:SPD,anims:{},arts:{},camC:null,out:0,last:true},meta);
@@ -9315,6 +9353,7 @@ function foeFocusStart(meta){
 }
 function foeFocusEnd(){
   const a=FOE_FOCUS; if(!a) return;
+  actNameClear();
   a.out=Date.now();if(a.last&&FOE_SHADE)FOE_SHADE.out=a.out;foeFocusSync();
   setTimeout(()=>{if(FOE_FOCUS===a)foeFocusClear(!a.last)},Math.round(FOE_FOCUS_OUT*a.speed)+30);
 }
@@ -9374,13 +9413,19 @@ function foeActionQueue(groups){
   groups.sort((a,b)=>a.meta.order-b.meta.order);
   groups.forEach((g,i)=>{
     g.meta.last=i===groups.length-1;
-    let t=FOE_FOCUS_IN*SPD, end=Math.max(1320*SPD,t);
+    /* 적 컷인 (사용자 2026-11-28, 시안 enemy-action-studies-v2 「C」) — 클로즈업 · 이름 · 대상 · 준비까지가 들어오는 시간.
+       시안은 3.4초지만 적마다 그만큼 끌지 않는다 : 근접 1140 · 원거리 1000 · 강화 760 (전투 속도 SPD 를 곱한다) */
+    const IN=FOE_FOCUS_RM?FOE_FOCUS_IN:g.meta.attack?(g.meta.ranged?1500:1600):1100;   /* 시안 리듬에 가깝게 (사용자 2026-11-29 「더 강조」) */
+    g.meta.inMs=IN;
+    { const hits=g.list.filter(o=>o.hit&&o.side==='mine'&&!o.block);   /* 마지막 타격만 정지 · 진동 — 연속 공격은 컷인을 다시 열지 않는다 */
+      if(g.meta.attack&&hits.length){ const o=hits[hits.length-1]; o.lastHit=1; if(!FOE_FOCUS_RM){ o.impact="big"; o.gap=(o.gap||0)+ACT_STOP.big } } }
+    let t=IN*SPD, end=Math.max(1320*SPD,t);
     g.list.forEach(o=>{
       if(o.ember&&!o.emberOverlap) o.gap=Math.max(o.gap||0,340);
       end=Math.max(end,t+foeActionLife(o)); t+=gapOf(o);
     });
     g.meta.hold=end;
-    fx({foeFocus:g.meta,gap:FOE_FOCUS_IN});
+    fx({foeFocus:g.meta,gap:IN});
     g.list.forEach(o=>{ o.foeFocused=1; fx(o) });
     fx({gap:Math.max(0,(end-t)/SPD)});
     fx({foeViewDone:g.meta.u,foeLife:0,gap:0});
@@ -10585,6 +10630,10 @@ function playFX(o){
     const l=document.getElementById("log"); if(l){ l.insertAdjacentHTML("beforeend",`<div class="${x.c||""}">${x.t}</div>`); l.scrollTop=l.scrollHeight } } return }
   if(o.foeBark){ foeBarkPlay(o.foeBark); return }
   if(o.foeFocus){ foeFocusStart(o.foeFocus); return }
+  if(o.heroCast){ actCastStart(o.heroCast); return }   /* 대원 기술 — 비용 등급 카메라 (src/fx/act-cam.js) */
+  if(o.heroCastEnd){ actCastEnd(); return }
+  if(o.impact) actImpact(o.impact);                       /* 마지막 타격 — 정지 · 진동 */
+  if(o.lastHit&&o.cls&&String(o.cls).indexOf("lasthit")<0) o.cls+=" lasthit";   /* 마지막 숫자를 조금 크게 */
   if(o.foeFocusEnd){ foeFocusEnd(); return }
   if(o.crit){ critFX(o.side,o.slot,o.kfin); return }
   if(o.s) SFX.play(o.s);
@@ -12813,6 +12862,307 @@ function obolShipFlyFX(sl){
     {opacity:1,offset:.18},{transform:"translate(-90%,-62%) translate(0px,0px) rotate(32deg) scale(2.1)",opacity:1}],
     {duration:ms,easing:"cubic-bezier(.5,0,.9,.45)",fill:"forwards"});
 }
+/* ═══ 행동 카메라 — 적 컷인 · 대원 기술 등급 · 클릭 줌 (사용자 2026-11-28) ═══
+   참고 시안 : GameProject2/art/effects/enemy-action-studies-v2 (「C 적 컷인」 최신) · hero-cost-action-preview-v1.
+   · 셈은 규칙이 이미 끝냈다. 여기는 연출 줄(FXQ) 위의 시간과 화면만 만진다.
+     타격 정지는 그 타격의 gap 을 늘려 다음 연출을 미루고(줄 쪽) 그 순간 전장의 움직임을 잠깐 세우는(화면 쪽) 것 — 게임 시계는 멈추지 않는다.
+   · 확대 · 진동은 전장(.field · 배경)만. 위 칸 · 손패 · 단추는 그대로.
+   · 다시 그려져도(render) actCamSync 가 지난 시간에서 이어 붙인다. 전투가 끝나거나 화면을 떠나면 다 걷는다.
+   · 움직임 줄이기(prefers-reduced-motion) — 확대 · 이동 · 진동 · 정지 없이 행동 이름과 결과만 */
+const ACT_RM=FOE_FOCUS_RM;
+const ACT_POP=[1.08,1.15,1.23];   /* 머리 위 이름의 팝 — 저 · 중 · 고 비용. 적 행동은 고(1.23) */
+const ACT_SPD=()=>Math.max(.6,(typeof SPD==="number"&&SPD>0)?SPD:1);
+
+/* ── 머리 위 행동 이름 — 적의 의도 줄(intentbar) 자리를 잠깐 대신한다 (둘이 겹쳐 뜨지 않게 그 줄은 숨긴다) ── */
+let ACT_NAME=null;
+function actNameShow(o){
+  actNameClear(1);
+  if(PRED_DRY||!o||!o.text||typeof document==="undefined") return;
+  const e=document.createElement("div");
+  e.className="actname "+(o.kind==="buff"?"buff":"atk"); e.textContent=o.text;
+  document.body.appendChild(e);
+  const A=ACT_NAME=Object.assign({battle:B,el:e,at:Date.now()},o);
+  if(e.animate){
+    e.animate([{opacity:0},{opacity:1}],{duration:120,fill:"backwards"});
+    if(!ACT_RM) e.animate([{scale:1},{scale:o.pop||1.15,offset:.38},{scale:1}],{duration:Math.round(260*ACT_SPD()),easing:"cubic-bezier(.2,.8,.3,1)"});
+  }
+  const tick=()=>{ if(ACT_NAME!==A) return;
+    if(typeof view==="undefined"||view!=="battle"||B!==A.battle){ actNameClear(1); return }
+    actNamePlace(A); A.raf=requestAnimationFrame(tick) };
+  tick();
+}
+/* 그 몸의 머리 위 — 확대 · 이동 중에도 실제 머리를 따라간다. 화면 밖으로 나가지 않게 묶는다 */
+function actNamePlace(A){
+  const sl=A.slotFn?A.slotFn():0, box=document.getElementById(A.side==="foe"?"foeSide":"mySide");
+  const slot=box&&sl&&box.querySelector(`.slot[data-slot="${sl}"]`), art0=slot&&slot.querySelector(".art");
+  const art=art0&&(art0.querySelector("img")||art0);   /* 그림 상자(.art)는 그림보다 크다 — 실제 그림의 머리에 */
+  document.querySelectorAll(".slot.act-named").forEach(x=>{ if(x!==slot) x.classList.remove("act-named") });
+  if(!art){ A.el.style.visibility="hidden"; return }
+  slot.classList.add("act-named");
+  const r=art.getBoundingClientRect(), w=A.el.offsetWidth||80, h=A.el.offsetHeight||24, top=r.top+r.height*actOpaqueTop(art);
+  const fld=document.querySelector(".bfstage .field"), fr=fld?fld.getBoundingClientRect():{top:0,left:0,right:innerWidth};
+  const x=Math.max(fr.left+w/2+6,Math.min(fr.right-w/2-6,r.left+r.width/2));
+  const y=Math.max(fr.top+h+4,top-8);
+  A.el.style.visibility="visible"; A.el.style.left=Math.round(x)+"px"; A.el.style.top=Math.round(y)+"px";
+}
+/* 그림의 머리 — 위쪽 투명한 줄을 건너 처음 칠해진 줄의 비율 (그림마다 한 번 재 둔다). 못 재면 0.06 */
+const ACT_TOP=new Map();
+function actOpaqueTop(im){
+  if(!im||im.tagName!=="IMG"||!im.complete||!im.naturalWidth) return .06;
+  const k=im.currentSrc||im.src; if(ACT_TOP.has(k)) return ACT_TOP.get(k);
+  let v=.06;
+  try{ const W=im.naturalWidth, H=im.naturalHeight, c=document.createElement("canvas"); c.width=W; c.height=H;
+    const g=c.getContext("2d"); g.drawImage(im,0,0); const d=g.getImageData(0,0,W,H).data;
+    outer: for(let y=0;y<H;y++) for(let x=0;x<W;x++) if(d[(y*W+x)*4+3]>40){ v=y/H; break outer } }catch(e){}
+  ACT_TOP.set(k,v); return v;
+}
+function actNameClear(now){
+  const A=ACT_NAME; ACT_NAME=null;
+  if(typeof document!=="undefined") document.querySelectorAll(".slot.act-named").forEach(x=>x.classList.remove("act-named"));
+  if(!A) return;
+  if(A.raf) cancelAnimationFrame(A.raf);
+  const e=A.el; if(!e||!e.isConnected) return;
+  if(now||!e.animate){ e.remove(); return }
+  e.animate([{opacity:1},{opacity:0}],{duration:180,fill:"forwards"}).onfinish=()=>e.remove();
+  setTimeout(()=>{ if(e.isConnected) e.remove() },400);   /* 무슨 일이 있어도 걷힌다 */
+}
+
+/* ── 타격 강조 — 정지 · 감쇠 진동. 정지 시간은 줄(gap)에 이미 더해 두었다 ── */
+const ACT_STOP={big:100,mid:60};
+function actImpact(kind){
+  if(PRED_DRY||ACT_RM||!ACT_STOP[kind]||typeof document==="undefined") return;
+  const fld=document.querySelector(".bfstage .field"); if(!fld||!fld.getAnimations) return;
+  const stop=Math.round(ACT_STOP[kind]*ACT_SPD());
+  /* 그 순간 전장의 움직임(피격 흔들림 · 자세 · 이펙트)을 잠깐 세운다 — 카메라 · 확대(조명 · 결정타 · 우리 것)는 빼고 */
+  const L=fld.getAnimations({subtree:true}).filter(x=>x.playState==="running"&&!x._act&&x._out===undefined&&!x._kf);
+  L.forEach(x=>{ try{ x.pause() }catch(e){} });
+  setTimeout(()=>L.forEach(x=>{ try{ x.play() }catch(e){} }),stop);
+  if(kind!=="big") return;
+  /* 감쇠 진동 — 1200 너비에서 가로 9 · 세로 4 (화면 너비에 맞춰), 정지가 풀리는 때부터 260ms */
+  const W=fld.getBoundingClientRect().width||1200, k=W/1200, n=12, keys=[];
+  for(let i=0;i<=n;i++){ const t=i/n, q=(1-t)*(1-t);
+    keys.push({translate:`${(Math.sin(t*Math.PI*6)*9*k*q).toFixed(1)}px ${(Math.cos(t*Math.PI*5)*4*k*q).toFixed(1)}px`}) }
+  keys[n]={translate:"0px 0px"};
+  setTimeout(()=>{ const f2=document.querySelector(".bfstage .field"); if(!f2||!f2.animate) return;
+    const an=f2.animate(keys,{duration:Math.round(260*ACT_SPD()),easing:"linear"}); an._act=1 },stop);
+}
+
+/* ── 클릭 줌 — 대원 · 적을 누르면 그 자리를 중심으로 전장 전체를 1.12배 (배경 · 모든 몸 · 이펙트가 한 카메라) ──
+   빈 곳을 눌러 고른 것이 풀리면 돌아온다. 행동 연출이 시작되면 바로 걷고, 다음 클릭까지 다시 들어가지 않는다.
+   ⚠️ 클릭 판정은 브라우저가 transform 을 거꾸로 풀어 맞춘다 (DOM 이라 따로 역변환할 것이 없다) */
+const CAM_Z=1.12, CAM_MS=320;
+let CAM={req:null,from:{z:1,x:0,y:0},to:{z:1,x:0,y:0},at:0,raf:0};
+function camPickReq(side,u){ CAM.req=u?{side:side,u:u,battle:B}:null; camSync() }
+function camWant(){
+  const q=CAM.req;
+  if(!q||typeof view==="undefined"||view!=="battle"||!B||B.over||q.battle!==B) return null;
+  if(FOE_SHADE||FOE_FOCUS||HERO_CAST||(typeof K_FIN!=="undefined"&&K_FIN)) return null;
+  if(q.side==="mine") return (sel&&sel.hero===q.u&&q.u.slot>0)?q:null;
+  return (B.peek!=null&&B.peek===q.u.id&&q.u.alive)?q:null;
+}
+function camNow(){ const t=Math.min(1,(Date.now()-CAM.at)/Math.max(1,CAM_MS*(ACT_RM?0:1))), e=1-Math.pow(1-t,3), f=CAM.from, g=CAM.to;
+  return {z:f.z+(g.z-f.z)*e,x:f.x+(g.x-f.x)*e,y:f.y+(g.y-f.y)*e,done:t>=1} }
+/* 바로 원래대로 — 행동이 시작될 때 */
+function camReset(){ CAM.req=null; CAM.from=CAM.to={z:1,x:0,y:0}; CAM.at=0; if(CAM.raf){ cancelAnimationFrame(CAM.raf); CAM.raf=0 } camApply({z:1,x:0,y:0}) }
+/* 배치 자리 — offset 으로 잰다. 확대 · 진동(transform)에 흔들리지 않는다 (처치 결정타의 kfinLx 와 같은 꼴) */
+function actLay(e,stop){ let x=0,y=0; while(e&&e!==stop&&!(e.classList&&e.classList.contains("bfstage"))){ x+=e.offsetLeft||0; y+=e.offsetTop||0; e=e.offsetParent } return {x:x,y:y} }
+/* c.x · c.y 는 무대(.bfstage) 자리. 전장은 그 자리에서 무대 안 제 자리를 뺀 곳을 중심으로 커진다 · 배경은 같은 배율로 */
+function camApply(c){
+  const st=document.querySelector(".bfstage"), fld=st&&st.querySelector(":scope > .field"); if(!fld) return;
+  if(c.z<=1.0005){ fld.style.scale=""; fld.style.transformOrigin=""; st.style.backgroundSize=""; st.style.backgroundPosition=""; return }
+  const fo=actLay(fld);
+  fld.style.transformOrigin=Math.round(c.x-fo.x)+"px "+Math.round(c.y-fo.y)+"px"; fld.style.scale=c.z.toFixed(4);
+  st.style.backgroundSize=(c.z*100).toFixed(2)+"% "+(c.z*100).toFixed(2)+"%";
+  st.style.backgroundPosition=Math.round(c.x*(1-c.z))+"px "+Math.round(c.y*(1-c.z))+"px";
+}
+function camSync(){
+  if(typeof document==="undefined"||PRED_DRY) return;
+  const q=camWant();
+  let to={z:1,x:CAM.to.x,y:CAM.to.y};
+  if(q){ const slot=document.querySelector(`#${q.side==="foe"?"foeSide":"mySide"} .slot[data-slot="${q.u.slot}"]`);
+    if(slot){ const p=actLay(slot); to={z:CAM_Z,x:p.x+slot.offsetWidth/2,y:p.y+slot.offsetHeight} } }
+  if(Math.abs(to.z-CAM.to.z)>1e-3||Math.abs(to.x-CAM.to.x)>1||Math.abs(to.y-CAM.to.y)>1){
+    const cur=camNow();
+    CAM.from=cur.z>1.0005?{z:cur.z,x:cur.x,y:cur.y}:{z:1,x:to.x,y:to.y};   /* 확대가 없던 데서 들어가면 그 자리에서 커진다 */
+    if(to.z===1){ to.x=CAM.from.x; to.y=CAM.from.y }                       /* 나올 때는 그 자리에서 작아진다 */
+    CAM.to=to; CAM.at=Date.now();
+  }
+  const step=()=>{ CAM.raf=0; const c=camNow(); camApply(c); if(!c.done) CAM.raf=requestAnimationFrame(step) };
+  if(!CAM.raf) step();
+}
+
+/* ── 무대 (사용자 2026-11-29 「미리보기처럼 더 강조」) — 행동하는 몸과 대상을 전장 정해진 자리로 끌어내 크게 ──
+   시안(1200 너비)의 자리 · 배율 그대로 : 적 C 컷인은 공격자 0.55 → 0.70 · 2.7 → 2.15, 대상 0.275 · 1.85.
+   대원 고비용은 시전자 0.39 → 0.29 · 2.15 → 1.7, 대상 0.73 · 1.65. 둘 다 50 아래로(앞으로) 나선다.
+   칸(slot)을 옮기고(이름 · 체력 줄이 따라온다) 그림(.art)만 발 기준으로 키운다 — 실제 칸 · 거리 · 대상은 그대로.
+   그림이 전장 높이의 80% 를 넘지 않게 묶는다 (우두머리처럼 큰 몸은 덜 커진다) */
+const STAGE={foe:{x0:.55,x1:.70,z0:2.7,z1:2.15,xt:.275,zt:1.85,xb:.47,dir:-1},
+             hero:{x0:.39,x1:.29,z0:2.15,z1:1.7,xt:.73,zt:1.65,xb:.60,dir:1}};
+function stageGeo(slot){
+  const fld=slot&&slot.closest(".field"); if(!fld) return null;
+  const p=actLay(slot), f=actLay(fld), art=slot.querySelector(".art");
+  return {W:fld.offsetWidth||1200,H:fld.offsetHeight||500,cx:p.x-f.x+slot.offsetWidth/2,ah:(art&&art.offsetHeight)||slot.offsetHeight||100,aw:(art&&art.offsetWidth)||80};
+}
+const stageZ=(g,z)=>Math.max(1,Math.min(z,g.H*.8/g.ah));
+/* who 'foe'|'hero' · kind 'melee'|'ranged'|'buff' · L 들어오는 시간(ms). 대상 칸이 하나일 때만 끌어낸다(여럿이면 제자리에서 조금 크게).
+   시간 : 0~360 나섬 · R~R2 대상이 드러나며 가라앉음 · P~P2 준비(몸을 당김) · L-120~L 급가속(근접은 대상 앞 · 원거리는 반동) */
+function stagePlan(who,kind,L,actorSlot,targetSlot,aoe){
+  const S=STAGE[who], ga=stageGeo(actorSlot); if(!ga) return null;
+  const sc=ga.W/1200, dy=Math.round(50*sc), o=ms=>Math.min(1,Math.max(0,ms/L)), T=(x,y)=>`${Math.round(x)}px ${Math.round(y)}px`;
+  const buff=kind==="buff", R=buff?520:700, R2=buff?860:1000, P=R2+40, P2=P+260, X=L-120;
+  const z0=stageZ(ga,S.z0), z1=stageZ(ga,S.z1);
+  const ax0=S.x0*ga.W-ga.cx, ax1=S.x1*ga.W-ga.cx;
+  let tg=null, hit=ax1+S.dir*80*sc;
+  if(targetSlot&&!aoe){ const gt=stageGeo(targetSlot);
+    if(gt){ const zt=stageZ(gt,S.zt), tx=(buff?S.xb:S.xt)*gt.W; tg={dx:tx-gt.cx,z:zt};
+      if(kind==="melee") hit=tx-S.dir*(ga.aw*z1+gt.aw*zt)*.42-ga.cx } }
+  const E1="cubic-bezier(.2,.8,.3,1)", E2="cubic-bezier(.6,0,.9,.35)";
+  let actS, end;
+  if(buff){ end=[ax1,dy-20*sc];
+    actS=[{offset:0,translate:T(0,0),easing:E1},{offset:o(360),translate:T(ax0,dy)},{offset:o(R),translate:T(ax0,dy),easing:E1},
+          {offset:o(R2),translate:T(ax1,dy),easing:"ease-in-out"},{offset:1,translate:T(end[0],end[1])}] }
+  else { const prep=ax1-S.dir*(kind==="melee"?40:16)*sc; end=[kind==="melee"?hit:ax1-S.dir*44*sc,dy];
+    actS=[{offset:0,translate:T(0,0),easing:E1},{offset:o(360),translate:T(ax0,dy)},{offset:o(R),translate:T(ax0,dy),easing:E1},
+          {offset:o(R2),translate:T(ax1,dy)},{offset:o(P),translate:T(ax1,dy),easing:"ease-in-out"},{offset:o(P2),translate:T(prep,dy)},
+          {offset:o(X),translate:T(prep,dy),easing:E2},{offset:1,translate:T(end[0],end[1])}] }
+  const actA=[{offset:0,scale:"1",easing:E1},{offset:o(360),scale:String(z0)},{offset:o(R),scale:String(z0),easing:E1},{offset:o(R2),scale:String(z1)},{offset:1,scale:String(z1)}];
+  const tz=tg?tg.z:(aoe?1.08:1.15);
+  const tS=tg?[{offset:0,translate:T(0,0)},{offset:o(R),translate:T(0,0),easing:E1},{offset:o(R2),translate:T(tg.dx,dy)},{offset:1,translate:T(tg.dx,dy)}]:null;
+  const tA=[{offset:0,scale:"1"},{offset:o(R),scale:"1",easing:E1},{offset:o(R2),scale:String(tz)},{offset:1,scale:String(tz)}];
+  return {actS:actS,actA:actA,tS:tS,tA:tA,
+    outActS:[{translate:T(end[0],end[1])},{translate:T(0,0)}],outActA:[{scale:String(z1)},{scale:"1"}],
+    outTS:tg?[{translate:T(tg.dx,dy)},{translate:T(0,0)}]:null,outTA:[{scale:String(tz)},{scale:"1"}]};
+}
+
+/* ── 대원 기술 — 기본 비용으로 정하는 연출 등급 (0 간단 · 1 강조 · 2 강한 강조) ──
+   할인 · 공짜로 바뀌지 않게 **기술 정의의 값**(cost)을 본다 (payCost 가 아니다).
+   마나가 아닌 자원(추진력 · 체력 · 비늘 · 탄알)은 숫자로 견주지 않는다 — 표(HERO_FX_TIER)에 따로 적지 않으면 간단.
+   궁극기(넷째 칸)는 강한 강조. 기술마다 덮어쓰려면 HERO_FX_TIER["이름"]=0|1|2 */
+const HERO_FX_TIER={};
+const HERO_STAGE_MS=1500;   /* 고비용 — 클로즈업 · 대상 · 준비 · 급가속까지 (시안 리듬에 가깝게, 사용자 2026-11-29) */
+function heroFxTier(h,i,s){
+  if(!s) return 0;
+  if(HERO_FX_TIER[s.n]!=null) return HERO_FX_TIER[s.n];
+  if(s.fxTier!=null) return s.fxTier;
+  if(h&&!h.isMin&&i===3) return 2;
+  const ct=s.costType;
+  if(ct&&ct!=="mana") return 0;
+  const c=s.cost||0;
+  return c>=3?2:c>=2?1:0;
+}
+/* 시험 손잡이 — 대원 기술 카메라가 생기기 전에 만든 그물(정해진 ms 로 재는 것)이 옛 시간 그대로 재도록. 게임은 늘 0 */
+let ACT_CAM_OFF=0;
+let HERO_CAST=null;
+/* doSkill 이 기술 하나(×N)의 연출을 다 줄에 세운 뒤 부른다 — 그 묶음 앞뒤에 카메라를 끼우고, 타격마다 강조를 적는다.
+   여러 번 때리는 기술도 컷인 · 이름은 맨 앞 한 번. 마지막 타격만 크게. 대상이 중간에 죽어 없는 타격은 줄에 아예 없다 */
+function heroCastWrap(h,i,s,start){
+  if(ACT_CAM_OFF||PRED_DRY||!h||!s||typeof document==="undefined"||!document.querySelector(".bfstage")) return;
+  const list=FXQ.slice(start); if(!list.length) return;
+  const tier=heroFxTier(h,i,s);
+  const hits=list.filter(o=>o.hit&&o.side==="foe"&&!o.block);
+  const shots=list.some(o=>o.arrow||o.derr||o.orion||o.shot||o.flareShot||o.rayOrb||o.bolt);
+  const attack=hits.length>0;
+  const melee=attack&&!shots&&s.el==="공격"&&!s.allHit&&s.tg!=="self"&&!(typeof isArcher==="function"&&isArcher(h))&&["데린저","오리온"].indexOf(h.name)<0;
+  const tg=new Map();
+  list.forEach(o=>{ if(o.slot&&(o.side==="foe"||o.side==="mine")&&!(o.side==="mine"&&o.slot===h.slot)) tg.set(o.side+o.slot,{side:o.side,slot:o.slot}) });
+  /* 타격 강조 — 앞 타격은 숫자 · 피격만, 마지막 타격은 등급만큼 (저 : 숫자를 조금 크게) */
+  hits.forEach((o,k)=>{ const last=k===hits.length-1;
+    if(!last) return;
+    o.lastHit=1;
+    if(tier>=1){ o.impact=tier===2?"big":"mid"; o.gap=(o.gap||0)+ACT_STOP[o.impact] } });
+  const meta={h:h,slot:h.slot,name:s.pick||s.n,tier:tier,attack:attack,melee:melee,ranged:attack&&!melee,
+    targets:[...tg.values()],multi:hits.length>1};
+  const intro=ACT_RM?120:[120,420,HERO_STAGE_MS][tier];
+  FXQ.splice(start,0,{heroCast:meta,gap:intro});
+  FXQ.push({heroCastEnd:1,gap:tier?Math.round(ACT_RM?120:tier===2?480:260):60});
+}
+/* 시작 — 이름 · (중) 전장 10% 당김 · 시전자와 대상 강조 · (고) 시전자 클로즈업 → 대상 → 준비 */
+function actCastStart(meta){
+  if(typeof view==="undefined"||view!=="battle"||!B||!document.querySelector(".bfstage")) return;
+  camReset();
+  actCastClear();
+  HERO_CAST=Object.assign({battle:B,at:Date.now(),speed:ACT_SPD(),anims:{},arts:{},out:0},meta);
+  /* 컷인 · 강조 동안은 다른 기술 · 턴 종료를 받지 않는다 — 연출 줄이 겹쳐 돌지 않게. 이미 다른 것이 잠갔으면 손대지 않는다 */
+  if(meta.tier>=1&&!B.busy){ B.busy=1; HERO_CAST.lock=1 }
+  const h=meta.h;
+  actNameShow({side:"mine",slotFn:()=>h.slot,text:meta.name,kind:meta.attack?"atk":"buff",pop:ACT_POP[meta.tier]});
+  actCastSync();
+}
+function actCastEnd(){
+  const a=HERO_CAST; if(!a) return;
+  actNameClear();
+  actCastUnlock(a);
+  a.out=Date.now(); actCastSync();
+  setTimeout(()=>{ if(HERO_CAST===a) actCastClear() },Math.round(440*a.speed)+40);
+}
+function actCastUnlock(a){ if(a&&a.lock){ a.lock=0; if(B&&B===a.battle&&B.busy===1){ B.busy=0; if(typeof render==="function") render() } } }
+function actCastClear(){
+  const a=HERO_CAST; HERO_CAST=null;
+  actCastUnlock(a);
+  if(a) Object.values(a.anims).forEach(x=>{ try{ x.cancel() }catch(e){} });
+  if(typeof document==="undefined") return;
+  document.querySelectorAll(".field.hero-cast,.field.hero-cast2").forEach(e=>e.classList.remove("hero-cast","hero-cast2","hero-cast-out"));
+  document.querySelectorAll(".ha-actor,.ha-target").forEach(e=>e.classList.remove("ha-actor","ha-target"));
+}
+/* 한 몸 — 들어감(at 부터 inMs) · 나옴(out 부터 300). 다시 그려도 지난 시간에서 */
+function actPlay(a,key,el,inKeys,outKeys,inMs,origin){
+  if(!el||!el.animate) return;
+  const out=!!a.out, old=a.anims[key];
+  if(a.arts[key]===el&&old&&old._o===out) return;
+  if(old) old.cancel();
+  a.arts[key]=el; if(origin) el.style.transformOrigin=origin;
+  const d=Math.max(1,Math.round((out?440:inMs)*a.speed));
+  const an=el.animate(out?outKeys:inKeys,{duration:d,fill:"both",easing:out?"cubic-bezier(.3,.6,.3,1)":"linear"});
+  an._o=out; an._act=1; an.currentTime=Math.min(d,Math.max(0,Date.now()-(out?a.out:a.at)));
+  a.anims[key]=an;
+}
+function actCastSync(){
+  const a=HERO_CAST; if(!a) return;
+  if(typeof view==="undefined"||view!=="battle"||B!==a.battle){ actCastClear(); return }
+  const st=document.querySelector(".bfstage"), fld=st&&st.querySelector(":scope > .field"); if(!fld) return;
+  if(a.tier>=1){ fld.classList.add(a.tier===2?"hero-cast2":"hero-cast"); fld.classList.toggle("hero-cast-out",!!a.out) }
+  if(ACT_RM||a.tier===0) return;
+  const me=document.querySelector(`#mySide .slot[data-slot="${a.h.slot}"]`), els=[];
+  if(me){ me.classList.add("ha-actor"); els.push(me) }
+  (a.targets||[]).forEach(t=>{ const p=document.querySelector(`#${t.side==="foe"?"foeSide":"mySide"} .slot[data-slot="${t.slot}"]`);
+    if(p&&p!==me){ p.classList.add("ha-target"); els.push(p) } });
+  const L=a.tier===2?HERO_STAGE_MS:420;
+  if(a.tier===2){
+    /* (고) 시전자와 대상을 무대로 끌어낸다 — 시전자 클로즈업 → 대상 → 준비 → 급가속 (stagePlan). 한 번 재 둔다 */
+    if(!a.stage&&me){ const ts=(a.targets||[]).filter(t=>t.side==="foe"), t0=ts[0]||(a.targets||[])[0];
+      const tp=t0&&document.querySelector(`#${t0.side==="foe"?"foeSide":"mySide"} .slot[data-slot="${t0.slot}"]`);
+      a.stageT=tp&&tp!==me?t0:null;
+      a.stage=stagePlan("hero",a.attack?(a.melee?"melee":"ranged"):"buff",L,me,a.stageT?tp:null,(a.targets||[]).length>1) }
+    const G=a.stage;
+    if(G&&me){ actPlay(a,"actorS",me,G.actS,G.outActS,L); actPlay(a,"actor",me.querySelector(".art"),G.actA,G.outActA,L,"50% 100%") }
+    (a.targets||[]).forEach(t=>{ const p=document.querySelector(`#${t.side==="foe"?"foeSide":"mySide"} .slot[data-slot="${t.slot}"]`); if(!p||p===me||!G) return;
+      const k="t"+t.side+t.slot;
+      if(G.tS&&a.stageT&&a.stageT.side===t.side&&a.stageT.slot===t.slot) actPlay(a,"S"+k,p,G.tS,G.outTS,L);
+      actPlay(a,k,p.querySelector(".art"),G.tA,G.outTA,L,"50% 100%") });
+    return;
+  }
+  /* (중) 시전자 1.22 · 대상 1.15 로 함께, 전장은 둘 사이로 10% 당긴다 */
+  if(me) actPlay(a,"actor",me.querySelector(".art"),[{scale:"1"},{scale:"1.22"}],[{scale:"1.22"},{scale:"1"}],L,"50% 100%");
+  (a.targets||[]).forEach(t=>{ const p=document.querySelector(`#${t.side==="foe"?"foeSide":"mySide"} .slot[data-slot="${t.slot}"]`); if(!p||p===me) return;
+    const Z=a.targets.length>=3?1.06:1.15;
+    actPlay(a,"t"+t.side+t.slot,p.querySelector(".art"),[{scale:"1"},{scale:String(Z)}],[{scale:String(Z)},{scale:"1"}],L,"50% 100%") });
+  if(!a.camC){ const r=st.getBoundingClientRect(); let x=0,y=0; els.forEach(e=>{ const q=e.getBoundingClientRect(); x+=q.left+q.width/2-r.left; y+=q.bottom-r.top });
+    const cl=(v,lo,hi)=>Math.max(lo,Math.min(hi,v)); a.camC=els.length?{x:cl(x/els.length/r.width,.25,.75)*r.width,y:cl(y/els.length/r.height,.5,.85)*r.height}:{x:r.width/2,y:r.height*.7} }
+  const Z=1.1, ox=Math.round(a.camC.x), oy=Math.round(a.camC.y);
+  fld.style.transformOrigin=ox+"px "+oy+"px";
+  actPlay(a,"camF",fld,[{scale:1},{scale:Z}],[{scale:Z},{scale:1}],360);
+  const b0={backgroundSize:"100% 100%",backgroundPosition:"0px 0px"}, b1={backgroundSize:(Z*100)+"% "+(Z*100)+"%",backgroundPosition:Math.round(ox*(1-Z))+"px "+Math.round(oy*(1-Z))+"px"};
+  actPlay(a,"camB",st,[b0,b1],[b1,b0],360);
+}
+/* render 뒤 — 판이 새로 그려져도 이어서. 클릭 줌도 여기서 다시 붙는다 */
+function actCamSync(){
+  if(typeof document==="undefined"||PRED_DRY) return;
+  if(HERO_CAST) actCastSync();
+  if(ACT_NAME&&(typeof view==="undefined"||view!=="battle"||B!==ACT_NAME.battle)) actNameClear(1);
+  camSync();
+}
+/* 전투를 떠나거나 끝나면 — 확대 · 암전 · 진동 · 이름이 남지 않게 */
+function actCamDrop(){ actCastClear(); actNameClear(1); camReset() }
 /* 적이 죽을 때의 연출 — **자리를 재는 일은 여기 한 곳**이다.
    규칙(foeDeath)은 화면을 몰라야 하므로, ctrOf · getBoundingClientRect 로
    좌표를 재는 것은 모두 이 파일로 모은다 (사용자 2026-10-26, 유니티 포팅 1단계 ④).
@@ -19468,6 +19818,9 @@ function cardKind(nm){
 /* 카드 틀의 양피지는 좁다 — 긴 설명은 글씨를 한 단 줄인다 (2026-10-01) */
 const cfLong=t=>String(t||"").replace(/<[^>]+>/g,"").length>44;
 /* 머리 왼쪽 — 종류 · 꼬리표 (사용자 2026-10-01 그림). 꼬리표가 붙으면 좁으니 '카드' 를 뗀다 */
+/* 대원 카드 레벨 — 「레벨」 글자 대신 아이콘 (사용자 2026-11-29). 레벨 전용 그림이 없어 경험치 아이콘을 쓴다 — 받으면 열쇠만 바꾼다 */
+const LV_ICON_KEY="experience";
+function lvIc(){ const u=(typeof ICON_PNG!=="undefined")&&ICON_PNG[LV_ICON_KEY]; return u?`<img class="lvic" src="${u}" alt="레벨" draggable="false">`:"레벨 " }
 function cfType(type,tags){
   const t=String(type||""), L=tags||[];
   return (L.length?t.replace(/ 카드$/,""):t)+L.map(x=>` <span class="cc-tag">${esc(x)}</span>`).join("") }
@@ -29387,6 +29740,7 @@ function render(){
   try{ plagueZoneSync() }catch(e){}   /* 역병 지대 — 가장자리 띠 (2026-10-22) */
   foeFocusSync();
   if(typeof killSync==="function") killSync();   /* 처치 결정타 — 다시 그려도 이어서 (2026-11-21) */
+  if(typeof actCamSync==="function") actCamSync();   /* 행동 카메라 · 클릭 줌 (2026-11-28) */
   try{ ringSync() }catch(e){}
   dashKeep();   /* 헥토 돌진 — 연출이 시작될 때까지 옛 칸에 그려 둔다 */
   if(typeof view!=="undefined"&&view!=="battle") try{ colLoopSync() }catch(e){}   /* 전투를 떠나면 충전 띠 · 충전음을 걷는다 */
@@ -30137,6 +30491,7 @@ const GAME_VER="0.8";   /* 0.8 — 대체 막(고철의 무덤 · 광기의 투�
 /* 업데이트 기록 — 타이틀 오른쪽 패널. 새 줄은 배포 때 tools/changelog-add.py 가 맨 앞에 더한다 (메시지 앞에 ★ 를 두면 중요 표시).
    옛 기록은 pages 저장소의 배포 커밋에서 뽑았다 (2026-09-16). 판이 바뀐 첫 빌드는 저절로 중요 */
 const CHANGELOG=[
+ {"b": 517, "v": "0.8", "d": "2026-11-29", "t": "행동 카메라 — 적 컷인 · 대원 비용 등급 · 클릭 줌, 카드 꼬리표 · 레벨 아이콘", "big": 0},
  {"b": 516, "v": "0.8", "d": "2026-11-28", "t": "열 개편 — 사거리 없애고 열 조건, 움직이기, 적 열 배치", "big": 0},
  {"b": 515, "v": "0.8", "d": "2026-11-25", "t": "새 대원 몬테 · 잠입의 대가 손보기 · 훈련장 기술", "big": 0},
  {"b": 514, "v": "0.8", "d": "2026-11-24", "t": "보상 고르기 화면 가운데로", "big": 0},
@@ -31846,7 +32201,7 @@ const CHANGELOG=[
  {"b": 2, "v": "0.1", "d": "2026-09-07", "t": "필드 격자 맵, 시간/일차/오염도, 주둔지, 상점/미지의 구역 UI, 보상 36종, 디버프 시스템", "big": 0},
  {"b": 1, "v": "0.1", "d": "2026-09-07", "t": "균열 전투 프로토타입 첫 배포", "big": 1},
 ];
-const BUILD_NO=516;
+const BUILD_NO=517;
 const UI_TXT={
   title:"균 열",
   sub:"갈라진 세상을 닫으러 간다",
@@ -50885,6 +51240,7 @@ function drawBattle(app){
         if(L.id===f.id&&now-L.t<450){ BF_CLK={t:0,id:null}; B.peek=f.id; B.peekPanel=1; render(); return }
         BF_CLK={t:now,id:f.id};
         if(B.peek===f.id&&B.peekPanel){ B.peek=null; B.peekPanel=0 } else { B.peek=f.id; B.peekPanel=0 }
+        if(typeof camPickReq==="function") camPickReq("foe",B.peek===f.id?f:null);   /* 누른 적을 중심으로 전장 1.12배 (2026-11-28) */
         render();
       };
     }else if((tgMode==="any"||tgMode==="foe")&&emptyOkAny(sel.hero.sk[sel.skill])&&!(sel.hero.sk[sel.skill].obolWreck&&foeBlock(s))){
@@ -50991,7 +51347,7 @@ function drawBattle(app){
       ${B.pick===i&&cardBatchMax(c)>1?`<span class="card-batch-hint">좌클릭 추가 / 우클릭 놓기</span>`:""}
       ${gone?`<i class="cc-void"><b></b><b></b><b></b><b></b><b></b><b></b></i>`:""}
       <div class="cc-top">${
-        hero?`<span class="cc-own cc-level">레벨 ${hero.lv}</span>`
+        hero?`<span class="cc-own cc-level">${lvIc()}${hero.lv}</span>`
         :B.pick===i&&cardBatchMax(c)>1?`<span class="cc-own" title="선택 ${cardPickedN(i)}장 / 보유 ${cardHave(c)}장">${cardPickedN(i)}/${cardHave(c)}</span>`
         :c.stock?`<span class="cc-own" title="가진 수 — 다 쓰면 손패에서 사라집니다">${stk}/10</span>`
         :(c.n>1?`<span class="cc-own" title="쌓인 장수 — 여러 번 눌러 함께 쓸 장수를 고릅니다">${c.n}/${ARMOR_CARDS[c.name]?ARMOR_HOLD:10}</span>`:"")}</div>
@@ -52129,7 +52485,7 @@ function keepSel(){
 function pickUnit(s){
   if(B.over) return; const h=unitAt(s); if(!h) return;
   if(stopped(h)){ say(`${h.name}${jo(h.name,"eun")} 정지 상태라 고를 수 없습니다.`,"t2"); return }   /* 정지 (사용자 2026-10-07) */
-  clearCardPick();sel={hero:h,slot:s,step:2,skill:null,count:1}; render();
+  clearCardPick();sel={hero:h,slot:s,step:2,skill:null,count:1}; if(typeof camPickReq==="function") camPickReq("mine",h); render();
   if(!h.isMin&&idleMotionOf(h)){ idleMotion(h); h._imNext=Date.now()+idleRand(IDLE_MO.gap) }   /* 희귀 외형 — 누르면 특수 대기 행동 (사용자 2026-10-04) */
 }
 /* 선택 기술의 갈래를 숫자로 고른다 (사용자 2026-09-30).
@@ -55047,7 +55403,7 @@ function killSpot(by,f,at,line){
     return }
   const cr=at>0&&FXQ[at-1]&&FXQ[at-1].crit&&FXQ[at-1].slot===f.slot, pos=cr?at-1:at;
   const sk=B._efSk||{};   /* 범위(allHit) · 자기 칸 · 전장 전체 기술은 제자리에서 */
-  const melee=B._efEl==="공격"&&!sk.allHit&&sk.tg!=="self"&&!isArcher(by)&&["데린저","오리온"].indexOf(by.name)<0
+  const melee=false&&B._efEl==="공격"&&!sk.allHit&&sk.tg!=="self"&&!isArcher(by)&&["데린저","오리온"].indexOf(by.name)<0
     &&!FXQ.slice(Math.max(0,at-10),at).some(o=>o.arrow||o.derr||o.orion||o.shot||o.flareShot||o.rayOrb);
   const K={kind:kind,crit:!!cr,melee:!!melee,foes:[{slot:f.slot,name:f.name}]};
   if(cr) FXQ[at-1].kfin=1;
@@ -55463,6 +55819,7 @@ function doSkill(target){
   if(!h.isMin) B.lastAct=isMoveSkill(s0)?"이동":(s0.dmg!=null?(s0.el==="마법"?"마법":"공격")
            :((s0.shield||s0.eshield)?"보호":"집중"));   /* 대원이 한 짓만 — 소환물의 행동은 따라하지 않는다 (사용자 2026-10-07) */
   say(`▸ ${h.name} — ${s0.n} ×${n}`,"t1");
+  const castAt=FXQ.length;   /* 이 기술의 연출 줄 — 끝나면 비용 등급 카메라로 감싼다 (화면만) */
   for(let k=0;k<n;k++){
     if(B.over||h.hp<=0) break;
     const s=h.sk[i];
@@ -55679,6 +56036,7 @@ function doSkill(target){
       target=alt.slot; say(`대상이 쓰러져 ${alt.name}(${foeNo(alt.slot)}번)으로 옮깁니다.`,"t2");
     }
   }
+  if(typeof heroCastWrap==="function") heroCastWrap(h,i,s0,castAt);   /* 기본 비용 등급 — 컷인은 처음 한 번 · 마지막 타격 강조 (2026-11-28) */
   if(!h.isMin&&!B.over) actReroll();   /* 메아리 정령 — 대원이 한 짓에 따라 의도가 바뀌어야 한다 */
   checkEnd();
   keepSel();          /* 기술을 쓰고 나서도 그 대원의 기술 창은 열어 둔다 */
@@ -60968,7 +61326,7 @@ function entryCard(h){
   const hst=(h.atk?`<span class="at">${ic("atk")} ${h.atk}</span>`:"")+(h.mag?`<span class="mg">${ic("mag")} ${h.mag}</span>`:"")+(h.def?`<span class="df">${ic("def")} ${h.def}</span>`:"");
   const skf=typeof skinOn==="function"&&skinOn(h.name), cfu=skf&&skf.cardFrame&&ICON_PNG[skf.cardFrame], cfk=cfu?" cfk-"+skf.cardFrame.replace(/^ui_card_frame_/,""):"";
   return `<div class="card ccard cf c-hero${cfk}"${cfu?` style="--cardframe:url(${cfu})"`:""}>
-    <div class="cc-top"><span class="cc-own cc-level">레벨 ${h.lv}</span></div>
+    <div class="cc-top"><span class="cc-own cc-level">${lvIc()}${h.lv}</span></div>
     <div class="cc-art">${faceArt(h.name)}</div>
     <div class="cc-n">${esc(h.name)}</div>
     <div class="cc-type">${cfType(CARD_TYPE_W.hero,[])}</div>
