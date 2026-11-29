@@ -4355,7 +4355,8 @@ body.vbattle .bagbtn{bottom:auto;top:9px;right:auto;left:16px;padding:6px 10px;g
 .bfstage.wide{background:none;box-shadow:none}
 .bfstage.wide::before{content:"";position:absolute;z-index:-1;pointer-events:none;image-rendering:pixelated;
   left:var(--wl);right:var(--wr);top:var(--wt);bottom:var(--wb);
-  background:var(--bfwide) center/100% 100% no-repeat}
+  background:var(--bfwide) center/100% 100% no-repeat;
+  transform-origin:var(--camox,50%) var(--camoy,50%);scale:var(--camz,1)}   /* 클릭 줌 · 컷인 — 몸과 같은 카메라 (2026-11-30) */
 .bfstage .field{position:absolute;inset:0;display:block;padding:0;overflow:visible;gap:0}
 .bfstage .side{position:static;display:block} .bfstage .mid{display:none}
 /* 칸 — 판 자리에. 가운데 표적을 두고 아군 5→1 이 왼쪽으로, 적 1→5 가 오른쪽으로 */
@@ -6373,6 +6374,14 @@ body.vmap #app>.toast{position:absolute;top:8px;left:50%;transform:translateX(-5
 /* 폭 — 칸 간격(칸 폭의 74%)보다 좁게, 칸 폭의 68% (= .ublw 의 57%). 붙어 선 둘의 막대가 겹치지 않는다 (사용자 2026-10-30).
    자리 번호(.no)는 막대 바로 왼쪽 바깥에 — 막대 위에 얹히지 않게 */
 .bfstage .ublw .bar{width:57%}
+/* 취약점 막대 (2026-11-30) — 체력 바로 밑에 엉걸리게. 틀은 작은틀(2px), 채움은 받은 체력-취약-작은.png(4×4) */
+.bfstage .ublw .vbar{width:57%;height:8px;box-sizing:border-box;position:relative;overflow:hidden;margin-top:1px;
+  border-style:solid;border-color:transparent;border-width:2px;
+  border-image:url("map/체력-작은틀.png") 2 fill / 2px round;image-rendering:pixelated}
+.bfstage .ublw .vbar > i{display:block;height:100%;background:url("map/체력-취약-작은.png") 0 0/4px 100% repeat-x;image-rendering:pixelated;transition:width .18s}
+.bfstage .slot.foe .ublw .vbar{order:1}
+.bfstage .ublw .vbar.on{filter:drop-shadow(0 0 5px #ff3a2a)}
+.bfstage .slot.t-boss .ublw .vbar{width:calc(78% + 28px);height:10px}
 /* 대원 상태창 체력 — 전투 체력 막대와 같은 틀 · 눈금 · 하트 (사용자 2026-11-04) */
 .ledger .mcards .mcard .mcb.hp,.mcard .mcb.hp{height:16px;min-height:16px;border-width:4px 6px;border-image:url("map/체력-틀.png") 4 8 4 8 fill / 4px 8px 4px 8px round;overflow:visible}
 .mcard .mcb.hp::after{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(90deg,transparent 0 10px,rgba(31,20,13,.75) 10px 11px,rgba(228,205,157,.31) 11px 12px)}
@@ -10323,7 +10332,11 @@ const DEB_SHEET={
   burn:{key:"fx_deb_burn",ms:[90,75,70,70,75,85,105,140],at:6,hold:140,y:0.4,px:110,glow:"#e0705a"},
   chill:{key:"fx_deb_chill",ms:[90,75,70,70,75,85,105,140],at:6,hold:0,y:0.4,px:110,glow:"#7fc8e8"},
   /* 냉각 · 감전 — 받은 여덟 칸만 710ms, 멈춤 0 (사용자 2026-11-03 : 코드로 더한 서리 · 전류 · 경련은 넣지 않는다) */
-  shock:{key:"fx_deb_shock",ms:[90,75,70,70,75,85,105,140],at:6,hold:0,y:0.4,px:110,glow:"#e0c85a"}};
+  shock:{key:"fx_deb_shock",ms:[90,75,70,70,75,85,105,140],at:6,hold:0,y:0.4,px:110,glow:"#e0c85a"},
+  /* 취약 · 피로 — 받은 띄 (status-fatigue-vulnerable-apply-v1, 2026-11-29). 칸 길이는 usage.json 그대로,
+     멈춤은 4번째 칸(at:3) — 취약 110ms · 피로 180ms. 취약은 몸통 가운데 · 피로는 머리 위 */
+  vuln:{key:"fx_deb_vuln",ms:[55,65,75,120,90,80,70,65],at:3,hold:110,y:0.5,px:120,glow:"#c0392b"},
+  fatigue:{key:"fx_deb_fatigue",ms:[70,70,80,110,90,80,70,70],at:3,hold:180,y:0.26,px:120,glow:"#8d6a9f"}};
 function debSheetFX(side,slot,k,SH,src,r,keep,done){
   const l=document.getElementById("fx"); if(!l){ done(); return }
   const x=r.left+r.width/2, y=r.top+r.height*SH.y;
@@ -12969,11 +12982,25 @@ function actLay(e,stop){ let x=0,y=0; while(e&&e!==stop&&!(e.classList&&e.classL
 /* c.x · c.y 는 무대(.bfstage) 자리. 전장은 그 자리에서 무대 안 제 자리를 뺀 곳을 중심으로 커진다 · 배경은 같은 배율로 */
 function camApply(c){
   const st=document.querySelector(".bfstage"), fld=st&&st.querySelector(":scope > .field"); if(!fld) return;
-  if(c.z<=1.0005){ fld.style.scale=""; fld.style.transformOrigin=""; st.style.backgroundSize=""; st.style.backgroundPosition=""; return }
+  if(c.z<=1.0005){ fld.style.scale=""; fld.style.transformOrigin=""; st.style.backgroundSize=""; st.style.backgroundPosition="";
+    st.style.removeProperty("--camz"); st.style.removeProperty("--camox"); st.style.removeProperty("--camoy"); return }
   const fo=actLay(fld);
   fld.style.transformOrigin=Math.round(c.x-fo.x)+"px "+Math.round(c.y-fo.y)+"px"; fld.style.scale=c.z.toFixed(4);
   st.style.backgroundSize=(c.z*100).toFixed(2)+"% "+(c.z*100).toFixed(2)+"%";
   st.style.backgroundPosition=Math.round(c.x*(1-c.z))+"px "+Math.round(c.y*(1-c.z))+"px";
+  camWideApply(st,c);
+}
+/* 넓은 배경(.bfstage.wide) — background 가 아니라 ::before 가 그린다 (2026-11-30).
+   의사 요소는 style 로 못 만져 CSS 값으로 넘긴다. 그 상자는 무대에서 --wl · --wt 만큼 밀려 있어
+   무대 자리(c.x · c.y)를 그 상자 자리로 고쳐 놓는다 — 몸과 배경이 같은 점을 중심으로 커진다 */
+function camWideApply(st,c){
+  if(!st||!st.classList.contains("wide")) return;
+  const r=st.getBoundingClientRect(), cs=getComputedStyle(st);
+  const wl=(parseFloat(cs.getPropertyValue("--wl"))||0)/100*r.width;
+  const wt=(parseFloat(cs.getPropertyValue("--wt"))||0)/100*r.height;
+  st.style.setProperty("--camz",c.z.toFixed(4));
+  st.style.setProperty("--camox",Math.round(c.x-wl)+"px");
+  st.style.setProperty("--camoy",Math.round(c.y-wt)+"px");
 }
 function camSync(){
   if(typeof document==="undefined"||PRED_DRY) return;
@@ -12996,7 +13023,9 @@ function camSync(){
    대원 고비용은 시전자 0.39 → 0.29 · 2.15 → 1.7, 대상 0.73 · 1.65. 둘 다 50 아래로(앞으로) 나선다.
    칸(slot)을 옮기고(이름 · 체력 줄이 따라온다) 그림(.art)만 발 기준으로 키운다 — 실제 칸 · 거리 · 대상은 그대로.
    그림이 전장 높이의 80% 를 넘지 않게 묶는다 (우두머리처럼 큰 몸은 덜 커진다) */
-const STAGE={foe:{x0:.55,x1:.70,z0:2.7,z1:2.15,xt:.275,zt:1.85,xb:.47,dir:-1},
+/* 적 — x0 · z0 를 x1 · z1 과 같게 둔다 : 화면 가운데(0.55 · 2.7)를 거치지 않고
+   **바로 행동 자리로** 나선다 (사용자 2026-11-30). 시안 C 의 두 단계 클로즈업을 한 단계로 줄인 것 */
+const STAGE={foe:{x0:.70,x1:.70,z0:2.15,z1:2.15,xt:.275,zt:1.85,xb:.47,dir:-1},
              hero:{x0:.39,x1:.29,z0:2.15,z1:1.7,xt:.73,zt:1.65,xb:.60,dir:1}};
 function stageGeo(slot){
   const fld=slot&&slot.closest(".field"); if(!fld) return null;
@@ -13011,7 +13040,9 @@ function stagePlan(who,kind,L,actorSlot,targetSlot,aoe){
   const sc=ga.W/1200, dy=Math.round(50*sc), o=ms=>Math.min(1,Math.max(0,ms/L)), T=(x,y)=>`${Math.round(x)}px ${Math.round(y)}px`;
   const buff=kind==="buff", R=buff?520:700, R2=buff?860:1000, P=R2+40, P2=P+260, X=L-120;
   const z0=stageZ(ga,S.z0), z1=stageZ(ga,S.z1);
-  const ax0=S.x0*ga.W-ga.cx, ax1=S.x1*ga.W-ga.cx;
+  /* 나서는 몫은 **앞쪽으로만** — 이미 그보다 앞에 선 적(1번 칸)은 제자리에서 커지기만 한다 (사용자 2026-11-30) */
+  const fwd=v=>S.dir<0?Math.min(0,v):Math.max(0,v);
+  const ax0=fwd(S.x0*ga.W-ga.cx), ax1=fwd(S.x1*ga.W-ga.cx);
   let tg=null, hit=ax1+S.dir*80*sc;
   if(targetSlot&&!aoe){ const gt=stageGeo(targetSlot);
     if(gt){ const zt=stageZ(gt,S.zt), tx=(buff?S.xb:S.xt)*gt.W; tg={dx:tx-gt.cx,z:zt};
@@ -24602,12 +24633,13 @@ const DEBUFF={
  duel :{n:"도전장",d:"유망주에게 피해를 100 줄 때까지 다른 모든 대상이 정지 상태가 됩니다.",c:"#c04040"},
  exec :{n:"처형",d:"턴이 끝날 때, 누적된 처형보다 체력이 낮다면 쓰러집니다. 부정 보호막 1개가 처형 10을 지웁니다.",c:"#8a1c1c"},
  dmgDn:{n:"감소",d:"감소 수치만큼 줄 수 있는 피해량이 감소합니다.",c:"#d95a50"},   /* 이름 · 글 — 사용자 2026-11-03 */
+ vuln :{n:"취약",d:"표식입니다. 그 자체로는 아무 일도 하지 않고, 일부 기술과 보상이 조건으로 읽습니다.",c:"#c0392b"},   /* 사용자 2026-11-30 — 효과 없는 상시 표식 디버프 */
  bleed:{n:"출혈",d:"이 대상이 피해를 받을 때, 중첩만큼 추가 피해를 입고 출혈이 1 감소합니다.",c:"#b8323a"}   /* 사용자 2026-11-21 — 기술로 맞을 때만 (bleedPop) */
 };
 const INFECT_TIP="턴이 끝날 때 피해를 1(추가 ∴) 주고 감염 중첩을 1 감소";
 const DEB_KEYS=Object.keys(DEBUFF);
 /* 무작위로 거는 상태 이상 — 광기의 투기장 셋(상처 · 오늘의 주인공 · 도전장)은 적이 대원에게만 거는 것이라 뺀다 (2026-11-03) */
-const DEB_RAND=DEB_KEYS.filter(k=>["wound","star","duel","exec","dmgDn","bleed"].indexOf(k)<0);
+const DEB_RAND=DEB_KEYS.filter(k=>["wound","star","duel","exec","dmgDn","bleed","vuln"].indexOf(k)<0);
 function deb(u,k){ return (u&&u.deb&&u.deb[k])||0 }
 /* 출혈 (사용자 2026-11-21) — 이 대상이 피해를 받을 때 중첩만큼 추가 피해, 출혈 −1.
    ⚠️ 출혈 피해도 「피해」라 그냥 두면 출혈이 출혈을 다시 터뜨려 끝없이 돈다 — B._bleeding 깃발로 막는다.
@@ -24627,7 +24659,7 @@ function bleedPop(u,src){
 }
 const uid=x=>!x?"":(x.isFoe||x.id!=null&&x.maxHp!=null&&!x.sk?"F"+x.id:"H"+x.name);
 /* 걸리는 순간의 녹음 — art/소리/<이름>.wav (사용자 2026-10-06) */
-const DEB_SND={exec:"처형 부여",wound:"상처 부여",dmgDn:"감소 부여",fear:"공포",bind:"속박",stun:"기절",
+const DEB_SND={vuln:"취약",exec:"처형 부여",wound:"상처 부여",dmgDn:"감소 부여",fear:"공포",bind:"속박",stun:"기절",
   atkDn:"공격 약화 얻을 때",magDn:"마법 약화 얻을 때",defDn:"보호 약화 얻을 때"};   /* 약화는 셋을 갈라 쓴다 (53) */
 /* 부정 보호막을 얻었을 때 — 이미 걸린 부정적인 효과부터 그만큼 걷어낸다 (키워드 '이미 적용된 효과 먼저 제거' (사용자 2026-10-07)) */
 /* 부정 보호막 하나가 **중첩을 모두** 걷는 효과 (사용자 2026-10-14) — 쌓이는 지속 피해 셋.
@@ -24773,6 +24805,14 @@ function foeTarget(f,I,s,V){
    칸 아래 세 줄 — 특징·버프(초록) · 디버프(주황) · 얻은 능력치(보라). 동그란 작은 아이콘 + 숫자.
    특징(지속 기술)은 붉은 ! 로만 — 이름은 안 적고, 올리면 효과가 뜬다.
    KW_ICON[열쇠말] 에 ICON_PNG id 를 적으면 동그라미 대신 그 그림을 쓴다 (아이콘 아트가 오면 여기만 채운다). */
+/* 취약점 막대 (2026-11-30) — 체력 막대와 같은 틀 · 받은 붉은 채움(체력-취약.png).
+   술은 규칙 쪽(vulnFill · vulnOff)에 있고 여기는 보이기만 한다. 한도를 안 굴린 적은 그리지 않는다 */
+function vulnBarHtml(f){
+  if(!f||!f.alive||f.vulnMax==null) return "";
+  const on=(typeof vulnOn==="function")&&vulnOn(f);
+  const w=on?100:Math.max(0,Math.min(100,(f.vulnNow||0)/Math.max(1,f.vulnMax)*100));
+  return `<div class="vbar kw${on?" on":""}" data-kw="취약점" data-tip="받은 피해만큼 착니다. 다 차면 1턴 동안 취약 상태가 됩니다. (${Math.min(f.vulnNow||0,f.vulnMax)}/${f.vulnMax})"><i style="width:${w}%"></i></div>`;
+}
 const KW_ICON={
   "감염":"status_invidia_infection",
   "어둠 조각":"status_geuseundae_dark_shard",   /* 그슨대 — 붉은빛 흑요석 v2 (사용자 2026-11-02) */   /* 인비디아 — 받은 상태 그림 (사용자 2026-10-22) */
@@ -24804,6 +24844,7 @@ const KW_ICON={
   "장군의 표식":"status_tristan_generals_mark",
   "맞수":"status_naikos_rival",   /* 나이코스 (2026-11-21) */
   "출혈":"status_bleeding",   /* 새 디버프 (2026-11-21) */
+  "취약":"status_vulnerable",   /* 취약점 게이지가 차면 (2026-11-29) */
   "마나 상한":"status_mana_limit",
   "타락의 초읽기":"skill_ira_corruption_countdown_no_frame",   /* 이라 상급 보상 — 사용자가 고른 테두리 없는 쪽 (2026-10-13) */
   "기억":"status_someone_memory_stack",   /* 「누군가의 기억」의 기억 중첩 — 수는 따로 얹는다 (㊿) */
@@ -25129,6 +25170,51 @@ function tickDebEnd(u){
 }
 function tickDebStart(u){ /* 남겨둠 : 턴 시작에는 아무것도 지우지 않는다 */ }
 
+/* ═══════════ 취약 · 취약점 (사용자 2026-11-29 · 2026-11-30) ═══════════
+   적마다 「취약점」 게이지가 하나씩 있다.
+     한도  1 ~ 최대 체력 무작위 (vulnRoll)
+     참    받은 피해만큼 (vulnFill — 체력에 닿은 몫)
+     차면  「취약」 1턴 (addDeb)
+     풀리면 한도를 1 ~ 남은 체력으로 다시 굴리고 0 부터 (vulnOff)
+   ★ 「취약」은 그 자체로 아무 일도 하지 않는 표식이다 (사용자 2026-11-30) —
+     「취약 상태인 적에게 기절을 부여」처럼 기술과 보상이 조건으로만 읽는다. 묻는 곳은 vulnOn 하나.
+   ★ 한도 굴림은 게임 주사위(Math.random)다 — 연출이 아니라 규칙이라 시뮬레이터에서도 같이 돌아야 한다.
+   ★ 게이지를 세우는 곳은 vulnInit 하나, 채우는 곳은 vulnFill 하나다. */
+/* 시험 손잡이 — 취약점(2026-11-30) 전에 뜬 그물이 주사위 차례를 옛 값 그대로 재도록. 게임은 늘 0 이다.
+   화면 그물은 페이지를 연 뒤 pg.evaluate("()=>{ VULN_OFF=1 }") 로 끈다 (ZONE_OFF 와 같은 결).
+   ⚠️ sim(node)에는 process 가 없다 — 시뮬레이터에서 끄려면 이 줄을 손으로 1 로 두고 다시 빌드한다 */
+let VULN_OFF=0;
+const vulnRoll=n=>1+Math.floor(Math.random()*Math.max(1,Math.floor(n||1)));
+/* 지금 취약한가 — 기술 · 보상이 조건으로 읽는 한 곳 */
+function vulnOn(u){ return !!(u&&typeof deb==="function"&&deb(u,"vuln")>0) }
+/* 아직 한도를 안 굴린 적에게 게이지를 세운다 */
+function vulnInit(f){
+  if(!f||!f.alive||VULN_OFF) return;
+  if(f.vulnMax==null){ f.vulnMax=vulnRoll(f.maxHp); f.vulnNow=0 }
+}
+/* 전장의 적 모두 — 전투가 열릴 때 · 내 턴이 열릴 때 · 적이 새로 서면 */
+function vulnSync(){
+  if(typeof B==="undefined"||!B||!B.foes) return;
+  B.foes.forEach(f=>vulnInit(f));
+}
+/* 받은 피해만큼 찬다 (hurt 한 곳에서 부른다) */
+function vulnFill(f,d){
+  if(!(d>0)||!f||!f.alive) return;
+  if(typeof B==="undefined"||!B||!B.foes||B.foes.indexOf(f)<0) return;
+  vulnInit(f);
+  if(f.vulnMax==null) return;                 /* 한도를 안 굴린 적(시험 손잡이 VULN_OFF) */
+  if(vulnOn(f)) return;                       /* 이미 취약한 동안에는 더 차지 않는다 */
+  f.vulnNow=(f.vulnNow||0)+d;
+  if(f.vulnNow<f.vulnMax) return;
+  f.vulnNow=f.vulnMax;                        /* 넘쳐도 가득까지만 — 다음 한도는 풀릴 때 굴린다 */
+  addDeb(f,"vuln",1,(B&&B.lastAttacker)||null);
+}
+/* 취약이 풀릴 때 — 한도를 1 ~ 남은 체력으로 다시 굴리고 0 부터 */
+function vulnOff(f){
+  if(!f) return;
+  f.vulnMax=vulnRoll(Math.max(1,f.hp)); f.vulnNow=0;
+  if(f.alive&&typeof say==="function") say(`${f.name}의 취약이 풀립니다.`,"t2");
+}
 /* ═══════════ 진행 상태 ═══════════ */
 let run=null, view="title", B=null, sel=null, pending=null;
 
@@ -30491,6 +30577,7 @@ const GAME_VER="0.8";   /* 0.8 — 대체 막(고철의 무덤 · 광기의 투�
 /* 업데이트 기록 — 타이틀 오른쪽 패널. 새 줄은 배포 때 tools/changelog-add.py 가 맨 앞에 더한다 (메시지 앞에 ★ 를 두면 중요 표시).
    옛 기록은 pages 저장소의 배포 커밋에서 뽑았다 (2026-09-16). 판이 바뀐 첫 빌드는 저절로 중요 */
 const CHANGELOG=[
+ {"b": 518, "v": "0.8", "d": "2026-11-30", "t": "취약 · 취약점 게이지, 처치 슬로모션, 클릭 줌 배경, 적 컷인 바로 행동 자리로", "big": 0},
  {"b": 517, "v": "0.8", "d": "2026-11-29", "t": "행동 카메라 — 적 컷인 · 대원 비용 등급 · 클릭 줌, 카드 꼬리표 · 레벨 아이콘", "big": 0},
  {"b": 516, "v": "0.8", "d": "2026-11-28", "t": "열 개편 — 사거리 없애고 열 조건, 움직이기, 적 열 배치", "big": 0},
  {"b": 515, "v": "0.8", "d": "2026-11-25", "t": "새 대원 몬테 · 잠입의 대가 손보기 · 훈련장 기술", "big": 0},
@@ -32201,7 +32288,7 @@ const CHANGELOG=[
  {"b": 2, "v": "0.1", "d": "2026-09-07", "t": "필드 격자 맵, 시간/일차/오염도, 주둔지, 상점/미지의 구역 UI, 보상 36종, 디버프 시스템", "big": 0},
  {"b": 1, "v": "0.1", "d": "2026-09-07", "t": "균열 전투 프로토타입 첫 배포", "big": 1},
 ];
-const BUILD_NO=517;
+const BUILD_NO=518;
 const UI_TXT={
   title:"균 열",
   sub:"갈라진 세상을 닫으러 간다",
@@ -45674,6 +45761,7 @@ function startBattle(kind,pinned){
   B.hand.forEach((c,i)=>setTimeout(()=>{ if(B&&view==="battle"&&sfxHas("카드 드로우")) SFX.play("카드 드로우") },DRAW_WAIT+i*DRAW_STEP+120));
   if(down.length) say(`쓰러진 대원은 나서지 못합니다 — ${down.map(h=>h.name).join(", ")}`,"t3");
   /* 장소 이름 띠(정예전 포함)는 모두 걷었다 (사용자 2026-11-21) */
+  try{ vulnSync() }catch(e){}   /* 취약점 게이지 — 적마다 한도 1 ~ 최대 체력 (2026-11-30) */
   if(pinned) sel=null; else rollIntents();
   sel=null; view="battle";
   /* 적의 첫 의도까지 적어 둬야 되감았을 때 패턴이 같다 */
@@ -50548,12 +50636,12 @@ const KFIN={normal:{stop:70,col:290,kick:0,zoom:0},elite:{stop:95,col:370,kick:5
 const KFIN_DASH=210;   /* 근거리 — 물러섰다(0.43) 파고드는 데 드는 시간. onKill 이 이만큼(+ 슬로) 그 타격을 늦춘다 */
 /* 처치 직전 슬로 모션 (사용자 2026-11-22) — 근거리는 85% 까지 달려든 뒤 마지막 거리를 이만큼 천천히, 그동안 전장의 다른 움직임은 KFIN_SLOW_RATE 배.
    공격자 · 대상은 그 사이 커진다(KFIN_ZH · KFIN_ZT, 발 기준) — 정지 동안 그대로, 무너짐 · 복귀와 함께 돌아온다. 원거리는 화살이 이미 날아간 뒤라 슬로 없이 맞는 순간 커진다 */
-const KFIN_SLOW=320, KFIN_SLOW_RATE=.3, KFIN_ZH=1.75, KFIN_ZT=1.5;   /* 확대 — 옛 처치 연출(k-hero 1.75 · k-dead 1.5) 크기 그대로 (사용자 2026-11-22) */
+const KFIN_SLOW=420, KFIN_SLOW_RATE=.25, KFIN_ZH=1.75, KFIN_ZT=1.5;   /* 확대 — 옛 처치 연출(k-hero 1.75 · k-dead 1.5) 크기 그대로 (사용자 2026-11-22) */
 const KFIN_RM=typeof matchMedia==="function"&&matchMedia("(prefers-reduced-motion: reduce)").matches;
 let K_FIN=null;
 function kfinTimes(o){
   const c=KFIN[o.kind]||KFIN.normal, k=Math.max(.7,SPD||1);
-  const dash=o.melee?Math.round(KFIN_DASH*(SPD||1)):0, slow=o.melee&&!o.only?Math.round(KFIN_SLOW*(SPD||1)):0, stop=Math.round((c.stop+(o.crit?55:0))*k), col=Math.round(c.col*k);
+  const dash=o.melee?Math.round(KFIN_DASH*(SPD||1)):0, slow=o.only?0:Math.round(KFIN_SLOW*(SPD||1)),   /* 모든 처치에 슬로 (사용자 2026-11-30) */ stop=Math.round((c.stop+(o.crit?55:0))*k), col=Math.round(c.col*k);
   const ti=dash+slow, tc=ti+stop, tr=tc+Math.round(col*.6), back=Math.round(300*k);
   return {c,dash,slow,stop,col,ti,tc,tr,back,te:Math.max(tc+col,tr+back)+Math.round(120*k)};
 }
@@ -51229,6 +51317,7 @@ function drawBattle(app){
           <u class="shgh" style="width:${fesW+fshW}%;right:0%"></u>
           <u class="es" data-w="${fesW}" style="width:${fesW}%;right:0%"${f.eshield?` data-kw="에너지 보호막"`:""}></u>
           <u class="sh" data-w="${fshW}" data-r="${fesW}" style="width:${fshW}%;right:${fesW}%"${f.shield?` data-kw="보호막"`:""}></u></div>
+        ${vulnBarHtml(f)}
         <div class="mini">${ic("hp")}${Math.max(0,shownHp(f))}/${f.maxHp}${f.shield?` <span class="shd">${ic("def")}${f.shield}</span>`:""}</div>
         ${(peekFoe&&peekFoe===f)?foeStatLine(f):""}
         ${foeStatusRows(f)}`;
@@ -55015,6 +55104,7 @@ function hurt(f,amt,tag,art,pierce,crit,ownFx){
   if(B&&d>0) B._hpHit=(B._hpHit||0)+Math.min(d,Math.max(0,f.hp));   /* 흡수 — 체력에 닿은 몫 (2026-10-05) */
   f.hp-=d;
   arenaFoeHurt(f,amt);   /* 채점 · 관중의 촉망 · 비추기 · 도전장 */
+  try{ vulnFill(f,d) }catch(e){}   /* 취약점 — 체력에 닿은 몫만큼 차다 (2026-11-30) */
   /* 기록 「고통스러운 기억」 — 복수귀 상태의 이라가 기술로 때리면 5% 로 기절 (기록이 켜졌을 때만 주사위를 굴린다) */
   if(d>0&&f.hp>0&&B&&B._ef&&B._efHero&&B._efHero.name==="이라"&&B._efHero.rageOn>0&&B.foes.indexOf(f)>=0){ const p=recOnV("rageStun","이라"); if(p&&Math.random()*100<p){ addDeb(f,"stun",1,B._efHero); say(`고통스러운 기억 — ${f.name} 기절`,"t2") } }
   if(d>0) merchantPotion(f);   /* 떠돌이 상인 — 비상 물약 (2026-11-11) */
@@ -55407,7 +55497,7 @@ function killSpot(by,f,at,line){
     &&!FXQ.slice(Math.max(0,at-10),at).some(o=>o.arrow||o.derr||o.orion||o.shot||o.flareShot||o.rayOrb);
   const K={kind:kind,crit:!!cr,melee:!!melee,foes:[{slot:f.slot,name:f.name}]};
   if(cr) FXQ[at-1].kfin=1;
-  const e={side:"mine",slot:by.slot,spot:f.slot,foeName:f.name,barkU:by,barkLine:line,gap:(on&&melee)?KFIN_DASH+KFIN_SLOW:0,kfin:K};   /* 달려드는 몫 + 슬로 모션 (2026-11-22) */
+  const e={side:"mine",slot:by.slot,spot:f.slot,foeName:f.name,barkU:by,barkLine:line,gap:on?((melee?KFIN_DASH:0)+KFIN_SLOW):0,kfin:K};   /* 달려드는 몫 + 슬로 모션 (2026-11-22 · 모든 처치로 2026-11-30) */
   FXQ.splice(pos,0,e); B._kfin=e;
   const hit=FXQ.slice(pos+1).find(o=>o.hit&&o.side==="foe"&&o.slot===f.slot);
   if(hit&&on){ e._hit=hit; e._hitGap0=hit.gap!=null?hit.gap:110; hit.gap=e._hitGap0+kfinHold(K) }
@@ -59523,6 +59613,7 @@ function startMyTurn(){
   if(B.hand) B.hand.forEach(c=>{ if(c.arrive) delete c.arrive });   /* 감시 카드 날아오기 — 연출이 끊겼어도 내 턴엔 보인다 */
   try{ foeEndPassives() }catch(e){ console.error(e) }   /* 적 턴이 끝난 뒤 지속 효과 */
   try{ vineEndPassives() }catch(e){ console.error(e) }   /* 오염된 덩굴 (2026-09-29) */
+  try{ vulnSync() }catch(e){}   /* 취약점 — 새로 선 적에도 게이지를 (2026-11-30) */
   B.foeAct=0;   /* 여기부터 내 턴 (바람처럼 사라져라 — 2026-09-30) */
   B.endDone=0;
   /* 사냥의 기류 — 오리온이 서 있는 동안, 매 턴 무작위 적 자리 하나에 기류가 흐른다 (노트 18-0, 2026-10-14).
@@ -59686,6 +59777,7 @@ function startMyTurn(){
       /* 속박도 턴마다 1 — 빠져 있어 끌려온 적의 속박이 영영 남았다 (사용자 2026-09-30). 묶인 마귀의 99 는 제 규칙이 푼다 */
       if(f.deb.bind>0&&f.deb.bind<99) f.deb.bind--;
       if(f.deb.fear>0) f.deb.fear--;   /* 공포 — 적 턴 한 번에 1 (2026-10-05, 전엔 줄지 않았다) */
+      if(f.deb.vuln>0&&--f.deb.vuln<=0){ f.deb.vuln=0; try{ vulnOff(f) }catch(e){} }   /* 취약 — 1턴 (2026-11-30) */
       if(f.deb.shock) f.deb.shock=0; if(f.deb.chill) f.deb.chill=0;    /* 감전 · 냉각 — 적 턴이 끝나면 사라진다 (대원과 같은 글, 2026-10-05: 전엔 남아 있기만 했다) */
       if(!f.deb.fear){ f.fearSrc=null; f.fearName=null } }
     if(f.burn){                       /* 노트 : 턴 종료시 중첩 1 감소 */
