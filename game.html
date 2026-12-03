@@ -16866,7 +16866,7 @@ const SYNERGY=[
  {n:"지원가",k:"직업",t:[{c:1,d:"전투가 끝날 때, 모든 아군의 체력을 2 회복"},{c:2,d:"전투가 끝날 때, 모든 아군의 체력을 4 회복"},{c:3,d:"전투가 끝날 때, 모든 아군의 체력을 8 회복"}]},
  {n:"음악가",k:"직업",t:[{c:3,d:"전투 시작 후, 음악가 대원들에게 메아리를 부여합니다."}]},
  {n:"학살자",k:"직업",t:[{c:2,d:"학살자 대원이 소환물이 아닌 적을 처치한 후, 그 전투 동안 추가 공격력 1을 얻습니다."}]},
- {n:"야수",k:"종족",t:[{c:2,d:"전투당 1회, 아군 야수 대원의 체력이 절반 이하가 되면 회피를 3 얻습니다."}]},
+ {n:"야수",k:"종족",t:[{c:2,d:"라운드당 1회, 아군 야수 대원의 체력이 절반 이하가 되면 회피를 3 얻습니다."}]},
  {n:"정령",k:"종족",t:[{c:2,d:"정령 대원 배치 후, 모든 적에게 무작위 부정적인 효과 1개를 1씩 부여합니다."},{c:3,d:"정령 대원 배치 후, 모든 적에게 무작위 부정적인 효과 3개를 1씩 부여합니다."}]},
  {n:"망자",k:"종족",t:[{c:2,d:"습격 확률이 절반 감소합니다."}]},
  {n:"인간",k:"종족",t:[{c:2,d:"레벨 보상을 1회 새로고침할 수 있습니다."},{c:3,d:"레벨 보상을 2회 새로고침할 수 있습니다."}]},
@@ -17542,21 +17542,14 @@ const COMMON=[
  R("중급: 공격력 강화","중급","영구히 공격력을 1 얻습니다.",h=>h.atk+=1),
  R("장신구: 일반","중급","무작위 <b>일반 장신구</b>을 얻습니다.",
    h=>{ (run.after=run.after||[]).push({item:rnd(ITEMS.filter(i=>i.g==="일반"))}) }),
- /* ── 깨진 상자 · 전장 재배치 (사용자 2026-10-14) ── */
+ /* ── 깨진 상자 (사용자 2026-10-14) ── */
  Object.assign(R("깨진 상자","하급","50% 확률로 제련석을 6개 얻거나, 가방의 무작위 파편 장신구 1개를 잃습니다.\n*가방에 파편 장신구가 1개 이상일 때만 등장",
    h=>{ if(Math.random()<0.5){ run.stone=(run.stone||0)+6; toast("깨진 상자 — 제련석 +6") }
      else { const idx=[]; (run.bag||[]).forEach((it,i)=>{ if(it.g==="파편") idx.push(i) });
        if(idx.length){ const i=rnd(idx), nm=run.bag[i].n; run.bag.splice(i,1); toast(`깨진 상자 — ${nm}${jo(nm,"eul")} 잃었습니다.`) }
        else toast("깨진 상자 — 잃을 파편 장신구가 없습니다.") } }),
    {okf:()=>((run&&run.bag)||[]).filter(i=>i.g==="파편").length>=1}),
- Object.assign(R("전장 재배치","하급","원정 지도의 2라운드 전투 2개를 1라운드 전투로 교체합니다.\n획득 가능한 보상은 유지됩니다.\n*2라운드 전투가 있을 때만 등장",
-   h=>{ const L=twoWaveSpots(); let n=0;
-     for(let q=0;q<2&&L.length;q++){ const p=L.splice(Math.floor(Math.random()*L.length),1)[0];
-       const c=run.grid[p.r][p.c];
-       const fk=(typeof towerOn==="function"&&towerOn())?floorKind(towerFloor(p.r)):null;
-       Object.assign(c,{waves:1,relay:1},encRoll("dungeon",run.field,1,fk)); n++ }   /* relay — 푸른빛 표시 (2026-10-14) */
-     toast(n?`전투 ${n}곳이 1라운드로 바뀌었습니다.`:"2라운드 전투가 없습니다.") }),
-   {okf:()=>twoWaveSpots().length>0}),
+ /* 전장 재배치 — 지웠다 (사용자 2026-12-01 : 전투가 2라운드부터라 1라운드로 깎는 보상은 뺀다) */
  /* ── 조합 강화 — 그 조합이 켜져 있을 때만, 낮은 확률로 (사용자 2026-10-14) ── */
  Object.assign(R("지원가 강화","하급","지원가 조합의 회복량이 영구히 1 증가합니다.\n*지원가 조합이 켜져 있을 때만 등장",
    h=>synUpAdd("지원가",1),0.35),{okf:()=>synLit("지원가")}),
@@ -17662,7 +17655,7 @@ const COMMON=[
    아무 값어치가 없으므로 후보에서 뺀다. */
 COMMON.forEach(r=>{ if(r.n==="오염 정화"||/발 마사지$/.test(r.n)
   ||r.n==="현상 수배지"||r.n==="안개지대"||r.n==="대장장이 친구"
-  ||r.n==="전장 재배치"||r.n==="새로운 지도") r.rr=1 });   /* 지도에 놓는 셋도 — 판이 새로 깔리면 사라진다 (2026-10-14) */
+  ||r.n==="새로운 지도") r.rr=1 });   /* 지도에 놓는 셋도 — 판이 새로 깔리면 사라진다 (2026-10-14) */
 const HERO_REWARDS={
  "나이코스":[
   /* ── 하급 ── */
@@ -17718,7 +17711,7 @@ const HERO_REWARDS={
     h=>h.tag.armorPick=1),
   R("쉴 때도 단단하게","중급","튼튼한 방어구가 무작위 방어구 카드를 하나 더 가져옵니다.",
     h=>h.tag.gearPlus=(h.tag.gearPlus||0)+1),
-  R("중무장","중급","[전투 기술]\n1-6. 중무장 (마나 : 2)\n지금 방어구 카드 목록에 있는 방어구를 모두 얻습니다. (전투당 1회)",
+  R("중무장","중급","[전투 기술]\n1-6. 중무장 (마나 : 2)\n지금 방어구 카드 목록에 있는 방어구를 모두 얻습니다. (라운드당 1회)",
     h=>{ if(h.sk.length<6) h.sk.push({n:"중무장",cost:2,el:"보호",tg:"self",limit:1,allArmor:1,
       d:"사용한도(1), 지금 방어구 카드 목록의 방어구를 모두 얻습니다"}) },0.5),
   R("찌르기","중급","[전투 기술]\n1-7. 찌르기 (마나 : 2)\n잠금(3). 이번 턴에 사용한 베기의 피해량의 3배만큼 피해를 줍니다.",
@@ -18101,7 +18094,7 @@ const HERO_REWARDS={
     h=>h.tag.burstX=5),
   R("모방","상급","아군 소환물이 죽은 후, 해당 전투에서 그 소환물의 추가 능력치를 얻습니다.",
     h=>h.tag.invMimic=(h.tag.invMimic||0)+1),
-  R("불사","상급","전투당 1회, 인비디아가 쓰러지는 대신 전장의 감염 중첩을 모두 소모하여 그만큼의 체력으로 되살아납니다.\n*획득시 보상에서 다시 등장하지 않음",
+  R("불사","상급","라운드당 1회, 인비디아가 쓰러지는 대신 전장의 감염 중첩을 모두 소모하여 그만큼의 체력으로 되살아납니다.\n*획득시 보상에서 다시 등장하지 않음",
     h=>h.tag.invUndying=1,0.5),
   R("과시","상급","다른 아군에게 카드를 내면, 인비디아도 동일한 효과를 얻습니다.\n*획득시 보상에서 다시 등장하지 않음",
     h=>h.tag.invShowOff=1,0.5),
@@ -18210,7 +18203,7 @@ const HERO_REWARDS={
     h=>h.tag.weight=(h.tag.weight||0)+1),
   R("골렘 군단","중급","퀘스트: 골렘 창조 25회 사용\n보상: 제련석 15개, 무작위 일반 장신구 1개",
     h=>{ if(!questHas("골렘 군단")) questAccept("골렘 군단",h.name) },0.5),
-  R("파수꾼의 시험","중급","퀘스트: 3라운드 일반 전투 2회 승리\n보상: 모든 추가 능력치 +1",
+  R("파수꾼의 시험","중급","퀘스트: 4라운드 이상 일반 전투 2회 승리\n보상: 모든 추가 능력치 +1",
     h=>{ if(!questHas("파수꾼의 시험")) questAccept("파수꾼의 시험",h.name) },0.5),
   R("헤르메스의 신발","중급","내 턴이 끝날 때, 추진력을 5 소모하고 무작위 추가 능력치를 1 얻습니다.",
     h=>h.tag.hermes=(h.tag.hermes||0)+1,0.5),
@@ -18340,7 +18333,7 @@ const HERO_REWARDS={
   R("넘쳐나는 생명","상급","전장에 아군 소환물이 셋 이상이면, 모든 아군의 추가 능력치가 4 증가합니다.",h=>h.tag.lifeAura=(h.tag.lifeAura||0)+4),
   R("자장가","상급","쓰담쓰담이 대상에게 기절을 부여합니다. 비용이 1 증가합니다.\n*획득 후 보상에서 다시 등장하지 않음",h=>{ h.tag.lullaby=1; const k=h.sk.find(x=>x.n==="쓰담쓰담"); if(k) k.cost=(k.cost||0)+1 }),
   R("고대수목의 씨앗","상급","달래주기가 수목 대신 고대수목으로 성장시킵니다. 수목의 모든 강화 효과를 유지합니다.\n*획득 후 보상에서 다시 등장하지 않음\n*[새싹 심기] 기술이 없을 때 등장하지 않음",h=>h.tag.ancientSeed=1),
-  R("대기 상태 돌입","상급","전투당 1회, 오토가 쓰러지면 그 자리에 잔해가 남습니다. 다른 아군 대원이 살아있다면, 2턴 후에 절반의 생명력으로 부활합니다.\n*획득 후 보상에서 다시 등장하지 않음",h=>h.tag.standby=1),
+  R("대기 상태 돌입","상급","라운드당 1회, 오토가 쓰러지면 그 자리에 잔해가 남습니다. 다른 아군 대원이 살아있다면, 2턴 후에 절반의 생명력으로 부활합니다.\n*획득 후 보상에서 다시 등장하지 않음",h=>h.tag.standby=1),
   R("생명의 메아리","상급","생명 에너지 전환을 사용한 후, 모든 아군 소환물에게 메아리를 부여합니다.",h=>h.tag.lifeEcho=1),
   R("프로토타입-02","상급","내 턴이 끝날 때, 오토의 모든 추가 보호력을 마법력으로 바꾼 후 모든 적에게 치명타로 적중되는 쓰담쓰담을 비용없이 사용합니다.",h=>h.tag.proto02=(h.tag.proto02||0)+1,0.5),   /* 겹친 수만큼 쓰담쓰담 (2026-10-11) */
   R("고대의 에너지","상급","생명 에너지 전환이 에너지 보호막을 소모하지 않습니다.\n*획득 후 보상에서 다시 등장하지 않음",h=>h.tag.ancientEnergy=1),
@@ -18376,7 +18369,7 @@ const HERO_REWARDS={
   R("뜨거운 변환","중급","플레어로 변환한 후, 무작위 적에게 화상을 3 부여합니다.",h=>h.tag.hotSwap=(h.tag.hotSwap||0)+3),
   /* ── 상급 ── */
   R("불씨 폭발","상급","플레어가 나설 때, 화상이 부여된 적에게 마법 피해를 주면 화상의 2배만큼 피해*( )*를 주고 화상을 제거합니다.\n*획득 후 보상에서 다시 등장하지 않음",h=>h.tag.emberBurst=1,0.5),
-  R("뗄 수 없는 인연","상급","전투당 1회, 치명적인 피해를 받으면 그 피해를 막고 체력을 30% 회복합니다. 해당 전투에서 변환을 사용할 수 없습니다.\n*획득 후 보상에서 다시 등장하지 않음",h=>h.tag.bond=1),
+  R("뗄 수 없는 인연","상급","라운드당 1회, 치명적인 피해를 받으면 그 피해를 막고 체력을 30% 회복합니다. 해당 전투에서 변환을 사용할 수 없습니다.\n*획득 후 보상에서 다시 등장하지 않음",h=>h.tag.bond=1),
   R("불과 불","상급","플레어가 나설 때, 물과 불이 부여하는 화상이 2 증가합니다.\n*획득 후 보상에서 다시 등장하지 않음\n*[물과 불] 기술이 없을 때 등장하지 않음",h=>h.tag.elemBurnPlus=(h.tag.elemBurnPlus||0)+2),
   R("기운 옮기기","상급","플로우가 나설 때, 균형으로 이동한 후 서로 위치를 바꾼 아군이 있다면, 대상에게 추가 보호력을 1 부여합니다.\n플레어가 나설 때, 균형으로 이동한 후 서로 위치를 바꾼 아군이 있다면, 대상에게 추가 마법력을 1 부여합니다.",h=>h.tag.carryOver=(h.tag.carryOver||0)+1),
   R("화상 전이","상급","플레어가 나설 때, 화상이 부여된 적에게 마법 피해를 주면 거리 1내의 대상에게 화상을 1 부여합니다.",h=>h.tag.burnSpread=(h.tag.burnSpread||0)+1),
@@ -19258,7 +19251,7 @@ Object.assign(REW_KIND,{
  "하급|섬광":"카드","하급|녹아내린 방패":"카드","하급|타오르는 항아리":"카드","하급|의사의 주머니":"카드",
  "하급|마굿간":"카드","하급|마나 부스러기":"카드","하급|각성초 재배":"카드","중급|각성초 중독":"카드"});
 Object.assign(REW_KIND,{
- "하급|깨진 상자":"재화","하급|전장 재배치":"재화",
+ "하급|깨진 상자":"재화",
  "하급|지원가 강화":"대원 강화","하급|투사 강화":"대원 강화","하급|수호자 강화":"대원 강화",
  "하급|악마 강화":"대원 강화","하급|야수 강화":"대원 강화","하급|왕실 강화":"대원 강화","하급|기계 강화":"대원 강화",
  "중급|궁수 강화":"대원 강화","중급|무기 전문가 강화":"대원 강화","중급|피의 투기장 강화":"대원 강화","중급|학살자 강화":"대원 강화",
@@ -19732,7 +19725,7 @@ const ITEMS=[
  IT("불타는 호각","희귀",["옥 수정","라이티늄 수정"],20,{maxHp:15},{endShield:4,alwaysTaunt:1,endBurn:2},
    "항상 도발 상태가 됩니다.\n거리 2 내의 적들에게 내 턴이 끝날 때, 화상을 2 부여합니다."),
  IT("애곤의 발톱","희귀",["옥 수정","전투 검"],20,{maxHp:15,atk:3},{lastStand:3,endShield:8},
-   "체력이 50% 이하일때 에너지 보호막(추가 ⇧ )과 공격력 +3을 얻습니다. *(전투당 1회)*"),
+   "체력이 50% 이하일때 에너지 보호막(추가 ⇧ )과 공격력 +3을 얻습니다. *(라운드당 1회)*"),
  IT("기초 마법서: 생명","희귀",["옥 수정","전투 마법서"],20,{maxHp:15,mag:3},{hpMag:5},
    "현재 체력의 5%만큼 추가 마법력을 얻습니다."),
  IT("초록 심장","희귀",["옥 수정","전투 방패"],20,{maxHp:15,def:3},{defAura:3},
@@ -19784,7 +19777,7 @@ const ITEMS=[
  IT("기초 마법서: 순회","희귀",["라이티늄 수정","전투 마법서"],20,{mag:3},{endShield:8,endMag:2},
    "내 턴이 2번 종료될 때마다 추가 마법력 +1"),
  IT("보루","희귀",["라이티늄 수정","전투 방패"],20,{def:3},{endShield:8,deathSave:20},
-   "치명적인 피해를 받으면, 그 피해를 무시하고 체력을 20% 회복합니다. *(전투당 1회)*"),
+   "치명적인 피해를 받으면, 그 피해를 무시하고 체력을 20% 회복합니다. *(라운드당 1회)*"),
  /* ── 희귀 : 전투 계열 ── */
  IT("칼리번","희귀",["전투 검","전투 검"],20,{atk:9},null,
    ""),
@@ -20948,7 +20941,7 @@ function fdxSkills(D){
     const tail=[];
     if(s.open) tail.push("첫 턴에 반드시");
     if(s.cd) tail.push(`쓰고 나면 ${s.cd}턴 쉼`);
-    if(s.once) tail.push("전투당 한 번");
+    if(s.once) tail.push("라운드당 한 번");
     if(s.cond&&FDX_COND[s.cond]) tail.push(FDX_COND[s.cond]);
     if(s.fireOnly) tail.push("대포병의 「포탄 장전」으로만");
     if(s.chase) tail.push("자리를 옮겨도 쫓아감");
@@ -21205,8 +21198,8 @@ function itemPing(h,key){ if(!h||!h.slot) return; itemNames(h,key).forEach(n=>fx
 const ITEM_SPENT={
  pendant:(h,it)=>it.left!=null&&it.left<=0,                   /* 고대의 펜던트 — 남은 횟수 0 */
  eshCharge:(h,it)=>eshChargeNow(it)<=0,                      /* 보호막 충전기 — 영구히 줄어 0 이 되었다. 판 전체의 값 */
- deathSave:(h,it,fight)=>fight&&!!h.deathSaveUsed,            /* 보루 — 전투당 1회 */
- lastStand:(h,it,fight)=>fight&&!!h.lastStandUsed,            /* 애곤의 발톱 — 전투당 1회 */
+ deathSave:(h,it,fight)=>fight&&!!h.deathSaveUsed,            /* 보루 — 라운드당 1회 */
+ lastStand:(h,it,fight)=>fight&&!!h.lastStandUsed,            /* 애곤의 발톱 — 라운드당 1회 */
  emptyDef:(h,it,fight)=>fight&&!!h.emptyDefOn,                /* 탈피 — 이번 라운드에 발동했다 */
  negEsh:(h,it,fight)=>fight&&(h.negShield||0)<=0,             /* 차원 생성석 — 부정 보호막이 바닥났다 */
  startMark:(h,it,fight)=>!!(fight&&B&&B.foes&&!B.foes.some(f=>f.alive&&grimoireCount(f,h)>0))   /* 그리모어 — 표식이 찍힌 적이 없다 */
@@ -21894,7 +21887,7 @@ const FORGED={
  "동력 전환화":{st:{maxHp:30},bt:{moveMom:2,momShield:3}},
  "불굴의 방패":{st:{maxHp:30},bt:{negShield:10,negHeal:3},x:"부정적인 효과를 받은 후, 체력을 3 회복합니다."},
  "불타는 호각":{st:{maxHp:30},bt:{endShield:8,alwaysTaunt:1,endBurn:3},x:"항상 도발 상태가 됩니다.\n거리 2 내의 적들에게 내 턴이 끝날 때, 화상을 3 부여합니다."},
- "애곤의 발톱":{st:{maxHp:30,atk:5},bt:{lastStand:5,endShield:12},x:"체력이 50% 이하일때 에너지 보호막(추가 ⇧ )과 공격력 +5를 얻습니다. *(전투당 1회)*"},
+ "애곤의 발톱":{st:{maxHp:30,atk:5},bt:{lastStand:5,endShield:12},x:"체력이 50% 이하일때 에너지 보호막(추가 ⇧ )과 공격력 +5를 얻습니다. *(라운드당 1회)*"},
  "기초 마법서: 생명":{st:{maxHp:30,mag:6}},
  "초록 심장":{st:{maxHp:30,def:5},bt:{defAura:4},x:"대원 배치 후 추가 보호력의 4배만큼 에너지 보호막을 얻습니다."},
  "마나석":{st:{maxMana:2},bt:{manaTick:3},x:"3턴마다 그 턴에만 추가 마나 +1"},
@@ -21918,7 +21911,7 @@ const FORGED={
  "라이티늄 흉갑":{bt:{endShield:30}},
  "장교의 증표":{st:{atk:6},bt:{endShield:16,killEsh:15},x:"소환물이 아닌 적을 처치한 후 에너지 보호막을 15 얻습니다."},
  "기초 마법서: 순회":{st:{mag:6},bt:{endShield:16,endMag:2},x:"내 턴이 2번 끝날 때마다 추가 마법력 +2"},
- "보루":{st:{def:6},bt:{endShield:16,deathSave:50},x:"치명적인 피해를 받으면, 그 피해를 무시하고 체력을 50% 회복합니다. *(전투당 1회)*"},
+ "보루":{st:{def:6},bt:{endShield:16,deathSave:50},x:"치명적인 피해를 받으면, 그 피해를 무시하고 체력을 50% 회복합니다. *(라운드당 1회)*"},
  "칼리번":{st:{atk:14}},
  "쌍둥이 정령":{st:{atk:7,mag:7}},
  "검과 방패":{st:{atk:7,def:7}},
@@ -23569,7 +23562,7 @@ const FOE={
    sk:[
     {n:"혀 낚아채기",w:4,tg:"far",pull:1,shield:6,d:"가장 먼 상대를 가장 앞으로 당겨오고 보호막을 6 얻습니다."},
     {n:"침 뱉기",w:5,tg:"near",dmg:8,chase:1,d:"가장 가까운 상대에게 공격 피해를 8 줍니다."},
-    {n:"회복",w:3,tg:"self",cond:"half",once:1,healPct:0.5,d:"체력을 절반만큼 회복합니다. (전투당 한 번)"},
+    {n:"회복",w:3,tg:"self",cond:"half",once:1,healPct:0.5,d:"체력을 절반만큼 회복합니다. (라운드당 한 번)"},
     {n:"가시점막",w:3,tg:"self",thorn:{v:4,turns:1},shield:6,d:"1턴 동안 가시를 4 얻고 보호막을 6 얻습니다."}],
    hit:"침 뱉기"},
  "뿔사슴 정령":{hp:36,atk:5,def:5,rng:2,exp:7,
@@ -23752,7 +23745,7 @@ const FOE={
  "마나 결정체":{hp:100,atk:6,def:8,rng:6,exp:12,
    el:"공격",
    pas:[{k:"death",kind:"manaBack",v:1,n:"죽음",kw:"죽음",d:"죽음: 마나 결정체를 처치한 대상이 마나를 1 회복합니다."},
-        {k:"halfBurst",v:2,k2:"stun",n:"감금됨",d:"체력이 절반 이하가 되면 모든 상대에게 기절을 2 부여합니다. (전투당 한 번)"}],
+        {k:"halfBurst",v:2,k2:"stun",n:"감금됨",d:"체력이 절반 이하가 되면 모든 상대에게 기절을 2 부여합니다. (라운드당 한 번)"}],
    sk:[
     {n:"마력 방출",w:6,tg:"all",row:1,dmg:4,el:"마법",d:"가장 가까운 열의 모든 상대에게 마법 피해를 4 줍니다."},
     {n:"발구르기",w:5,tg:"near",dmg:6,el:"마법",chase:1,d:"가장 앞 상대에게 마법 피해를 6 줍니다."},
@@ -23856,7 +23849,7 @@ const FOE={
  "누군가의 기억":{hp:100,atk:6,def:6,rng:9,exp:30,elite:1,
    el:"마법",
    pas:[{k:"memory",n:"떠오르는 기억",d:"행동할 때마다 기억 중첩을 얻습니다. 3번 중첩되면 다음 행동이 강화됩니다. (강화된 행동을 하면 중첩이 사라집니다)"},
-        {k:"lastWill",v:10,n:"최후의 의지",d:"전투당 1회, 체력이 30% 이하가 되면 모든 상대에게 보호막을 10 부여합니다."},{k:"cycle",every:2,gain:"negShield",v:2,n:"정화",d:"2턴마다 부정 보호막을 2 얻습니다."}],
+        {k:"lastWill",v:10,n:"최후의 의지",d:"라운드당 1회, 체력이 30% 이하가 되면 모든 상대에게 보호막을 10 부여합니다."},{k:"cycle",every:2,gain:"negShield",v:2,n:"정화",d:"2턴마다 부정 보호막을 2 얻습니다."}],
    sk:[
     {n:"흐려진 의지",w:4,tg:"none",dimNext:5,empBuff:5,d:"다음 턴 동안 모든 상대의 추가 능력치를 5 감소시킵니다. 강화된 상태라면 마법력을 5 얻습니다."},
     {n:"흐릿한 족쇄",w:5,tg:"near",dmg:10,deb:{bind:1},empDeb:{stun:1},chase:1,d:"가장 앞 상대에게 마법 피해를 10 주고 속박시킵니다. 강화된 상태라면 대신 기절시킵니다."},
@@ -26470,13 +26463,17 @@ function craneBreak(cell){
 }
 function craneTail(cell){ const also=craneBreak(cell);
   return also?`\n기중기가 기울며 ${also}${jo(also,"ig")} 함께 부서집니다.`:"\n기중기가 완전히 멈춥니다." }
+const CRANE_STONE=8;   /* 기중기 조종 — 셋을 모두 이긴 값 (사용자 2026-12-01) */
 function craneNode(cell,r,c){
   const part=CRANE_PART[cell.tile||"tl"]||"조종실";
   const O={
-   조종실:[{t:"기중기 조종",d:"지도 무작위 자리에 1라운드 전투 구역 셋을 더합니다. 그 전투에서 이기면 제련석 2를 얻습니다.",
+   조종실:[{t:"기중기 조종",d:`지도 무작위 자리에 3라운드 전투 구역 셋을 더합니다. 셋을 모두 이기면 제련석 ${CRANE_STONE}을 얻습니다.`,
      when:()=>!cell.done,
-     f:()=>{ const put=sprinkleCell("dungeon",3,{waves:1,craneStone:2,born:"crane"});
-       return `기중기가 고철을 헤집어 ${put}곳에 길을 엽니다. 그 싸움을 이기면 제련석 2씩 나옵니다.`+craneTail(cell) }}],
+     /* 3라운드 셋 — 모두 이겨야 한꺼번에 (사용자 2026-12-01). 셋이 다 못 서면 선 만큼이 「모두」다 */
+     f:()=>{ const id=String(Date.now()%1e7)+String(Math.floor(Math.random()*100));
+       const put=sprinkleCell("dungeon",3,{waves:3,crane:id,born:"crane"});
+       if(put) (run.crane=run.crane||{})[id]={need:put,won:0};
+       return `기중기가 고철을 헤집어 ${put}곳에 길을 엽니다. 모두 이기면 제련석 ${CRANE_STONE}이 나옵니다.`+craneTail(cell) }}],
    팔:[{t:"잔해 치우기",d:"지도의 무작위 3라운드 전투를 1라운드로 바꿉니다. 얻을 보상은 그대로입니다.",
      when:()=>!cell.done,
      /* 보상은 라운드 수가 아니라 구역 · 칸 종류로 뽑는다(lootRoll) — 라운드만 줄이면 보상은 그대로다 */
@@ -30794,6 +30791,7 @@ const GAME_VER="0.8";   /* 0.8 — 대체 막(고철의 무덤 · 광기의 투�
 /* 업데이트 기록 — 타이틀 오른쪽 패널. 새 줄은 배포 때 tools/changelog-add.py 가 맨 앞에 더한다 (메시지 앞에 ★ 를 두면 중요 표시).
    옛 기록은 pages 저장소의 배포 커밋에서 뽑았다 (2026-09-16). 판이 바뀐 첫 빌드는 저절로 중요 */
 const CHANGELOG=[
+ {"b": 523, "v": "0.8", "d": "2026-12-03", "t": "정예 여러 라운드 · 전투 구역 층 지도 · 라운드당 1회 · 기중기 · 창고 · 퀘스트 4라운드", "big": 0},
  {"b": 522, "v": "0.8", "d": "2026-12-01", "t": "③ 라운드 개편 · 전투 구역 지도 스크롤 · 지면 내려치기 · 본따기 틀 · 밤 습격 40%", "big": 0},
  {"b": 521, "v": "0.8", "d": "2026-12-01", "t": "전투 준비 화면 · 전투 배낭 · 카드 무게 자리 · 턴 제한 지움 · 피로 막대", "big": 0},
  {"b": 520, "v": "0.8", "d": "2026-11-30", "t": "기술별 피로도 — 총괄 노트에서 고른 75개를 게임에", "big": 0},
@@ -32509,7 +32507,7 @@ const CHANGELOG=[
  {"b": 2, "v": "0.1", "d": "2026-09-07", "t": "필드 격자 맵, 시간/일차/오염도, 주둔지, 상점/미지의 구역 UI, 보상 36종, 디버프 시스템", "big": 0},
  {"b": 1, "v": "0.1", "d": "2026-09-07", "t": "균열 전투 프로토타입 첫 배포", "big": 1},
 ];
-const BUILD_NO=522;
+const BUILD_NO=523;
 const UI_TXT={
   title:"균 열",
   sub:"갈라진 세상을 닫으러 간다",
@@ -36555,9 +36553,9 @@ function gimEnter(cell,r,c){
    여기 한 줄만 더하면 둘 다 따라온다 — 칸을 세우는 쪽에서 따로 손댈 것이 없다.
    {n 이름 · d 풀이 · ic 그림(없으면 그 칸 그림)} */
 const GIM_BORN={
-  crane:{n:"기중기가 연 길",d:"기중기 조종실이 헤집어 낸 전투입니다. 이기면 제련석을 2 얻습니다.",ic:"ink_sc_crane_tl"},
+  crane:{n:"기중기가 연 길",d:"기중기 조종실이 헤집어 낸 전투입니다. 셋을 모두 이기면 제련석을 8 얻습니다.",ic:"ink_sc_crane_tl"},
   underground:{n:"지하 땅굴",d:"지하 조합이 날이 밝을 때 판 땅굴입니다. 쉼터 곁과 주둔지 곁을 잇습니다. 1시간, 활동량 1. 세 번 쓰면 무너집니다.",ic:"ink11_map_tunnel"},
-  depot:{n:"창고 경보",d:"자재 창고의 경보를 듣고 순찰기가 들이닥친 자리입니다.",ic:"ink_sc_warehouse"}
+  depot:{n:"창고 경보",d:"자재 창고의 경보를 듣고 순찰기가 들이닥친 자리입니다. 전투 시작 후, 순찰기 2대가 소환됩니다.",ic:"ink_sc_warehouse"}
 };
 const gimBorn=cell=>(cell&&cell.born&&GIM_BORN[cell.born])||null;
 const GIM_SUB={clocktower:"거대한 종소리가 울립니다",mana_pillar:"푸른 빛이 맥동합니다",bookcase:"먼지 쌓인 책등이 빽빽합니다",tome_shelf:"낡은 책들이 꽂혀 있습니다",lockdoor:"굳게 잠겨 있습니다",stair:"위아래로 이어집니다",hole:"바닥이 부서져 있습니다",keyroom:"시험이 기다립니다",cave:"차가운 바람이 새어 나옵니다",colony:"검붉은 기운이 맥동합니다",croot:"뿌리가 발목을 휘감습니다",mwreck:"녹슨 거체가 반쯤 묻혀 있습니다",thicket:"덩굴이 길을 막고 있습니다",nest:"작은 빛들이 깜빡입니다",spring:"푸른 기운이 샘솟습니다",fence:"첨탑을 두른 울타리입니다",torture:"쇠사슬 소리가 납니다",gallows:"밧줄이 바람에 흔들립니다",post:"간수들이 이쪽을 봅니다",tunnel:"축축한 바람이 올라옵니다",well:"물소리가 울립니다",
@@ -36752,7 +36750,11 @@ function beltNode(cell,r,c){
 /* 창고의 경보 — 둘레 네 칸(동서남북)이 비어 있으면 순찰기 전투를 놓는다.
    ⚠️ 「창고 경보」라는 묶음은 없어서 그냥 일반 전투가 나왔고, boost 없는 칸은 migrateCells 가 지도를 그릴 때 다시 굴린다.
    그래서 encRoll 로 칸을 온전히 채운 뒤 **순찰기가 든 배치 묶음**만 그 위에 얹는다 (사용자 2026-11-04) */
-function depotEnc(){
+/* ★ 2026-12-01 — 칸은 여느 1라운드 전투이고, 순찰기는 **전투가 시작된 뒤 2대 소환**한다 (depotBots · startMyTurn 첫 턴).
+   아래 묶음 얹기는 옛 길 — 더 안 쓴다 */
+const DEPOT_BOTS=2;
+function depotEnc(){ return Object.assign(encRoll("dungeon",run.field,1),{depotBots:DEPOT_BOTS}) }
+function depotEncOld(){
   const f=Math.min(run.field,2), n=run.heroes.length,
         L=encOf(f).filter(e=>(e.foes||[]).indexOf("순찰기")>=0&&(e.min||1)<=n),
         e=encRoll("dungeon",run.field,1), q=L.length?wpick(L,x=>x.w||1):null;
@@ -36845,11 +36847,11 @@ const GIM_EV={
         when:()=>!cell.done,end:1,
         f:()=>{ addCard(run,"분해기",3); gimBreak(cell,r,c);
           return "[분해기] 카드를 3장 챙겼습니다." }},
-       {t:"창고 뒤지기",d:"무작위 보상을 둘 얻습니다. 경보가 울려 둘레 네 칸에 순찰기가 들이닥칩니다.",
+       {t:"창고 뒤지기",d:"무작위 보상을 둘 얻습니다. 둘레 네 칸에 1라운드 전투를 세웁니다. 전투 시작 후, 순찰기 2대가 소환됩니다.",
         when:()=>!cell.done,end:1,
         f:()=>{ (run.after=run.after||[]).push({grade:"하급"},{grade:"하급"});
           const n=depotAlarm(r,c); gimBreak(cell,r,c);
-          return `창고를 뒤져 보상 둘을 챙겼습니다. 경보가 울립니다 — 둘레 ${n}곳에 순찰기가 들이닥쳤습니다.` }},
+          return `창고를 뒤져 보상 둘을 챙겼습니다. 경보가 울립니다 — 둘레 ${n}곳에 전투가 섰습니다.` }},
        {t:"집게팔 줍기",d:questLine("집게팔 줍기"),
         when:()=>!cell.done&&!questHas("집게팔 줍기"),end:1,
         f:()=>{ questAccept("집게팔 줍기",null); gimBreak(cell,r,c);
@@ -37318,8 +37320,8 @@ function foePromoteTick(f){
   if(ms>0) setTimeout(()=>{ try{ if(B===battle&&f.alive){ const m=morphFoe(f,p.to,{}); if(m){ foeBark(f,"event:진급"); render() } } }catch(e){} }, ms);
   else morphFoe(f,p.to,{});
 }
-/* 체력이 절반 이하로 떨어지는 그 순간 한 번 (전투당 1회) — 마나 결정체 「감금됨」 (사용자 2026-10-07) */
-/* 누군가의 기억 「최후의 의지」 — 체력이 30% 이하가 되면 모든 상대에게 보호막 (전투당 한 번) */
+/* 체력이 절반 이하로 떨어지는 그 순간 한 번 (라운드당 1회) — 마나 결정체 「감금됨」 (사용자 2026-10-07) */
+/* 누군가의 기억 「최후의 의지」 — 체력이 30% 이하가 되면 모든 상대에게 보호막 (라운드당 한 번) */
 function foeLastWill(f){
   const p=foePas(f,"lastWill"); if(!p||f.willDone||!(f.hp<=f.maxHp*0.3)) return;
   f.willDone=1;
@@ -38249,6 +38251,10 @@ function startDungeon(cell,r,c){
   run.heroes.forEach(h=>{ h.greed=0 });   /* 폭식의 악마는 전투 단위 */
   run.dun={cell:cell,r:r,c:c,wave:0,waves:cell.waves||1,
            kind:cell.t==="boss"?"boss":cell.t==="elite"?"elite":cell.t==="ambush"?"ambush":"battle"};
+  /* 정예 전투도 여러 라운드 (사용자 2026-12-01) — 일반 전투와 같은 라운드 표. 앞 라운드는 여느 적, **마지막 라운드가 정예** (nextWave).
+     원정 지도의 정예 칸만 — 기믹 · 이벤트 · 시련의 문이 세운 정예는 그대로 한 라운드 */
+  if(run.dun.kind==="elite"&&(cell.waves||1)<2&&!cell.force&&cell.trial==null&&!cell.winItem&&r!=null
+     &&run.grid&&run.grid[r]&&run.grid[r][c]===cell&&winTaintKind({cell:cell,kind:"elite"})==="elite") run.dun.waves=cell.waves=startWaves();
   if(cell.t==="ambush"&&!run.night) run.dun.dayAmbush=1;   /* 낮 습격 — 턴 한도는 일반 전투 (turnLimit) */
   if(cell.t==="ambush"&&!run.night&&!cell.zmAmb){ const n=Math.min(3,Math.max(2,run.heroes.length)); run.dun.forceFoes=[]; for(let i=0;i<n;i++) run.dun.forceFoes.push(["감옥 경비병",i+1]) }   /* 낮 습격 = 간수 초소·순찰로의 경비병 */
   /* 여러 라운드 전투 — 첫 라운드의 조합이 닻, 나머지는 그 전투의 풀(encPool, 2026-12-01). 옛 저장본의 짜여진 구성(cell.seq)만 그대로 */
@@ -38289,6 +38295,8 @@ function benchBack(){ if(run) run.belt=null;   /* 전투가 끝났다 — 배낭
   (run.benchOrd||[]).forEach(n=>{ const h=all.find(x=>x.name===n&&out.indexOf(x)<0); if(h) out.push(h) });
   all.forEach(h=>{ if(out.indexOf(h)<0) out.push(h) });
   run.heroes=out; run.bench=null; run.benchOrd=null }
+/* 정예 전투의 마지막 라운드 전인가 — 그때는 여느 전투로 싸운다 (마지막 입구 = 정예) */
+const eliteEarly=d=>!!(d&&d.kind==="elite"&&(d.wave||1)<(d.waves||1));
 function nextWave(){
   run.dun.wave++;
   /* 싸우는 동안 시계는 멈춘다.
@@ -38296,7 +38304,7 @@ function nextWave(){
      3라운드짜리 전투 한 번에 네 시간이 날아간다.
      적이 세지는 몫은 시간이 아니라 run.dun.wave 로 세므로(foeScale)
      여기서 시간을 안 써도 난이도는 그대로다. */
-  startBattle(run.dun.kind);
+  startBattle(eliteEarly(run.dun)?"battle":run.dun.kind);   /* 정예 전투의 앞 라운드는 여느 적 (2026-12-01) */
 }
 /* ═══ 전투 승리 오염도 감소 (사용자 2026-10-11) ═══
    이긴 **전투 하나에 한 번** — 라운드가 몇이든 한 번이다 (2라운드 전투면 25 한 번, 라운드마다가 아니다). 값은 **이 표 한 곳**.
@@ -38322,9 +38330,9 @@ function winTaintAmount(d){
 function dungeonCleared(){
   if(run&&run.oilDefDn) run.oilDefDn=0;   /* 폐유 — 그 한 전투만 (2026-10-21) */
   srcAnalysisOff();   /* 원천 분석 — 이번 전투 동안만 (노트 17-4) */
-  /* 파수꾼의 시험 — **3라운드 일반 전투**를 이겼을 때만 (노트 midRewards) */
+  /* 파수꾼의 시험 · 폐품 처리 — **4라운드 이상 일반 전투**를 이겼을 때만 (사용자 2026-12-01 : 라운드가 2~8 이 되어 3 은 거의 다였다) */
   { const d0=run.dun||{};
-    if(d0.kind==="battle"&&(d0.waves||1)>=3) questProgress("win3",null) }
+    if(d0.kind==="battle"&&(d0.waves||1)>=4) questProgress("win3",null) }
   const d=run.dun;
   if(d.kind==="elite") questProgress("elite");           /* 현상 수배 */
   arenaWin(d);   /* 광기의 투기장 — 검투 연습 · 종탑의 전투 · 귀빈석 (src/rules/arena-gim.js) */
@@ -38333,6 +38341,10 @@ function dungeonCleared(){
   if(d.cell&&d.cell.bounty) run.bountyGold=1;             /* 현상금 사냥꾼 — 이 전투 상자 금화 +50% */
   if(d.cell&&d.cell.craneStone){ run.stone=(run.stone||0)+d.cell.craneStone;   /* 기중기 조종실이 깐 전투 (2026-10-21) */
     toast(`기중기가 헤집은 자리 — 제련석 +${d.cell.craneStone}`) }
+  if(d.cell&&d.cell.crane){ const K=run.crane=run.crane||{}, q=K[d.cell.crane];   /* 기중기 조종 — 셋을 모두 이기면 제련석 8 (사용자 2026-12-01) */
+    if(q&&!q.paid){ q.won=(q.won||0)+1;
+      if(q.won>=q.need){ q.paid=1; run.stone=(run.stone||0)+CRANE_STONE; toast(`기중기가 연 길을 모두 치웠습니다 — 제련석 +${CRANE_STONE}`) }
+      else toast(`기중기가 연 길 ${q.won}/${q.need}`) } }
   run.heroes.forEach(h=>{ const w=itemBt(h,"winHeal");
     if(w&&!h.down) healUp(h,Math.round(h.maxHp*w/100)) });
   if(run.synSupport){ const v=run.synSupport;
@@ -38471,13 +38483,76 @@ function zmOn(cell){
      W · H 판 크기
    걷는 것은 이웃한 길 칸 사이 어디로든 (zmRoute) */
 const ZM_SHAPE=[
- {seg:[2,3], side:1, fork:.2,  wide:2, ring:.5, rings:1, loop:[3,3,3,3], spur:0,   spurs:0, spurLen:[1,2], bend:0,  W:11, H:9},    /* 1막 — 단순, 가끔 갈림길 */
- {seg:[3,5], side:2, fork:.45, wide:2, ring:.8, rings:2, loop:[3,4,3,4], spur:.7,  spurs:2, spurLen:[1,3], bend:.4, W:13, H:12},   /* 2막 — 길고 구불구불, 갈림길, 고리, 곁길 */
- {seg:[4,6], side:3, fork:.6,  wide:3, ring:.9, rings:3, loop:[3,5,3,5], spur:.85, spurs:3, spurLen:[2,3], bend:.7, W:15, H:13}];  /* 3막 — 더 길고, 갈림길 잦고, 큰 고리, 꺾인 곁길 */
+ {seg:[2,3], side:1, fork:.2,  wide:2, ring:.5, rings:1, loop:[3,3,3,3], spur:.5,  spurs:1, spurLen:[1,2], bend:0,  W:12, H:9,  kw:[.2,.55,.25], gap:3},    /* 1막 */
+ {seg:[3,5], side:2, fork:.45, wide:2, ring:.8, rings:2, loop:[3,4,3,4], spur:.7,  spurs:2, spurLen:[1,3], bend:.4, W:14, H:12, kw:[.12,.5,.38], gap:3},   /* 2막 */
+ {seg:[4,6], side:3, fork:.6,  wide:3, ring:.9, rings:3, loop:[3,5,3,5], spur:.85, spurs:3, spurLen:[2,3], bend:.7, W:16, H:13, kw:[.08,.42,.5], gap:3}];  /* 3막 */
 const ZM_ROW_PER=2;
+/* ★ 층 지도 (사용자 2026-12-01 「거의 한 라인인데, 분기를 더 여러개로」 · 「정예는 갈라져도 마지막은 한 칸으로 합쳐져야」).
+   예전 길은 나무였다 — 한 번 갈라지면 다시 안 만나고 층마다 입구가 둘을 못 넘어 판이 거의 한 줄이었다.
+   이제 라운드(층)마다 입구를 1~3개(kw) 먼저 세우고, 아래 층 입구에서 위 층 입구로 길을 잇는다 (zmLinks : 서로 안 엇갈리게,
+   하나가 둘로 갈라지기도 · 둘이 하나로 만나기도). 길 칸의 seg 는 떠난 입구(시작은 0), 둘 이상이 만나는 입구는 segs 에 모두.
+   정예 전투는 마지막 층이 입구 하나(elite) — 모든 갈래가 거기로 모인다. 고리(zmRing)는 이 길에서는 안 쓴다 (곁길 · 거대 유적은 그대로) */
+const zmSegs=c=>c.segs||[c.seg];
+function zmPickW(W){ let r=Math.random()*W.reduce((a,b)=>a+b,0); for(let i=0;i<W.length;i++){ r-=W[i]; if(r<0) return i+1 } return W.length }
+/* 한 층의 입구 자리 — 서로 3칸 이상 떨어지게, 판 가장자리는 비운다 */
+function zmCols(k,W){ for(let t=0;t<60;t++){ const cs=[]; for(let i=0;i<k;i++) cs.push(1+Math.floor(Math.random()*(W-2)));
+  cs.sort((a,b)=>a-b); if(cs.every((c,i)=>!i||c-cs[i-1]>=3)) return cs } return null }
+/* 아래 층 a 개 · 위 층 b 개를 잇는 줄 — 계단처럼 왼쪽에서 오른쪽으로 (엇갈리지 않고, 모두 하나 이상 이어진다) */
+function zmLinks(a,b){ const E=[[0,0]]; let i=0,j=0;
+  while(i<a-1||j<b-1){ const ci=i<a-1, cj=j<b-1, x=Math.random();
+    const m=ci&&cj?(x<.45?2:x<.72?0:1):ci?0:1;
+    if(m!==1) i++; if(m!==0) j++; E.push([i,j]) }
+  return E }
+/* P 에서 Q 곁까지의 길 — 다른 길에 붙지 않게 (첫 칸만 P, 끝 칸만 Q 에 닿는다). 첫 걸음은 아래로 안 가고, Q 에는 위에서 닿지 않는다 */
+function zmPath(P,Q,occ,W,H){
+  const K=(r,c)=>r*100+c, at=(r,c)=>occ[K(r,c)], D=[[-1,0],[0,-1],[0,1],[1,0]];
+  const ok=(r,c,first)=>{ if(r<0||c<0||r>=H||c>=W||at(r,c)) return false;
+    for(const [a,b] of D){ const x=at(r+a,c+b); if(!x) continue;
+      if(x===Q){ if(r<Q.r) return false; continue }
+      if(x===P&&first) continue; return false }
+    return true };
+  const prev={}, q=[];
+  D.slice(0,3).sort(()=>Math.random()-.5).forEach(([a,b])=>{ const r=P.r+a,c=P.c+b; if(ok(r,c,true)){ prev[K(r,c)]=-1; q.push([r,c]) } });
+  let end=null;
+  while(q.length){ const [r,c]=q.shift();
+    if(D.some(([a,b])=>at(r+a,c+b)===Q)){ end=[r,c]; break }
+    D.slice().sort(()=>Math.random()-.5).forEach(([a,b])=>{ const rr=r+a,cc=c+b,k=K(rr,cc); if(prev[k]!==undefined||!ok(rr,cc,false)) return; prev[k]=K(r,c); q.push([rr,cc]) }) }
+  if(!end) return null;
+  const out=[]; for(let k=K(end[0],end[1]);k!==-1;k=prev[k]) out.unshift({r:Math.floor(k/100),c:k%100});
+  return out }
+function zmDag(n,SH,elite,thin){
+  const W=ZM_W, H=ZM_H, gap=SH.gap||3, cells=[], occ={};
+  const put=x=>{ cells.push(x); occ[x.r*100+x.c]=x; return x };
+  const L=[[put({r:H-1,c:Math.floor(W/2),k:"start",seg:0})]]; let nid=1;
+  /* 층마다 — 입구를 세우고 아래 층에서 길을 잇는다. 막히면 그 층만 되돌려 다시 (20번 넘게 막히면 입구 수를 줄인다) */
+  for(let d=0;d<n;d++){ let done=false;
+    for(let t=0;t<60&&!done;t++){
+      const n0=cells.length, id0=nid, cap=thin||t>=40?1:t>=20?2:3;
+      const k=(elite&&d===n-1)?1:Math.min(cap,zmPickW(SH.kw)), cs=zmCols(k,W); if(!cs) continue;
+      const Q=cs.map(c=>put({r:H-1-(d+1)*gap,c:c,k:"door",i:d,id:nid++,segs:[],offer:null}));
+      done=true;
+      for(const [a,b] of zmLinks(L[d].length,Q.length)){
+        const A=L[d][a], B=Q[b], path=zmPath(A,B,occ,W,H); if(!path){ done=false; break }
+        const sg=A.k==="start"?0:A.id; path.forEach(p=>put({r:p.r,c:p.c,k:"road",seg:sg})); B.segs.push(sg) }
+      if(done){ Q.forEach(q=>q.offer=zmOffer()); L.push(Q) }
+      else { cells.splice(n0).forEach(x=>{ delete occ[x.r*100+x.c] }); nid=id0 } }
+    if(!done) return null }
+  cells.forEach(x=>{ if(x.k!=="door") return; x.seg=x.segs[0]; if(x.segs.length<2) delete x.segs });
+  if(elite) L[n][0].elite=1;
+  for(let k=0;k<SH.spurs;k++) if(Math.random()<SH.spur) zmSpur(cells,SH);
+  return {cells:cells,pos:0,at:0,nd:0} }
+/* ZM_ROW_PER 는 옛 셈 (나무 길) — 이제 판 세로는 라운드 × gap */
 function zmBuild(waves){
-  /* 판 크기 — 라운드가 3 을 넘으면 한 라운드에 2줄씩 길게 (사용자 2026-12-01 「판 크기 늘려줘」).
-     막마다 최대 4 · 6 · 8 라운드가 되며 3막 6라운드부터 길이 안 들어가 곧은 길로 떨어졌다 (28 · 89 · 100%) */
+  const SH=ZM_SHAPE[zmAct()], n=Math.max(1,waves||1), elite=!!(run&&run.dun&&run.dun.kind==="elite");
+  ZM_W=SH.W; ZM_H=n*(SH.gap||3)+2;
+  for(let tries=0;tries<40;tries++){ const z=zmDag(n,SH,elite,tries>=30); if(z) return z }
+  /* 끝내 못 지으면 곧은 길 */
+  const cells=[{r:ZM_H-1,c:Math.floor(ZM_W/2),k:"start",seg:0}];
+  for(let i=0;i<n;i++) for(let s=0;s<2;s++){ const r=cells[cells.length-1].r-1; cells.push({r:r,c:Math.floor(ZM_W/2),k:s?"door":"road",seg:i}); if(s){ const d=cells[cells.length-1]; d.i=i; d.id=i+1; d.offer=zmOffer() } }
+  if(elite) cells[cells.length-1].elite=1;
+  return {cells:cells,pos:0,at:0,nd:0} }
+/* ── 옛 나무 길 (2026-11-19 ~ 12-01) — 더 안 쓴다, 비교용 ── */
+function zmBuildTree(waves){
   const SH=ZM_SHAPE[zmAct()]; ZM_W=SH.W; ZM_H=SH.H+Math.max(0,(waves||1)-3)*ZM_ROW_PER;
   for(let tries=0;tries<300;tries++){
     const fk=tries<200?SH.fork:0;   /* 갈림길로 끝내 못 지으면 갈림길 없이 */
@@ -38912,14 +38987,16 @@ function zmNode(z){
   if(z.nd==null){ z.cells.forEach(c=>{ if(c.k==="door"&&c.id==null) c.id=c.i+1; if(c.k==="start") c.seg=0 }); z.nd=z.at||0 }
   return z.nd }
 /* 걸을 수 있는 칸 — 지금 구간과 방금 지나온 입구뿐. 지나온 길 · 고르지 않은 갈래 · 아직 안 연 너머는 막힌다 */
-const zmShut=(z,c)=>!(c.seg===zmNode(z)||(c.k==="door"&&c.id===zmNode(z)));
+const zmShut=(z,c)=>!(zmSegs(c).indexOf(zmNode(z))>=0||(c.k==="door"&&c.id===zmNode(z)));
 /* 고를 수 있는 입구 — 지금 구간 끝의 안 쓴 입구 (갈림길이면 둘 이상) */
-const zmNext=(z,c)=>c.k==="door"&&!c.used&&c.seg===zmNode(z);
+const zmNext=(z,c)=>c.k==="door"&&!c.used&&zmSegs(c).indexOf(zmNode(z))>=0;
 /* 지금 서 있는 입구 (고를 수 있을 때만) */
 const zmDoor=()=>{ const z=run&&run.dun&&run.dun.zm; if(!z) return null; const c=z.cells[z.pos]; return c&&zmNext(z,c)?c:null };
 /* 아직 갈 수 있는 너머인가 — 지금 구간 입구들의 뒤쪽 (막힌 지난 길과 달리 흐리게 하지 않는다) */
-function zmAhead(z,c){ const par={}; z.cells.forEach(x=>{ if(x.k==="door"&&x.id!=null) par[x.id]=x.seg });
-  let n=c.k==="door"?c.seg:c.seg; for(let k=0;k<20&&n!=null;k++){ if(n===zmNode(z)) return true; n=par[n] } return false }
+function zmAhead(z,c){ const par={}; z.cells.forEach(x=>{ if(x.k==="door"&&x.id!=null) par[x.id]=zmSegs(x) });   /* 만나는 입구는 부모가 여럿 */
+  const me=zmNode(z), seen={}, q=zmSegs(c).slice();
+  while(q.length){ const n=q.shift(); if(n==null||seen[n]) continue; seen[n]=1; if(n===me) return true; (par[n]||[]).forEach(p=>q.push(p)) }
+  return false }
 /* 지금 자리에서 j 칸까지 걷는 길 (칸 번호들, 첫 칸 빼고). 못 가면 null. 지금 입구는 들어서기만 하고 지나가지 않는다 */
 function zmRoute(j){
   const z=run.dun.zm, C=z.cells; if(j===z.pos||!C[j]||zmShut(z,C[j])) return null;
@@ -38933,7 +39010,7 @@ const zmReach=j=>!!zmRoute(j);
 /* 그 입구의 값 — 대가 · 깊이 · 정예 · 막을 먹인 것 */
 /* 깊이 — 몇 번째 입구인가를 **진행 비율**로 (사용자 2026-12-01). 첫 입구 1 → 마지막 입구 ZM_DEPTH 끝(1.3). 라운드가 8이어도 1.3 을 넘지 않는다 */
 function zmMul(){ const d=run.dun, n=Math.max(1,d.waves||1), at=(d.zm&&d.zm.at)||0, top=ZM_DEPTH[ZM_DEPTH.length-1];
-  return (1+(top-1)*(n<=1?0:Math.min(1,at/(n-1))))*(d.kind==="elite"?ZM_ELITE:1) }
+  return (1+(top-1)*(n<=1?0:Math.min(1,at/(n-1))))*(d.kind==="elite"&&at>=n-1?ZM_ELITE:1) }   /* 정예는 여러 라운드 — ×3 은 마지막 정예 입구에만 (2026-12-01) */
 function zmTaint(o){ const E=ZM_ENT[o.k]; return E.taint?Math.max(1,Math.round(E.taint*o.q*ZM_ACT_P[zmAct()]*((o.v&&o.v.$taint)||1))):0 }
 function zmTrap(o){ const E=ZM_ENT[o.k]; return E.trap?zmAmtR(E.trap,o.v&&o.v.$trap,ZM_ACT_AMT[zmAct()]):null }
 function zmTrapP(o){ const E=ZM_ENT[o.k]; return Math.min(.9,(E.trapP||.5)*((o.v&&o.v.$trapP)||1)) }   /* 15분마다 함정에 걸릴 확률 */
@@ -40921,12 +40998,12 @@ function gsdHurt(t,raw){
     if(g){ fx({side:"mine",slot:t.slot,s:"heal",txt:"+"+g,cls:"heal",gap:60}); say(`그림자 이동 — ${t.name} 체력 +${g}`,"t2") } }
   gsdDarkFear(t);
 }
-/* 어두운 공포 (상급) — 그슨대 체력이 30% 이하가 되면, 우두머리가 아닌 체력 30% 이하의 적이 달아난다 (전투당 한 번).
+/* 어두운 공포 (상급) — 그슨대 체력이 30% 이하가 되면, 우두머리가 아닌 체력 30% 이하의 적이 달아난다 (라운드당 한 번).
    밀수꾼처럼 빠진다 — 처치가 아니라 처치 효과 · 보상이 없다. 그슨대만 남기고 화면이 어두워지며 그슨대가 한마디 (처치 조명 spotFX) */
 function gsdDarkFear(t){
-  const D=run&&run.dun; if(!t.tag||!t.tag.darkFear||!D||D.gsFled||!(t.hp>0)||t.hp>t.maxHp*0.3) return;
+  const D=run&&run.dun; if(!t.tag||!t.tag.darkFear||!D||B.gsFled||!(t.hp>0)||t.hp>t.maxHp*0.3) return;
   const L=B.foes.filter(f=>f.alive&&!f.boss&&f.hp<=f.maxHp*0.3); if(!L.length) return;
-  D.gsFled=1;
+  B.gsFled=1;   /* 라운드당 1회 (사용자 2026-12-01) */
   fx({side:"mine",slot:t.slot,spot:L[0].slot,foeName:L[0].name,barkU:t,barkLine:barkLine(t,["kill"]),big:900,gap:500});
   L.forEach(f=>{ const sl=f.slot; foeShout(f,"도망쳐!");
     fx({side:"foe",slot:sl,fn:()=>{ if(typeof fleeOutFX==="function") fleeOutFX(sl) },gap:120});
@@ -40976,12 +41053,12 @@ function gsdDeadAbsorb(t){
     if(g.slot>0) fx({side:"mine",slot:g.slot,ring:"#a8323e",txt:"최대 체력 +"+g.tag.deadAbsorb,cls:"heal",gap:80});
     say(`망자 흡수 — ${g.name} 최대 체력 영구히 +${g.tag.deadAbsorb}`,"t1") });
 }
-/* 죽음의 그림자 — 쓰러질 때 그림자가 빈 칸에 있으면 그 자리에서 절반의 체력으로 (전투당 한 번) */
+/* 죽음의 그림자 — 쓰러질 때 그림자가 빈 칸에 있으면 그 자리에서 절반의 체력으로 (라운드당 한 번) */
 function gsdRevive(t){
   const D=run&&run.dun;
-  if(!gsdIs(t)||!t.tag||!t.tag.deathShadow||!D||D.gsRevived) return false;
+  if(!gsdIs(t)||!t.tag||!t.tag.deathShadow||!D||B.gsRevived) return false;
   const to=t.shadowAt; if(!to||to===t.slot||unitAt(to)||blockAt(to)) return false;
-  D.gsRevived=1; const from=t.slot;
+  B.gsRevived=1; const from=t.slot;   /* 라운드당 1회 (사용자 2026-12-01) */
   t.shadowAt=0; gsdTgSync(t);
   if(typeof gsdMoveFX==="function") gsdMoveFX(from,to);
   t.slot=to; t.hp=Math.max(1,Math.ceil(t.maxHp/2));
@@ -42420,7 +42497,7 @@ HERO_REWARDS["그슨대"]=[
   R("밤의 범람","상급","어둠 증식이 모든 적에게 피해를 줍니다.\n*[어둠 증식] 기술이 없을 때 등장하지 않음",h=>h.tag.nightFlood=1),
   R("무기상인의 영혼","상급","무기 전문가 조합 효과를 얻습니다.",
     h=>{ h.tag.addJob=(h.tag.addJob||[]).concat("무기 전문가") }),   /* 「조합 효과」 = 조합이 보는 직업을 더한다 (총기 수집가 · 삼뢰 해방과 같은 길) */
-  R("어두운 공포","상급","그슨대의 체력이 30% 이하가 되면, 우두머리를 제외한 체력이 30% 이하인 적들이 전투에서 도망칩니다. (전투당 1회)\n*획득시 보상에서 다시 등장하지 않음",
+  R("어두운 공포","상급","그슨대의 체력이 30% 이하가 되면, 우두머리를 제외한 체력이 30% 이하인 적들이 전투에서 도망칩니다. (라운드당 1회)\n*획득시 보상에서 다시 등장하지 않음",
     h=>h.tag.darkFear=1,0.5),
   R("그림자 방패","상급","그림자가 아군과 겹쳐있다면, 해당 아군이 받는 피해를 그슨대가 대신 받습니다. \n*획득시 보상에서 다시 등장하지 않음",
     h=>h.tag.shadowShield=1,0.5),   /* 어둠 조각도 그대로 쌓인다 (노트 주석) */
@@ -42428,7 +42505,7 @@ HERO_REWARDS["그슨대"]=[
     h=>h.tag.hungryDark=1,0.5),
   R("두려움 세뇌","상급","반복 퀘스트: 두려움 잠식으로 적 2회 처치\n보상: 두려움 잠식이 적에게 주는 피해량 영구히 4 증가\n*획득시 보상에서 다시 등장하지 않음\n*[두려움 잠식] 기술이 없을 때 등장하지 않음",
     h=>{ if(!questHas("두려움 세뇌")) questAccept("두려움 세뇌",h.name) }),
-  R("죽음의 그림자","상급","그슨대가 쓰러진 후, 그림자가 빈 칸에 남아있다면 그림자가 있는 위치에서 절반의 체력으로 부활합니다. (전투당 1회)",
+  R("죽음의 그림자","상급","그슨대가 쓰러진 후, 그림자가 빈 칸에 남아있다면 그림자가 있는 위치에서 절반의 체력으로 부활합니다. (라운드당 1회)",
     h=>h.tag.deathShadow=1)
 ];
 /* 갈래 — 노트의 「대원 강화 보상」 · 「기술 강화 보상」 */
@@ -44262,7 +44339,7 @@ const QUESTS={
   "골렘 군단":{kind:"golem",need:25,who:"hero",
     d:"골렘 창조 {n}번 사용",rd:"제련석 15개, 무작위 일반 장신구 1개",reward:{stone:15,item:"일반"}},
   "파수꾼의 시험":{kind:"win3",need:2,who:"hero",
-    d:"3라운드 일반 전투에서 {n}번 승리",rd:"모든 추가 능력치 +1",reward:{allStat:1}},
+    d:"4라운드 이상 일반 전투에서 {n}번 승리",rd:"모든 추가 능력치 +1",reward:{allStat:1}},
   "지면 파훼":{kind:"elite",need:2,who:"hero",
     d:"정예 전투에서 {n}번 승리",rd:"지면 내려치기의 피해량이 영구히 8 증가합니다.",reward:{slamUp:8}},
   /* 파벨 하급 「탐험심」 (노트 2026-10-13) — 구역을 가리지 않는다 (주인 찾아주기와 달리 field 가 없다) */
@@ -44290,7 +44367,7 @@ const QUESTS={
   "고철 더미 뒤지기":{kind:"visit",need:3,who:"all",day:1,
     d:"오늘 안에 미지의 구역 {n}곳 방문",rd:"무작위 보상을 얻습니다.",reward:{scrap:1}},
   "폐품 처리":{kind:"win3",need:2,who:"all",day:1,
-    d:"오늘 안에 3라운드 전투 {n}곳 처리",rd:"경험치 40을 얻습니다.",reward:{exp:40}},
+    d:"오늘 안에 4라운드 이상 전투 {n}곳 처리",rd:"경험치 40을 얻습니다.",reward:{exp:40}},
   "오염 정화":{kind:"each",each:{"녹아내린 기체":2,"균열 용광로":2},need:4,who:"all",day:1,
     d:"오늘 안에 녹아내린 기체와 균열 용광로를 각각 둘 처치",rd:"오염도가 40 줄고 중급 보상 1을 얻습니다.",
     reward:{taint:-40,grade:"중급"}},
@@ -45729,18 +45806,18 @@ function foeSet0(kind){
   /* 정예 칸 — 정예 조합표가 있는 구역은 그것만 (사용자 2026-09-16) */
   if(kind==="elite"&&eliteOf(f).length){
     const EL=eliteOf(f);
-    const pre=run.dun&&run.dun.wave===1&&run.dun.cell&&run.dun.cell.enc&&EL.find(e=>e.n===run.dun.cell.enc);   /* 미리 정한 조합 — 힌트가 참이게 */
+    const pre=run.dun&&run.dun.wave===(run.dun.waves||1)&&run.dun.cell&&run.dun.cell.enc&&EL.find(e=>e.n===run.dun.cell.enc);   /* 정예는 마지막 라운드 (2026-12-01) */   /* 미리 정한 조합 — 힌트가 참이게 */
     const L2=EL.filter(e=>(e.min||1)<=n&&!e.gim);   /* gim — 기믹 구역 전용은 미리 정했을 때만 (2026-09-30) */
     const fk2=(run.dun&&run.dun.r!=null)?towerKindAtRow(run.dun.r):null;
     const enc2=pre||(fk2?rnd(floorList(L2.length?L2:EL.filter(e=>!e.gim),e=>e.foes,fk2)):rnd(L2.length?L2:EL.filter(e=>!e.gim))); B_ENC=enc2.n;
     encLayout(enc2).forEach(x=>out.push(x)); return out;
   }
   if(run.dun&&run.dun.seq){ enc=encByName(f,run.dun.seq[((run.dun.wave||1)-1)%run.dun.seq.length]) }   /* 짜여진 구성 */
-  if(!enc&&run.dun&&run.dun.wave===1&&run.dun.cell&&run.dun.cell.enc) enc=encByName(f,run.dun.cell.enc);   /* 칸을 놓을 때 정한 첫 라운드 (힌트가 참이게) */
+  if(!enc&&run.dun&&run.dun.wave===1&&run.dun.kind!=="elite"&&run.dun.cell&&run.dun.cell.enc) enc=encByName(f,run.dun.cell.enc);   /* 정예 칸의 enc 는 정예 조합 — 마지막 라운드 몫 */   /* 칸을 놓을 때 정한 첫 라운드 (힌트가 참이게) */
   if(!enc&&run.dun&&run.dun.pool&&(run.dun.wave||1)>1) enc=encPoolPick(f);   /* 그 전투의 풀 (③, 2026-12-01) */
   if(!enc) enc=pickEncounter(f,n,(run.dun&&run.dun.wave)||1,(run.dun&&run.dun.r!=null)?towerKindAtRow(run.dun.r):null);
   if(enc){
-    B_ENC=enc.n; if(run.dun){ run.dun.lastEnc=enc.n; if(!run.dun.pool&&run.dun.kind==="battle"&&(run.dun.waves||1)>1&&!run.dun.seq) run.dun.pool=encPool(f,enc.n,(run.dun.r!=null)?towerKindAtRow(run.dun.r):null) }   /* 첫 라운드가 닻 */
+    B_ENC=enc.n; if(run.dun){ run.dun.lastEnc=enc.n; if(!run.dun.pool&&(run.dun.kind==="battle"||eliteEarly(run.dun))&&(run.dun.waves||1)>1&&!run.dun.seq) run.dun.pool=encPool(f,enc.n,(run.dun.r!=null)?towerKindAtRow(run.dun.r):null) }   /* 첫 라운드가 닻 */
     let lay=encLayout(enc);
     /* 정예면 앞자리에 단단한 놈을 하나 더 세운다 — 나머지를 한 칸씩(두 칸짜리면 두 칸) 뒤로 */
     if(kind==="elite"&&lay.length<SLOTS){ const lead=rnd(ELITE_LEADS[f]||[ELITE_LEAD[f]]); const w=(FOE[lead]&&FOE[lead].big)?2:1;
@@ -46031,6 +46108,11 @@ function startBattle(kind,pinned){
     if(sl){ const m=spawnFoeNamed("균열 용광로",sl,{});
       if(m){ run.furnaceCurse--;
         say(`오염된 용광로 — 쇳물이 따라붙어 균열 용광로가 함께 섭니다. (남은 전투 ${run.furnaceCurse})`,"t1") } } }
+  /* 창고 경보 — 전투가 시작되면 순찰기 2대 (사용자 2026-12-01). 첫 라운드에 한 번, 빈 칸에만 (첫 턴은 startMyTurn 을 안 거친다 — 그래서 여기) */
+  { const dc=run.dun&&run.dun.cell;
+    if(dc&&dc.depotBots&&!run.sandbox&&!pinned&&(run.dun.wave||1)===1&&!run.dun.bots&&FOE["순찰기"]){ run.dun.bots=1; let k=0;
+      for(let sl=1;sl<=SLOTS&&k<dc.depotBots;sl++){ if(!foeBlock(sl)&&spawnFoeNamed("순찰기",sl,{})) k++ }
+      if(k) say(`경보를 듣고 순찰기 ${k}대가 들이닥칩니다!`,"t3") } }
   /* 현상 수배 걸기 — 수배된 적을 만나면 체력 1 (한 번만). 사용자 2026-09-16 */
   if(run.bountyFoe&&!run.sandbox&&!pinned){ const bf=B.foes.find(x=>x.name===run.bountyFoe);
     if(bf){ bf.hp=1; run.bountyFoe=null; say(`현상 수배 — ${bf.name}${jo(bf.name,"eun")} 이미 만신창이로 끌려 나옵니다. 체력 1.`,"t1") } }
@@ -46352,18 +46434,21 @@ const ROUND_RESET={
   /* 레이의 보상 — 「대원 배치 후」라 라운드마다 다시 선다 (노트 20, 2026-10-21).
      reiGuardOn 은 bumpRnd 와 짝이라 **같이** 비워야 한다 */
   reiOrbFree:0, reiVowFree:0, reiZone:0, reiBackSlot:0, reiBackK:0, reiGuardOn:0, reiWordT:0,
-  portal:null, bomb:0, minions:[]};
+  portal:null, bomb:0, minions:[],
+  /* 「전투당 1회」였던 것 — **라운드당 1회** (사용자 2026-12-01 : 라운드가 2~8 로 늘어 전투 단위면 너무 약하다).
+     애곤의 발톱 · 보루 · 불사 · 뗄 수 없는 인연 · 대기 상태 돌입 · 야수 2 */
+  lastStandUsed:0, deathSaveUsed:0, invUndyingUsed:0, bondUsed:0, standbyUsed:0, beastUsed:0};
 const BATTLE_RESET={
   summoned:0, purified:0, hpMagOn:0, taintOn:0, greedOn:0, hoardOn:0, rageOn:0, rageDefOn:0, chainOn:0, soundOn:0, barsArmorOn:0,   /* 이라 — 늘 따라가는 몫 (2026-10-12 · 10-13) */
   rendWar:0,                       /* 반격의 기억 — 「그 전투에서만」 */
   killGun:0,                       /* 무법의 쾌감 — 「이번 전투에서만」 (사용자 2026-10-16 : 원정 내내 쌓이고 있었다) */   /* purified — 정화의 빛 이번 전투에 줄인 오염도 (전투 당 최대 5) */
-  verdictUsed:0, lastStandUsed:0,
+  verdictUsed:0,
   first:{},                        /* 처음은 완벽하게 따위 — 전투당 한 번 */
   critAtkUsed:0, critMagUsed:0, soloOn:0,
-  cutGrow:0, deathSaveUsed:0, lastRageUsed:0, countUp:0, chgOn:0, chg:0, shotBonus:0,   /* 복수는 끝나지 않았다 · 타락의 초읽기 — 전투 단위 (2026-10-13) */
+  cutGrow:0, lastRageUsed:0, countUp:0, chgOn:0, chg:0, shotBonus:0,   /* 복수는 끝나지 않았다 · 타락의 초읽기 — 전투 단위 (2026-10-13) */
   wanderBonus:0, archerBonus:0, gloryGuard:0, arenaHeal:0, echo:0,
   reiChargeUp:0, reiKSeen:{}, crossAtkOn:0, crossMagOn:0,
-  studyOn:0, invUndyingUsed:0,
+  studyOn:0,
   dark:0, darkGot:0, darkPend:0,
   pbHeroLeft:0, pbHero:0, pbHeartOn:0, ironUp:0, pbDoomLeft:0,
   willLoss:0, willGain:0, mtDeck:null};   /* 몬테의 덱 — 전투 시작 시 다섯 장 (monteDeck 이 null 이면 짠다) */   /* 성향 의지 상실 · 의지 충만 — 그 전투 한 번 (2026-11-12) */   /* 철광 벼림 · 영웅의 운명 — 그 전투 */   /* 페블 — 영웅 등장 · 라이티늄 심장 몫은 그 전투 (노트 21) */   /* 그슨대 어둠 조각 — 「그 전투 동안」 (노트 10-0-1, 2026-11-02) */   /* 인비디아 — 전투 단위 (역병 연구 몫 · 불사, 2026-10-22) */   /* 레이 — 전투 단위 (충 전 누적 · 거친 태세 · 벼락 과충전, 2026-10-21) */   /* 조합 몫 — applySynergy 가 다시 채운다 */
@@ -59172,13 +59257,13 @@ function hurtAlly(f,t,raw,label,el,evMsg,pierce,ownFx){   /* evMsg — 회피했
   }
   let d=raw;
   const SK=pierce?{eh:0,sh:0,d:d}:soakAlly(t,d), eh=SK.eh; let sh=SK.sh; d=SK.d;   /* 관통 피해 — 보호막 · 에너지 보호막을 건너뛴다 (붉은 망토 늑대 이빨분쇄) */   /* 에너지 보호막 → 보호막 (막이 다 깎이는 순간에만 울린다) */
-  if(isFF(t)&&t.tag&&t.tag.bond&&!t.bondUsed&&d>=t.hp){       /* 뗄 수 없는 인연 — 전투당 한 번, 변환은 못 쓰게 된다 */
+  if(isFF(t)&&t.tag&&t.tag.bond&&!t.bondUsed&&d>=t.hp){       /* 뗄 수 없는 인연 — 라운드당 한 번, 변환은 못 쓰게 된다 */
     t.bondUsed=1; t.noSwap=1; d=0; raw=0;
     healUp(t,Math.round(t.maxHp*0.3));
     fx({side:"mine",slot:t.slot,ring:"#9ecbf5",txt:"인연",cls:"crit",gap:80});
     say(`뗄 수 없는 인연 — 둘이 서로를 붙듭니다. 체력 30% 회복, 이번 전투에서 변환을 쓸 수 없습니다.`,"t1");
   }
-  /* 불사 (상급) — 전투당 1회, 쓰러지는 대신 전장의 감염을 모두 태워 그만큼 체력으로 (2026-10-22) */
+  /* 불사 (상급) — 라운드당 1회, 쓰러지는 대신 전장의 감염을 모두 태워 그만큼 체력으로 (2026-10-22) */
   else if(t.name==="인비디아"&&t.tag&&t.tag.invUndying&&!t.invUndyingUsed&&d>=t.hp){
     t.invUndyingUsed=1;
     let burn=0;
@@ -61671,9 +61756,9 @@ function drawZoneMap(app){
   z.cells.forEach((c,j)=>{
     const done=c.k==="door"&&c.used, next=zmNext(z,c), reach=!ZM_UI.walk&&zmReach(j), gone=zmShut(z,c)&&!zmAhead(z,c);   /* 지나온 길 · 고르지 않은 갈래 — 흐리게 */
     const RL=c.relic&&ZM_RELIC[c.relic];
-    const ic=c.k==="door"?(done?ZM_ENT[c.used].ic:"battle_zone_entrance"):RL?(c.relicDone?"":(RL.part?RL.part+c.part:zmIc(RL,RL.ic))):"";   /* 유적 조각은 들르면 사라진다 */
+    const ic=c.k==="door"?(c.elite?"map_elite":done?ZM_ENT[c.used].ic:"battle_zone_entrance"):RL?(c.relicDone?"":(RL.part?RL.part+c.part:zmIc(RL,RL.ic))):"";   /* 유적 조각은 들르면 사라진다 */
     const im=ic&&typeof ICON_PNG!=="undefined"&&ICON_PNG[ic];
-    const x=el(`<div class="zmc ${c.k}${done?" used":""}${next?" next":""}${reach?" zgo":""}${RL&&!c.relicDone?" relic":""}${RL&&RL.part?" ruin":""}${c.relicDone?" rdone":""}${gone?" gone":""}" style="left:${X(c)}px;top:${Y(c)}px;width:${S}px;height:${S}px">
+    const x=el(`<div class="zmc ${c.k}${c.elite?" elite":""}${done?" used":""}${next?" next":""}${reach?" zgo":""}${RL&&!c.relicDone?" relic":""}${RL&&RL.part?" ruin":""}${c.relicDone?" rdone":""}${gone?" gone":""}" style="left:${X(c)}px;top:${Y(c)}px;width:${S}px;height:${S}px">
       ${im?`<img src="${im}" alt="" draggable="false"${RL?` class="kw" data-kw="${esc(c.relic)}" data-tip="${esc(RL.tip)}"`:""}>`:""}</div>`);
     x.onclick=()=>{
       if(ZM_UI.walk) return;
