@@ -7599,6 +7599,11 @@ body.vmap #app .mb-right button.gbrow,.gtlabs .gtwkrep{--ctw:12px;position:relat
 .mtcard{position:absolute;width:64px;height:96px;margin:-48px 0 0 -32px;background-size:64px 96px;image-rendering:pixelated;pointer-events:none;z-index:8;
   animation:mtCard var(--life,900ms) ease-out forwards}
 .mtcard i{position:absolute;inset:0;background-size:64px 96px;image-rendering:pixelated}
+/* 셔플 — 화면 한가운데에 크게 (사용자 2026-12-05). 64×96 의 세 배 */
+.mtcard.mtbig{width:192px;height:288px;margin:-144px 0 0 -96px;background-size:192px 288px;z-index:10;animation-name:mtBig;
+  filter:drop-shadow(0 6px 14px rgba(0,0,0,.75))}
+.mtcard.mtbig i{background-size:192px 288px}
+@keyframes mtBig{0%{transform:translateY(30px) scale(.55);opacity:0}14%{transform:translateY(0) scale(1.06);opacity:1}24%{transform:scale(1)}74%{transform:scale(1);opacity:1}100%{transform:translateY(-18px) scale(.92);opacity:0}}
 @keyframes mtCard{0%{transform:translateY(18px) scale(.6);opacity:0}18%{transform:translateY(0) scale(1.05);opacity:1}30%{transform:scale(1)}78%{opacity:1}100%{transform:translateY(-14px) scale(1);opacity:0}}
 .mt777{position:absolute;width:128px;height:64px;margin:-32px 0 0 -64px;background-size:128px 64px;image-rendering:pixelated;pointer-events:none;z-index:8;
   animation:mt777 var(--life,1200ms) ease-out forwards}
@@ -24862,7 +24867,8 @@ function bleedPop(u,src){
 const uid=x=>!x?"":(x.isFoe||x.id!=null&&x.maxHp!=null&&!x.sk?"F"+x.id:"H"+x.name);
 /* 걸리는 순간의 녹음 — art/소리/<이름>.wav (사용자 2026-10-06) */
 const DEB_SND={vuln:"취약",tired:"피로",exec:"처형 부여",wound:"상처 부여",dmgDn:"감소 부여",fear:"공포",bind:"속박",stun:"기절",
-  atkDn:"공격 약화 얻을 때",magDn:"마법 약화 얻을 때",defDn:"보호 약화 얻을 때"};   /* 약화는 셋을 갈라 쓴다 (53) */
+  atkDn:"공격 약화 얻을 때",magDn:"마법 약화 얻을 때",defDn:"보호 약화 얻을 때",
+  bleed:"출혈"};   /* 출혈 — 공용 (ElevenLabs 고르기 몬테 묶음, 사용자 2026-12-05) */   /* 약화는 셋을 갈라 쓴다 (53) */
 /* 부정 보호막을 얻었을 때 — 이미 걸린 부정적인 효과부터 그만큼 걷어낸다 (키워드 '이미 적용된 효과 먼저 제거' (사용자 2026-10-07)) */
 /* 부정 보호막 하나가 **중첩을 모두** 걷는 효과 (사용자 2026-10-14) — 쌓이는 지속 피해 셋.
    그 밖(약화 · 속박 · 기절 · 공포)은 그대로 중첩 하나에 보호막 하나다. */
@@ -30794,6 +30800,7 @@ const GAME_VER="0.8";   /* 0.8 — 대체 막(고철의 무덤 · 광기의 투�
 /* 업데이트 기록 — 타이틀 오른쪽 패널. 새 줄은 배포 때 tools/changelog-add.py 가 맨 앞에 더한다 (메시지 앞에 ★ 를 두면 중요 표시).
    옛 기록은 pages 저장소의 배포 커밋에서 뽑았다 (2026-09-16). 판이 바뀐 첫 빌드는 저절로 중요 */
 const CHANGELOG=[
+ {"b": 528, "v": "0.8", "d": "2026-12-05", "t": "몬테 룰렛 가운데 · 셔플 카드 크게 · 보상 아이콘 · 효과음", "big": 0},
  {"b": 527, "v": "0.8", "d": "2026-12-04", "t": "몬테 세븐 카드 그림", "big": 0},
  {"b": 526, "v": "0.8", "d": "2026-12-04", "t": "몬테 카드 앞면 · 숙련 트리", "big": 0},
  {"b": 525, "v": "0.8", "d": "2026-12-04", "t": "몬테 추가 카드 아이콘 다섯", "big": 0},
@@ -32514,7 +32521,7 @@ const CHANGELOG=[
  {"b": 2, "v": "0.1", "d": "2026-09-07", "t": "필드 격자 맵, 시간/일차/오염도, 주둔지, 상점/미지의 구역 UI, 보상 36종, 디버프 시스템", "big": 0},
  {"b": 1, "v": "0.1", "d": "2026-09-07", "t": "균열 전투 프로토타입 첫 배포", "big": 1},
 ];
-const BUILD_NO=527;
+const BUILD_NO=528;
 const UI_TXT={
   title:"균 열",
   sub:"갈라진 세상을 닫으러 간다",
@@ -42401,6 +42408,7 @@ function monteShuffle(h){
     const t=monteRandTarget(k,h); if(!t) return;
     monteRevealFX(h,k,i);
     try{ if(MONTE_CARDS[k]) asCard(()=>monteCardEffect(k,t,h)); else L.use(t) }catch(e){ console.error(e) }
+    if(typeof monteRevealGapFX==="function") monteRevealGapFX();   /* 다음 카드 앞에 숨 한 번 */
   });
   checkEnd();
 }
@@ -42429,11 +42437,13 @@ function monteRoulette(h,s){
   if(T.mtLucky7) v+=2*T.mtLucky7*r.filter(x=>x===7).length;              /* 행운의 7 */
   if(jp&&T.mtDevice) v*=2;                                                /* 수상한 장치 */
   const L=B.foes.filter(f=>f.alive);
-  monteSlotFX(h,r,jp,L);
+  monteSlotFX(h,r,jp);
   say(`룰렛 — ${r.join(" ")}${jp?" 잭팟!":""} 모든 적에게 피해 ${v}`,"t1");
   B._mtLucky=!!(T.mtLuckySeven&&sum>0&&sum%7===0);                       /* 럭키 세븐 — critWhy 가 읽는다 */
-  try{ L.forEach(f=>{ const cr=critWhy(h,s,f)?1:0; asSrc(h,()=>hurt(f,cr?critUp(v,critMul(h)):v,"룰렛","mag",0,cr)) }) }
-  finally{ B._mtLucky=false }
+  const own0=B._ownSnd; if(typeof sfxHas==="function"&&sfxHas(jp?"몬테 룰렛 폭발 잭팟":"몬테 룰렛 폭발")) B._ownSnd=1;   /* 폭발 녹음이 있으니 마법 타격음은 빼고 */
+  try{ L.forEach(f=>{ const cr=critWhy(h,s,f)?1:0; if(typeof monteBurstFX==="function") monteBurstFX(f,jp);   /* 적마다 폭발 → 그 적의 피해 */
+    asSrc(h,()=>hurt(f,cr?critUp(v,critMul(h)):v,"룰렛","mag",0,cr)) }) }
+  finally{ B._mtLucky=false; B._ownSnd=own0 }
   if(jp){
     B.foes.filter(f=>f.alive).forEach(f=>monteFear(f,h));
     h.evade=(h.evade||0)+1;
@@ -42487,6 +42497,7 @@ function monteDaggerAfter(h,f,far,noChain){
 function monteDaggerPre(h,s,target){
   const f=foeAt(target); if(!f) return;
   monteDaggerFX(h,f);
+  if(typeof sfxHas==="function"&&sfxHas("몬테 단검 적중")) B._ownSnd=1;   /* 적중 녹음이 있으니 합성 타격음은 빼고 (doSkill 이 runEffect 뒤에 걷는다) */
   const far=dist(h.slot,f.slot)===MONTE_UP_DIST;
   h._mtDag=1; h._mtDagKill=0;   /* 이 단검으로 쓰러뜨렸는가 — monteKill 이 본다 */
   (B._efQ=B._efQ||[]).push(()=>{ h._mtDag=0; monteDaggerAfter(h,f,far) });
@@ -42499,7 +42510,8 @@ function monteFreeDagger(h,f){
   say(`연속 투척 — ${h.name}${jo(h.name,"ig")} 비용 없이 단검 투척을 씁니다.`,"t2");
   monteDaggerFX(h,f);
   h._mtDag=1; h._mtDagKill=0;
-  try{ asSrc(h,()=>hurt(f,crit?critUp(dmg,critMul(h)):dmg,"단검 투척","slash",0,crit,1)) } finally { h._mtDag=0 }
+  const own0=B._ownSnd; if(typeof sfxHas==="function"&&sfxHas("몬테 단검 적중")) B._ownSnd=1;
+  try{ asSrc(h,()=>hurt(f,crit?critUp(dmg,critMul(h)):dmg,"단검 투척","slash",0,crit,1)) } finally { h._mtDag=0; B._ownSnd=own0 }
   monteDaggerAfter(h,f,far,1);
 }
 
@@ -42578,7 +42590,12 @@ function monteDown(t){
  *     적의 몸 중심에서 폭발(roulette-burst-v1, 일반 · 잭팟) → 장치가 사라진다.
  * · 단검 — 단검이 날아가 박히는 섬광 (monte-skill-effects-v1). 카드 — 카드 앞면이 몬테 위로 떠오르며 뽑힘 띠.
  * · 셔플 — 손 주위 흐름 띠 + 고른 카드마다 앞면과 빛. 777 — 금속 문장 + 발동 띠.
- * 몸 띠(덱 · 룰렛 · 셔플 8칸)는 art/영웅/몬테 의 덱띠 · 룰렛띠 · 셔플띠 (poseStripFX). 소리는 받은 녹음이 없어 아직 없다. */
+ * 몸 띠(덱 · 룰렛 · 셔플 8칸)는 art/영웅/몬테 의 덱띠 · 룰렛띠 · 셔플띠 (poseStripFX).
+ * 소리 (ElevenLabs 고르기, 사용자 2026-12-05 · tools/monte-sfx.py) — 단검 투척 · 셔플은 「몬테 <기술>」 이라 기술을 쓸 때 저절로,
+ *   나머지는 여기서 : 단검 적중 · 카드 사용(무늬 넷) · 카드 일곱의 제 소리 · 룰렛 레버 · 회전 · 멈춤 셋 · 잭팟 · 폭발 · 777. 없으면 조용히 (mtSnd) */
+const mtSnd=k=>(typeof sfxHas==="function"&&sfxHas(k))?k:null;
+const mtPlay=k=>{ const s=mtSnd(k); if(s&&typeof SFX!=="undefined") SFX.play(s) };
+const MT_CARD_SND={"잭":"몬테 카드 잭","퀸":"몬테 카드 퀸","킹":"몬테 카드 킹","조커":"몬테 카드 조커","레드 조커":"몬테 카드 레드 조커","에이스":"몬테 카드 에이스","세븐":"몬테 카드 세븐"};
 const monteFxOn=()=>!(typeof B!=="undefined"&&B&&B.sim)&&typeof document!=="undefined";
 const MT_IC=k=>(typeof ICON_PNG!=="undefined"&&ICON_PNG[k])||null;
 const MT_CARD_IC={"스페이드":"fx_monte_face_spade","클로버":"fx_monte_face_club","다이아몬드":"fx_monte_face_diamond","하트":"fx_monte_face_heart","조커":"fx_monte_face_joker",
@@ -42600,7 +42617,7 @@ function mtCardPop(side,slot,name,o){
 function monteCardFX(name,a){
   if(!monteFxOn()||!a) return;
   const side=MONTE_CARDS[name]&&MONTE_CARDS[name].tg==="foe"?"foe":"mine", sl=a.slot;
-  fx({side,slot:sl,fn:()=>mtCardPop(side,sl,name,{up:70,life:700}),gap:Math.round(260*SPD)});
+  fx({side,slot:sl,s:mtSnd(MT_CARD_SND[name]||"몬테 카드 사용"),fn:()=>mtCardPop(side,sl,name,{up:70,life:700}),gap:Math.round(260*SPD)});
 }
 function monteDrawFX(h,name){
   if(!monteFxOn()||!(h.slot>0)) return;
@@ -42614,7 +42631,7 @@ function monteDaggerFX(h,f){
   if(!monteFxOn()||!(h.slot>0)||!f) return;
   const sl=h.slot, fs=f.slot;
   fx({side:"foe",slot:fs,fn:()=>mtDaggerFly(sl,fs),gap:Math.round(230*SPD)});
-  fx({side:"foe",slot:fs,fn:()=>mtSheet("fx_monte_dagger_hit","foe",fs,mtMs([35,40,60,55,50,45,40,35])),gap:0});
+  fx({side:"foe",slot:fs,s:mtSnd("몬테 단검 적중"),fn:()=>mtSheet("fx_monte_dagger_hit","foe",fs,mtMs([35,40,60,55,50,45,40,35])),gap:0});
 }
 function mtDaggerFly(from,to){
   const u=MT_IC("fx_monte_dagger"); const p=bodyPoint("foe",to)||ctrOf("foe",to), q=bodyPoint("mine",from)||ctrOf("mine",from);
@@ -42631,16 +42648,25 @@ function monteShuffleFX(h,names){
   fx({side:"mine",slot:sl,strip:{k:"shuffleA",ms:[90,90,95,100,100,100,110,150]},gap:Math.round(200*SPD)});
   fx({side:"mine",slot:sl,fn:()=>sheetFX("fx_monte_shuffle_flow","mine",sl,{frames:8,cellW:256,cellH:256,frameMs:mtMs([70,85,100,130,120,105,85,65]),z:1,dy:-20}),gap:Math.round(560*SPD)});
 }
+/* 셔플 — 쓸 카드를 화면 한가운데에 크게 보여 준 뒤 그 카드가 적용되고, 한 장씩 차례로 (사용자 2026-12-05).
+   monteShuffle 이 카드마다 : monteRevealFX → 카드 효과(그 연출) → monteRevealGapFX */
+function mtCardBig(name,life){
+  const u=MT_IC(MT_CARD_IC[name]||name); if(!u) return;
+  const nd=spawn('<div class="mtcard mtbig"></div>',life+80); if(!nd) return;
+  at(nd,{x:Math.round(window.innerWidth/2),y:Math.round(window.innerHeight/2)});
+  nd.style.backgroundImage="url("+u+")";
+  if(MT_IC("fx_monte_card_overlay")) nd.innerHTML='<i style="background-image:url('+MT_IC("fx_monte_card_overlay")+')"></i>';
+  nd.style.setProperty("--life",life+"ms");
+}
 function monteRevealFX(h,name,i){
   if(!monteFxOn()||!(h.slot>0)) return;
-  const sl=h.slot, dx=(i-1)*54;
-  fx({side:"mine",slot:sl,fn:()=>{ mtSheet("fx_monte_shuffle_reveal","mine",sl,mtMs([45,55,65,85,75,65,55,45]),{dx:dx,dy:-84});
-    mtCardPop("mine",sl,name,{up:84,dx:dx,life:760,lit:1}) },gap:Math.round(420*SPD)});
+  fx({side:"mine",slot:h.slot,fn:()=>mtCardBig(name,Math.round(1150*SPD)),gap:900});
 }
+function monteRevealGapFX(){ if(monteFxOn()) fx({gap:420}) }
 function monte777FX(h){
   if(!monteFxOn()||!(h.slot>0)) return;
   const sl=h.slot;
-  fx({side:"mine",slot:sl,fn:()=>{ mtSheet("fx_monte_777","mine",sl,mtMs([65,70,75,100,95,85,70,60]));
+  fx({side:"mine",slot:sl,s:mtSnd("몬테 777"),fn:()=>{ mtSheet("fx_monte_777","mine",sl,mtMs([65,70,75,100,95,85,70,60]));
     const u=MT_IC("fx_monte_777_emblem"), p=bodyPoint("mine",sl)||ctrOf("mine",sl); if(!u||!p) return;
     const nd=spawn('<div class="mt777"></div>',Math.round(1300*SPD)); if(!nd) return;
     at(nd,{x:p.x,y:p.y-96}); nd.style.backgroundImage="url("+u+")"; nd.style.setProperty("--life",Math.round(1200*SPD)+"ms") },gap:Math.round(420*SPD)});
@@ -42649,26 +42675,31 @@ function monte777FX(h){
 /* ── 룰렛 슬롯 장치 ── */
 const MT_SLOT={win:[[79,97],[197,97],[315,97]],ww:98,wh:80,cells:[[96,89],[214,89],[332,89]],stops:[1750,2250,2850],
   shock:[65,65,70,95,85,80,75,100],burst:[55,55,60,165,95,80,65,65],burstJ:[70,75,75,210,125,100,85,90]};
-function monteSlotFX(h,r,jp,foes){
+/* 장치가 다 스러진 뒤에 적을 친다 — 장치가 떠 있는 동안 피해가 먼저 뜨면 빠르다 (사용자 2026-12-05).
+   gap 은 SPD 를 곱하기 전 값 (gapOf 가 곱한다) */
+const mtSlotEnd=jp=>(jp?3900:3350)+1350;
+function monteSlotFX(h,r,jp){
   if(!monteFxOn()||!(h.slot>0)) return;
-  const sl=h.slot, launch=jp?3900:3350, T=Math.round(launch*SPD);
+  const sl=h.slot;
   fx({side:"mine",slot:sl,strip:{k:"rouletteA",ms:[100,100,110,120,120,120,140,180]},gap:0});
-  fx({side:"mine",slot:sl,fn:()=>mtSlotRun(sl,r,jp),gap:T});
-  /* 폭발 — 적의 몸 중심에서 동시에. 피해 숫자는 넷째 칸(파열)에 맞춘다 */
-  const ms=jp?MT_SLOT.burstJ:MT_SLOT.burst, hit=Math.round((ms[0]+ms[1]+ms[2])*SPD);
-  foes.forEach((f,i)=>{ const fs=f.slot;
-    fx({side:"foe",slot:fs,fn:()=>mtSheet(jp?"fx_monte_burst_jp":"fx_monte_burst","foe",fs,mtMs(ms),{z:jp?3:2.5}),gap:i===foes.length-1?hit:0}) });
+  fx({side:"mine",slot:sl,fn:()=>mtSlotRun(sl,r,jp),gap:mtSlotEnd(jp)-250});
+}
+/* 폭발 — 적 하나씩 몸 중심에서 터지고, 파열(넷째 칸)에 그 적의 피해 숫자가 뜬다. monteRoulette 가 hurt 바로 앞에서 부른다 */
+function monteBurstFX(f,jp){
+  if(!monteFxOn()||!f) return;
+  const ms=jp?MT_SLOT.burstJ:MT_SLOT.burst, fs=f.slot;
+  fx({side:"foe",slot:fs,s:mtSnd(jp?"몬테 룰렛 폭발 잭팟":"몬테 룰렛 폭발"),fn:()=>mtSheet(jp?"fx_monte_burst_jp":"fx_monte_burst","foe",fs,mtMs(ms),{z:jp?3:2.5}),gap:ms[0]+ms[1]+ms[2]});
 }
 function mtSlotRun(sl,r,jp){
   const need=["fx_monte_slot_back","fx_monte_slot_frame","fx_monte_slot_reel","fx_monte_slot_lever"];
   if(need.some(k=>!MT_IC(k))) return;
-  const p=ctrOf("mine",sl), q=ctrOf("foe",1), stage=document.getElementById("fx");
-  if(!p||!stage) return;
+  const stage=document.getElementById("fx");
+  if(!stage) return;
   const W=Math.min(512,Math.round(window.innerWidth*0.36)), K=W/512;
-  const END=(jp?3900:3350)+1350;
+  const END=mtSlotEnd(jp);
   const nd=spawn('<canvas class="mtslot" width="640" height="400"></canvas>',Math.round(END*SPD)+200); if(!nd) return;
   nd.style.width=Math.round(640*K)+"px"; nd.style.height=Math.round(400*K)+"px";
-  at(nd,{x:q?Math.round((p.x+q.x)/2):p.x,y:p.y-Math.round(130*K)-70});
+  at(nd,{x:Math.round(window.innerWidth/2),y:Math.round(window.innerHeight/2)});   /* 화면 한가운데 (사용자 2026-12-05) */
   const ctx=nd.getContext("2d"); ctx.imageSmoothingEnabled=false;
   const IM={}; const ld=k=>{ if(IM[k]!==undefined) return IM[k]; const u=MT_IC(k); if(!u){ IM[k]=null; return null } const im=new Image(); im.src=u; IM[k]=im; return im };
   const img=(k,x,y,w,hh)=>{ const im=ld(k); if(im&&im.complete&&im.naturalWidth) ctx.drawImage(im,Math.round(x),Math.round(y),w,hh) };
@@ -42676,6 +42707,10 @@ function mtSlotRun(sl,r,jp){
     const im=ld(k); if(im&&im.complete&&im.naturalWidth) ctx.drawImage(im,f*cell,0,cell,cell,x-size/2,y-size/2,size,size) };
   const C=x=>Math.max(0,Math.min(1,x)), E=x=>1-Math.pow(1-C(x),3);
   const t0=performance.now();
+  /* 소리 — 장치 시간표에 맞춰 : 레버(0) · 릴 회전(450) · 릴 멈춤 셋 · 잭팟 점등(3080) */
+  const snd=(k,ms)=>setTimeout(()=>{ if(nd.isConnected) mtPlay(k) },Math.round(ms*SPD));
+  snd("몬테 룰렛 레버",0); snd("몬테 룰렛 회전",450); MT_SLOT.stops.forEach(ms=>snd("몬테 룰렛 멈춤",ms));
+  if(jp) snd("몬테 룰렛 잭팟",3080);
   const reel=i=>{ const total=30+i*10+r[i], p0=C((t-450)/(MT_SLOT.stops[i]-450)), pos=total*(1-Math.pow(1-p0,3)), cell=Math.floor(pos); return {cell,frac:pos-cell} };
   let t=0;
   const draw=()=>{
@@ -42706,6 +42741,7 @@ function mtSlotRun(sl,r,jp){
 /* ═══════════ 몬테 전용 보상 (사용자안 2026-12-04 — 문서/몬테 — 전용 보상 사용자안 (2026-12-04).md) ═══════════
  * 글은 사용자가 쓴 그대로. 다만 괄호의 「등장 조건」은 글에서 빼고 셈으로 옮겼다 —
  *   「(1회만)」 → 「*획득시 보상에서 다시 등장하지 않음」 (REW_COND once) · 「(낮은 확률)」 → 가중치 0.5
+ *   「(1회, 중첩 가능)」 · 「(중첩 가능 …)」 같은 괄호 꼬리는 글에 적지 않는다 (사용자 2026-12-05) — 「다음 ~」 이 이미 1회다
  *   「(최대 확률이 100% 이상이면 등장 x)」 · 「(0 이하면 등장 x)」 → okf
  * 셈은 모두 src/rules/monte.js 가 h.tag.mt* 를 읽어 돈다. 퀘스트 「비웃음」 은 src/rules/quests.js 의 QUESTS 에 */
 const MT_ONCE="\n*획득시 보상에서 다시 등장하지 않음";
@@ -42717,10 +42753,10 @@ HERO_REWARDS["몬테"]=[
   /* ── 하급 스물다섯 ── */
   R("단검 투척 강화","하급","단검 투척의 피해량이 영구히 1 증가합니다.",(h,rn)=>addMod(h,"단검 투척","dmg",1,rn)),
   R("벼린 칼날","하급","단검 투척의 출혈 부여 확률이 영구히 7% 증가합니다.",mtTag("mtSharp")),
-  R("빠른 손목","하급","대원 배치 후, 다음 단검 투척의 비용이 0이 됩니다. (1회, 중첩 가능)",mtTag("mtWrist")),
+  R("빠른 손목","하급","대원 배치 후, 다음 단검 투척의 비용이 0이 됩니다.",mtTag("mtWrist")),
   R("행운의 칼","하급","단검 투척으로 증가시키는 777의 수치가 영구히 0.7% 증가합니다.",mtTag("mtUpAmt")),
   R("빛나는 날","하급","단검 투척으로 777의 수치를 증가시키는 확률이 영구히 7% 증가합니다.",mtTag("mtUpRate")),
-  R("칼날 회수","하급","단검 투척으로 적을 처치하면, 다음 단검 투척의 출혈 부여량이 3 증가합니다. (1회, 중첩 가능)",mtTag("mtRecover")),
+  R("칼날 회수","하급","단검 투척으로 적을 처치하면, 다음 단검 투척의 출혈 부여량이 3 증가합니다.",mtTag("mtRecover")),
   R("노름꾼","하급","룰렛의 숫자가 모두 다르면 피해량이 3 증가합니다.",mtTag("mtGambler")),
   R("기름칠한 레버","하급","룰렛을 사용한 후, 몬테가 에너지 보호막을 3 얻습니다.",mtTag("mtLever")),
   R("행운의 7","하급","룰렛에서 7이 나올 때마다 피해량이 2 증가합니다.",mtTag("mtLucky7")),
@@ -42733,14 +42769,14 @@ HERO_REWARDS["몬테"]=[
   R("하트 강화","하급","하트의 회복량이 영구히 1 증가합니다.",mtCardUp("하트",1)),
   R("하트 섞기","하급","덱에 하트를 1장 추가합니다.",mtDeckAdd("하트")),
   R("카드 던지기","하급","몬테의 카드로 적에게 피해를 줄때마다 출혈을 1 부여합니다.",mtTag("mtThrow")),
-  R("손재주","하급","대원 배치 후, [몬테의 덱]에서 카드를 1장 뽑아 손으로 가져옵니다. (중첩 가능)",mtTag("mtDex")),
+  R("손재주","하급","대원 배치 후, [몬테의 덱]에서 카드를 1장 뽑아 손으로 가져옵니다.",mtTag("mtDex")),
   R("행운","하급","[777]의 발동 확률이 영구히 1% 증가합니다.",mtTag("mt777")),
   R("판돈 올리기","하급","[777]이 발동하면 금화를 3개 더 얻습니다.",mtTag("mtStake")),
   R("기계 심장","하급","몬테의 최대 체력이 영구히 7 증가합니다.",h=>{ h.maxHp+=7; h.hp+=7 }),
-  R("칩","하급","라운드에서 승리하면 7% 확률로 금화를 7개 얻습니다. (중첩 가능 : 7%, 14%...)",mtTag("mtChip")),
+  R("칩","하급","라운드에서 승리하면 7% 확률로 금화를 7개 얻습니다.",mtTag("mtChip")),
   R("정직한 흥정","하급","이번 원정에서 상점에서 판매하는 카드의 금화 가격이 영구히 2 감소합니다.",
     h=>{ run.mtShopCut=(run.mtShopCut||0)+2 }),
-  R("정확한 거리 계산","하급","거리가 7인 적에게 단검 투척을 사용하면 7% 확률로 출혈을 1 부여합니다. (중첩 가능: 7%, 14%...)",mtTag("mtFar")),
+  R("정확한 거리 계산","하급","거리가 7인 적에게 단검 투척을 사용하면 7% 확률로 출혈을 1 부여합니다.",mtTag("mtFar")),
   /* ── 중급 스물여섯 ── */
   R("피의 흔적","중급","출혈 중인 적에게 단검 투척의 피해량이 2 증가합니다.",mtTag("mtBlood")),
   R("세븐 섞기","중급","덱에 [세븐]을 1장 추가합니다.",mtDeckAdd("세븐")),
@@ -42752,14 +42788,14 @@ HERO_REWARDS["몬테"]=[
   R("추가 기회","중급","룰렛에서 나온 숫자 중 가장 낮은 숫자를 한번 더 돌립니다."+MT_ONCE,h=>h.tag.mtReroll=1),
   R("팟","중급","룰렛의 잭팟 확률이 영구히 7% 증가합니다.",mtTag("mtPot")),
   R("럭키 세븐","중급","룰렛 숫자의 합이 7의 배수이면 피해가 치명타로 적중합니다."+MT_ONCE,h=>h.tag.mtLuckySeven=1,0.5),
-  R("프로토콜 교체","중급","룰렛의 잭팟이 터지지 않으면, 이번 라운드 동안 잭팟 확률이 2% 증가합니다. 잭팟이 터진 후 초기화됩니다. (확률 중첩 가능)",mtTag("mtProto")),
+  R("프로토콜 교체","중급","룰렛의 잭팟이 터지지 않으면, 이번 라운드 동안 잭팟 확률이 2% 증가합니다. 잭팟이 터진 후 초기화됩니다.",mtTag("mtProto")),
   R("점찍기","중급","덱이 무작위 카드 2장 중에서 1장을 선택하여 가져옵니다."+MT_ONCE,h=>h.tag.mtPick=1,0.5),
   R("에이스 섞기","중급","덱에 에이스를 1장 추가합니다.",mtDeckAdd("에이스")),
   R("비웃음","중급","퀘스트: 조커를 5장 내야합니다.\n보상: 덱에 레드 조커를 1장 추가합니다.",
     h=>{ if(!questHas("비웃음")) questAccept("비웃음",h.name) }),
   R("조커 섞기","중급","덱에 조커를 1장 추가합니다.",mtDeckAdd("조커"),0.5),
   R("끔찍함","중급","적에게 공포를 부여한 후, 출혈을 3 부여합니다.",mtTag("mtHorror")),
-  R("덱 정리","중급","라운드 당 1회, 덱이 모두 비었다면 원래 덱의 무작위 카드 3장을 몬테의 덱에 추가합니다. (중첩 가능, 3장/6장..)",mtTag("mtTidy")),
+  R("덱 정리","중급","라운드 당 1회, 덱이 모두 비었다면 원래 덱의 무작위 카드 3장을 몬테의 덱에 추가합니다.",mtTag("mtTidy")),
   R("에이스 인 더 홀","중급","대원 배치 후, 에이스 1장을 손으로 가져옵니다.",mtTag("mtAceHole")),
   R("승자의 여유","중급","777이 발동하면, 이번 라운드 동안 단검 투척의 피해량이 2 증가합니다.",mtTag("mtWinner")),
   R("노름 동료","중급","고철의 무덤 대원이 적을 처치해도 [777]이 발동할 수 있습니다."+MT_ONCE,h=>h.tag.mtBuddy=1),
@@ -42777,7 +42813,7 @@ HERO_REWARDS["몬테"]=[
   R("페어","상급","같은 카드를 연속해서 2번 낼 때마다, 몬테가 마나를 1 얻습니다.",mtTag("mtPair")),
   R("딜러와 팁","상급","라운드를 승리할 때, 몬테의 덱에 남은 카드 1장 당 금화를 3개 얻습니다.",mtTag("mtTip")),
   R("역전의 한 수","상급","몬테가 쓰러지면, 몬테의 덱에 있는 카드들을 무작위 대상에게 냅니다."+MT_ONCE,h=>h.tag.mtLastHand=1),
-  R("카드의 마술사","상급","7번째로 낸 카드는 효과가 2번 발동합니다. (1회)"+MT_ONCE,h=>h.tag.mtMagic=1),
+  R("카드의 마술사","상급","7번째로 낸 카드는 효과가 2번 발동합니다."+MT_ONCE,h=>h.tag.mtMagic=1),
   R("스트레이트","상급","서로 다른 몬테의 카드 5장을 낼 때마다 이번 라운드에서 몬테가 모든 추가 능력치를 1 얻습니다.",mtTag("mtStraight")),
   R("로열 스트레이트 플러시","상급","한 턴에 [에이스], [킹], [퀸], [잭]을 낼때마다 모든 적에게 피해를 77 줍니다"+MT_ONCE,h=>h.tag.mtRoyal=1),
   R("블랙잭","상급","덱이 카드를 1장 더 뽑습니다.",mtTag("mtJack21")),
@@ -61595,6 +61631,15 @@ function rewKeyByName(n){
 }
 /* 전용 보상 아이콘 — 사용자가 하나하나 정한 것 (2026-09-16). ic 그림 · sk 기술 그림 · spr 소환물 스프라이트. rewardIcon 맨 앞에서 본다 */
 const REW_FIX={
+ /* ═══ 몬테 (사용자 2026-12-05 「클로버 아이콘 쓰도록 · 다른 것들도」) — 카드 하나에 묶인 보상은 그 카드 손패 그림, 카드 전반은 [덱] 기술 그림 ═══ */
+ "몬테|스페이드 강화":{"ic":"card_monte_spade"}, "몬테|스페이드 섞기":{"ic":"card_monte_spade"}, "몬테|검은 플러시":{"ic":"card_monte_spade"},
+ "몬테|클로버 강화":{"ic":"card_monte_club"}, "몬테|클로버 섞기":{"ic":"card_monte_club"}, "몬테|다이아몬드 강화":{"ic":"card_monte_diamond"},
+ "몬테|다이아몬드 섞기":{"ic":"card_monte_diamond"}, "몬테|하트 강화":{"ic":"card_monte_heart"}, "몬테|하트 섞기":{"ic":"card_monte_heart"},
+ "몬테|붉은 플러시":{"ic":"card_monte_heart"}, "몬테|세븐 섞기":{"ic":"card_monte_seven"}, "몬테|잭 섞기":{"ic":"card_monte_jack"}, "몬테|퀸 섞기":{"ic":"card_monte_queen"},
+ "몬테|킹 섞기":{"ic":"card_monte_king"}, "몬테|에이스 섞기":{"ic":"card_monte_ace"}, "몬테|에이스 인 더 홀":{"ic":"card_monte_ace"}, "몬테|블랙잭":{"ic":"card_monte_ace"},
+ "몬테|조커 섞기":{"ic":"card_monte_joker"}, "몬테|끔찍함":{"ic":"card_monte_joker"}, "몬테|비웃음":{"ic":"card_monte_red_joker"},
+ "몬테|로열 스트레이트 플러시":{"ic":"card_monte_king"}, "몬테|카드 던지기":{"sk":"덱"}, "몬테|카드 떨이":{"sk":"덱"}, "몬테|슬쩍":{"sk":"덱"}, "몬테|페어":{"sk":"덱"},
+ "몬테|스트레이트":{"sk":"덱"}, "몬테|카드의 마술사":{"sk":"덱"}, "몬테|카운팅":{"sk":"단검 투척"},
  /* ═══ 각인서 · 피로도 · 평판 (사용자 2026-11-17) ═══ */
  "하급: 각인서":{"ic":"item_special_engraving_manual"}, "찢겨진 각인서":{"ic":"item_special_engraving_manual"},
  "중급: 각인서":{"ic":"item_special_engraving_manual"}, "상급: 각인서":{"ic":"item_special_engraving_manual"},
