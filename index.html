@@ -823,9 +823,21 @@ body.colhide #foeSide img.pxs[data-nm="콜로서스"]{visibility:hidden}
   border:1px solid var(--rule2);color:var(--faint);white-space:nowrap}
 .sk .skv .v-cost{color:var(--fg)}
 .sk .skv .v-zone{color:#e0584a;border-color:transparent;padding:0 2px;font-weight:700}   /* 쓸 수 있는 열 — 마나 옆 붉은 글 (사용자 2026-11-27) */
-.skhead .mvgo{padding:2px 10px;font-size:12px;margin-left:8px}
-.skhead .mvgo.off{opacity:.45}
-.skhead .mvgo.on{filter:brightness(1.25)}
+/* 움직이기 — 단추 그림 · 테 없이 글자와 마나만 (사용자 2026-12-14, 시안 movement-text E안).
+   높이는 머리줄(22px) 그대로 — 누르는 자리는 ::after 로 넓힌다 */
+.skhead .mvgo{position:relative;display:inline-flex;align-items:center;gap:9px;height:22px;margin:0 0 0 8px;padding:0 4px 0 14px;
+  background:none;border:0;box-shadow:none;font:inherit;font-size:17px;line-height:1;letter-spacing:1px;color:#f3d6a2;
+  text-shadow:1px 2px 0 #0d0805;cursor:pointer;top:5px;transition:transform .1s ease-out}
+.skhead .mvgo::after{content:"";position:absolute;inset:-7px -6px -7px -4px}
+.skhead .mvgo .mvw{transition:color .12s ease-out,text-shadow .12s ease-out}
+.skhead .mvgo .mvc{display:inline-flex;align-items:center;gap:2px;font-size:14px;letter-spacing:0;color:#cfe4ff}
+.skhead .mvgo .mvc .ic{width:15px;height:15px}
+.skhead .mvgo:not(.off):hover .mvw,.skhead .mvgo:not(.off):focus-visible .mvw{color:#ffe9b0;text-shadow:1px 2px 0 #0d0805,0 0 6px #ffd27a,0 0 14px #f0a54acc}   /* 밑줄 대신 밝게 빛난다 (사용자 2026-12-14) */
+.skhead .mvgo:not(.off):active{transform:translateY(2px)}
+.skhead .mvgo.on .mvw{color:#ffce79;text-shadow:1px 2px 0 #0d0805,0 0 8px #e7943a66}
+.skhead .mvgo.off{color:#948373;cursor:default}
+.skhead .mvgo.off.poor .mvc{color:#ca887b}
+.skhead .mvgo.off .mvc .ic{opacity:.6}
 /* 기술이 채우는 피로도 — 마나 옆 (사용자 2026-11-30) */
 .sk .skv .v-fat{color:#c9a8da;border-color:#5f4a70;background:rgba(141,106,159,.16);display:inline-flex;align-items:center;gap:2px;padding:0 6px 0 4px}
 .sk .skv .v-fat img{width:12px;height:12px;image-rendering:pixelated}
@@ -30800,6 +30812,7 @@ const GAME_VER="0.8";   /* 0.8 — 대체 막(고철의 무덤 · 광기의 투�
 /* 업데이트 기록 — 타이틀 오른쪽 패널. 새 줄은 배포 때 tools/changelog-add.py 가 맨 앞에 더한다 (메시지 앞에 ★ 를 두면 중요 표시).
    옛 기록은 pages 저장소의 배포 커밋에서 뽑았다 (2026-09-16). 판이 바뀐 첫 빌드는 저절로 중요 */
 const CHANGELOG=[
+ {"b": 530, "v": "0.8", "d": "2026-12-14", "t": "전투 움직이기 글자형으로", "big": 0},
  {"b": 529, "v": "0.8", "d": "2026-12-12", "t": "정보 페이지 사거리 → 열, 라운드 글", "big": 0},
  {"b": 528, "v": "0.8", "d": "2026-12-05", "t": "몬테 룰렛 가운데 · 셔플 카드 크게 · 보상 아이콘 · 효과음", "big": 0},
  {"b": 527, "v": "0.8", "d": "2026-12-04", "t": "몬테 세븐 카드 그림", "big": 0},
@@ -32522,7 +32535,7 @@ const CHANGELOG=[
  {"b": 2, "v": "0.1", "d": "2026-09-07", "t": "필드 격자 맵, 시간/일차/오염도, 주둔지, 상점/미지의 구역 UI, 보상 36종, 디버프 시스템", "big": 0},
  {"b": 1, "v": "0.1", "d": "2026-09-07", "t": "균열 전투 프로토타입 첫 배포", "big": 1},
 ];
-const BUILD_NO=529;
+const BUILD_NO=530;
 const UI_TXT={
   title:"균 열",
   sub:"갈라진 세상을 닫으러 간다",
@@ -53181,9 +53194,16 @@ function skillPanel(h){
      자기에게 걸거나 겨눌 곳이 하나뿐인 기술만 쏘는 단추가 따로 필요하다. */
   /* 움직이기 — 대원 · 아군 소환물 공용 (마나 2, 최대 2칸, 사용자 2026-11-27). 한 번 더 누르면 거둔다 */
   if(B&&!B.over&&h.slot>0&&!h.noMove){
-    const on=!!(B.step&&B.step.by==="움직이기"&&B.step.id===uid(h)), why=on?"":moveSkillWhy(h);
-    /* 머리줄(이름 · 체력 · 마나) 오른쪽에 — 기술 창 높이를 늘리지 않는다 (창이 커지면 손패가 밀려 올라간다) */
-    const mv=el(`<button class="go mvgo${why?" off":""}${on?" on":""}">${ic("move")} 움직이기 ${on?"취소":`${ic("mana")} ${MOVE_COST}`}</button>`);
+    const on=!!(B.step&&B.step.by==="움직이기"&&B.step.id===uid(h));
+    /* 못 쓰는 까닭 — 규칙(moveSkillWhy) 그대로, 피로는 moveSkillUse 가 따로 막으니 여기서도 흐리게 (사용자 2026-12-14) */
+    const tired=!on&&typeof fatTired==="function"&&fatTired(h);
+    const why=on?"":(moveSkillWhy(h)||(tired?`${h.name}${jo(h.name,"ig")} 지쳐 움직일 수 없습니다.`:""));
+    const poor=!on&&(h.mana||0)<MOVE_COST;
+    const tip=on?"다시 누르거나 Esc 를 누르면 취소합니다.":why||`마나 ${MOVE_COST}. 최대 ${MOVE_STEPS}칸 이동하거나 아군과 자리를 바꿉니다.`;
+    /* 머리줄(이름 · 체력 · 마나) 오른쪽에 — 기술 창 높이를 늘리지 않는다 (창이 커지면 손패가 밀려 올라간다).
+       단추 그림 없이 글자와 마나만 (사용자 2026-12-14, 시안 movement-text E안 「문구와 마나」). 글자 전체가 누르는 자리 */
+    const mv=el(`<button type="button" class="mvgo kw${why?" off":""}${on?" on":""}${poor?" poor":""}" data-kw="${on?"이동 취소":"움직이기"}" data-tip="${esc(tip)}">`
+      +`<span class="mvw">${on?"이동 취소":"움직이기"}</span>${on?"":`<span class="mvc">${ic("mana")}${MOVE_COST}</span>`}</button>`);
     mv.onclick=ev=>{ ev.stopPropagation(); if(moveSkillUse(h)) SFX.play("click"); render() };
     const hd=p.querySelector(".skhead"); if(hd) hd.appendChild(mv);
   }
@@ -53989,6 +54009,8 @@ document.addEventListener("keydown",e=>{
   if(e.key==="Escape"){
     /* 갈래 목록이 열려 있으면 그것부터 닫는다 (사용자 2026-09-30) */
     if(sel&&sel.optOpen!=null){ sel.optOpen=null; render(); return }
+    /* 움직이기 — 갈 자리를 고르는 중이면 그것만 거둔다 (마나는 안 든다, 사용자 2026-12-14) */
+    if(B&&B.step&&B.step.by==="움직이기"){ B.step=null; render(); return }
     clearCardPick(); sel=null; render(); return }
   /* Enter 는 2026-09-16 뺌 (사용자) — 턴 종료는 스페이스바만 */
   if(e.key===" "){ e.preventDefault(); if(B&&B.claim) claimGo(); else endTurn(); return }   /* 스페이스바 = 턴 종료 (사용자 2026-09-16). 버튼에 초점이 있어도 두 번 눌리지 않게 */
