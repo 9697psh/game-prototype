@@ -4701,12 +4701,11 @@ body.vbattle .sk .skmore,body.vbattle .sk .fullx{display:none}
 .vinedirt{position:absolute;width:5px;height:5px;margin:-2px 0 0 -2px;background:#4a3528;box-shadow:1px 1px 0 #20150f;pointer-events:none;z-index:6;image-rendering:pixelated}
 .vinedirt.v{background:#7a3f8f;box-shadow:1px 1px 0 #2e1236;width:4px;height:6px}
 /* 처치 임팩트 — 가운데로 모일 때 버프 · 디버프 아이콘 줄(그림 위로 옮겨 둔 .st)과 등급 표도 걷는다. 쓰러진 적은 끝난 뒤에도 (사용자 2026-10-05) */
-.field.kimp .slot.k-hero .st,.field.kimp .slot.k-dead .st,.field.kimp .slot.k-hero .tier,.field.kimp .slot.k-dead .tier,
-.field.kimp .slot.k-hero .hitpv,.field.kimp .slot.k-dead .hitpv{opacity:0!important;transition:opacity .15s}
+.field.kimp .slot.k-dead .st,.field.kimp .slot.k-dead .tier,.field.kimp .slot.k-dead .hitpv{opacity:0!important;transition:opacity .15s}
 .slot.foe.dying .st,.slot.foe.dying .tier,.slot.foe.dying .intentbar{visibility:hidden}
 .bfstage .field.kimp .slot.k-hero{opacity:1;filter:brightness(1.2) drop-shadow(0 0 18px rgba(244,214,124,.55));transform:translateX(calc(-50% + 70px)) scale(1.75) translateY(-14px);border:0;box-shadow:none;z-index:40}
 .bfstage .field.kimp .slot.k-dead{opacity:1;filter:brightness(1.3) saturate(1.1) drop-shadow(0 0 18px rgba(224,90,90,.6));transform:translateX(calc(-50% - 60px)) scale(1.5) translateY(-8px);border:0;box-shadow:none;z-index:39}
-.bfstage .field.kimp .slot .no,.bfstage .field.kimp .slot.k-hero .ublw,.bfstage .field.kimp .slot.k-dead .ublw,.bfstage .field.kimp .slot.k-hero .res,.bfstage .field.kimp .slot.k-hero .gear,.bfstage .field.kimp .slot.k-dead .intentbar{opacity:0;transition:opacity .2s}
+.bfstage .field.kimp .slot.k-dead .no,.bfstage .field.kimp .slot.k-dead .ublw,.bfstage .field.kimp .slot.k-dead .intentbar{opacity:0;transition:opacity .2s}
 .kburst{position:absolute;width:10px;height:10px;border-radius:50%;pointer-events:none;z-index:38;transform:translate(-50%,-50%);
   background:radial-gradient(circle,rgba(255,240,220,.95),rgba(224,90,90,.75) 35%,rgba(224,90,90,0) 70%);animation:kburst .55s ease-out forwards}
 @keyframes kburst{0%{transform:translate(-50%,-50%) scale(.2);opacity:1}100%{transform:translate(-50%,-50%) scale(26);opacity:0}}
@@ -4719,22 +4718,30 @@ body.vbattle .sk .skmore,body.vbattle .sk .fullx{display:none}
 .kflash.pink{background:rgba(255,226,236,.88)}
 .kburst.pink{background:radial-gradient(circle,rgba(255,248,250,.95),rgba(240,150,190,.8) 35%,rgba(240,150,190,0) 70%)}
 .kburst.gold{background:radial-gradient(circle,rgba(255,250,228,.95),rgba(232,184,64,.8) 35%,rgba(232,184,64,0) 70%)}
-.bfstage .field.kimp.ksilver::before{background:radial-gradient(ellipse at 50% 60%,rgba(14,22,34,.38),rgba(6,10,18,.86) 75%)}   /* 잠입의 대가 — 은청빛 (2026-11-23) */
+.bfstage .field.kimp.ksilver::before{background:radial-gradient(ellipse 75% 65% at 50% 60%,rgba(14,22,34,0) 40%,rgba(6,10,18,.2))}   /* 잠입의 대가 — 은청빛 (2026-11-23) */
 .bfstage .field.kimp.ksilver .slot.k-hero{filter:brightness(1.2) drop-shadow(0 0 18px rgba(200,225,255,.7))}
 .bfstage .field.kimp.ksilver .slot.k-dead{filter:brightness(1.15) saturate(.85) drop-shadow(0 0 16px rgba(170,205,240,.55))}
 .bfstage .field.kimp.ksilver .slot.k-hero,.bfstage .field.kimp.ksilver .slot.k-dead{transform:translateX(-50%)}
-.bfstage .field.kimp.kgold::before{background:radial-gradient(ellipse at 50% 60%,rgba(40,28,4,.35),rgba(18,12,2,.84) 75%)}
+.bfstage .field.kimp.kgold::before{background:radial-gradient(ellipse 75% 65% at 50% 60%,rgba(40,28,4,0) 40%,rgba(18,12,2,.2))}
 .bfstage .field.kimp.kgold .slot.k-hero{filter:brightness(1.25) drop-shadow(0 0 20px rgba(255,214,120,.75))}
 .bfstage .field.kimp.kgold .slot.k-dead{filter:brightness(1.2) saturate(.9) drop-shadow(0 0 18px rgba(232,184,64,.6))}
 @keyframes kflash{from{opacity:.9}to{opacity:0}}
-/* 처치 결정타 (2026-11-21) — 공격자 · 대상은 제자리에서 밝게, 나머지는 어둡게. 다가감 · 무너짐은 .art 의 WAAPI 가 맡는다 */
-.bfstage .field.kimp .slot.k-hero,.bfstage .field.kimp .slot.k-dead{transform:translateX(-50%);opacity:1;filter:brightness(1.12);z-index:40}
+/* 처치 결정타 v2 (Claude-kill-impact.md, 2026-12-23) — 공격자 · 대상은 제 밝기 그대로, 관련 없는 몸만 밝기 .73 · 불투명 .91 로 부드럽게.
+   전장은 가장자리만 가볍게(.17). 다가감 · 무너짐 · 카메라는 .art · .field 의 WAAPI 가 맡는다. 끝나기 전 kout 으로 되돌린다 */
+.bfstage .field.kimp .slot{transition:opacity .16s ease-out,filter .16s ease-out}
+.bfstage .field.kimp .slot.k-hero,.bfstage .field.kimp .slot.k-dead{transform:translateX(-50%);opacity:1;filter:none;z-index:40}
 .bfstage .field.kimp .slot.k-dead{z-index:39}
 .bfstage .field.kimp.kgold .slot.k-hero,.bfstage .field.kimp.kgold .slot.k-dead{transform:translateX(-50%)}
-/* 암전 (사용자 2026-11-22) — 둘만 빛 속에, 나머지는 거의 검게 */
-.bfstage .field.kimp .slot:not(.k-hero):not(.k-dead){opacity:.55;filter:brightness(.22) saturate(.4)}
-.bfstage .field.kimp::before{background:radial-gradient(ellipse 70% 60% at 50% 62%,rgba(0,0,0,.62),rgba(0,0,0,.93) 78%)}
-.bfstage .field.kimp .slot.k-hero .art::after{background:radial-gradient(ellipse at center,rgba(244,214,124,.6),rgba(244,214,124,0) 70%);filter:none;width:90px;height:18px}
+.bfstage .field.kimp .slot:not(.k-hero):not(.k-dead){opacity:.91;filter:brightness(.73)}
+.bfstage .field.kimp::before{background:radial-gradient(ellipse 75% 65% at 50% 60%,rgba(0,0,0,0) 40%,rgba(0,0,0,.17));animation:kimpDim .16s ease-out both}
+.bfstage .field.kimp.kout::before{animation:kimpUndim .18s ease-in both}
+.bfstage .field.kimp.kout .slot:not(.k-hero):not(.k-dead){opacity:1;filter:none}
+@keyframes kimpUndim{from{opacity:1}to{opacity:0}}
+/* 그슨대 조명(처치가 아닌 조명, only) — 옛 암전 그대로 (사용자 2026-11-22) */
+.bfstage .field.kimp.konly .slot.k-hero,.bfstage .field.kimp.konly .slot.k-dead{filter:brightness(1.12)}
+.bfstage .field.kimp.konly .slot:not(.k-hero):not(.k-dead){opacity:.55;filter:brightness(.22) saturate(.4)}
+.bfstage .field.kimp.konly::before{background:radial-gradient(ellipse 70% 60% at 50% 62%,rgba(0,0,0,.62),rgba(0,0,0,.93) 78%)}
+.bfstage .field.kimp.konly .slot.k-hero .art::after{background:radial-gradient(ellipse at center,rgba(244,214,124,.6),rgba(244,214,124,0) 70%);filter:none;width:90px;height:18px}
 @media(max-width:900px){.bfstage .slot{bottom:42%} .bfstage .art img.pxs{height:44px} .bfq,.bfwcore{display:none}}
 /* ── 나머지 화면 (v0.5, 2026-09-19) — 감옥 방 배경, 철 테 판, 세로 카드, 가로 카드 단추 ── */
 body.vpage{background:#0b0a0c url("bg/pick.webp") center/cover fixed no-repeat}
@@ -7871,6 +7878,38 @@ body.gcmp-on #kwtip{display:none!important}
 .rsheet .rswait{font-size:14px;color:#e6d6b2;padding-left:4px}
 .rsheet .rsgo{margin-top:12px;align-self:stretch;height:52px;font-size:16px;background:url("ui/menu-card-wide-512x192.png") center/100% 100% no-repeat;border:0;border-radius:0;color:#f4d67c;letter-spacing:.08em;text-shadow:0 1px 0 #000}
 .rsheet .rsgo:hover{color:#fff0c0;filter:brightness(1.12)}
+
+/* 제련소 두 판 (2026-12-23) */
+.ftTabs{position:absolute;top:1cqw;left:56cqw;display:flex;gap:1cqw;z-index:6}
+#app .forgestage .ftTabs button.fgtab{padding:.75cqw 2cqw;font-size:1.55cqw}
+#app .forgestage .ftTabs button.on{border-image:url("ui/menu-tile-trim.png") 26 fill/.85cqw stretch}
+.forgestage:is(.forging,.held) .ftTabs{visibility:hidden}
+.ftBoard,.ftTray{font-size:1.18cqw;color:#dfcfae;text-shadow:0 .12cqw 0 #100a05}
+.ftBoard{position:absolute;left:39cqw;right:3cqw;top:5.3cqw;bottom:20cqw;padding:1.5cqw 2cqw;box-sizing:border-box;border-image:url("ui/menu-iron-trim.png") 26 fill/1.3cqw stretch;display:flex;flex-direction:column;gap:.62cqw}
+.ftHead,.ftMats,.ftHead span,.ftCost,.ftCost span,.ftIntro>div{display:flex;align-items:center;gap:.5cqw}
+.ftHead{justify-content:space-between;min-height:2.1cqw}
+.ftHead b{font-size:1.48cqw;color:#ffdb93;font-weight:400}
+.ftMats{gap:1.35cqw}
+.ftHead :is(svg,img),.ftCost :is(svg,img),.ftBooks :is(svg,img),.ftIntro .ri{width:1.96cqw;height:1.96cqw;object-fit:contain;image-rendering:pixelated}
+.ftItems{display:flex;flex-wrap:wrap;align-content:flex-start;gap:.48cqw;overflow-y:auto;padding:.26cqw}
+.ftBoard .ftItems{height:9.55cqw;flex:none;box-sizing:content-box}
+.ftActions{display:flex;flex-direction:column;gap:.35cqw;min-height:0;flex:1}
+.ftRow{display:grid;grid-template-columns:12cqw 14.5cqw 1fr;align-items:center;gap:1cqw}
+.ftCost{gap:1.1cqw}
+#app .forgestage .ftRow button.fggo{font-size:1.27cqw;padding:.55cqw .6cqw}
+.ftBooks{overflow-y:auto;min-height:0;flex:1}
+#app .forgestage .ftBooks .fgtab{display:flex;align-items:center;width:100%;text-align:left;gap:.7cqw;font-size:1.15cqw;padding:.16cqw .4cqw}
+#app .forgestage .ftBooks .fgtab.off{color:#968775;cursor:default}
+.ftBooks .off img{filter:brightness(.55)}
+.ftHead b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ftHead b small{margin-left:1.3cqw;font-size:1.14cqw;color:#dec9a4}
+.ftBooks small{margin-left:auto;text-align:right;color:#bcd7ab;font-size:1.06cqw;max-width:58%}
+.ftBooks .off small{color:#e2ae92}
+.ftIntro{width:21cqw;display:flex;flex-direction:column;gap:1cqw;align-items:flex-start}
+.ftIntro small{font-size:1.14cqw}
+.ftMix{flex:1;display:grid;grid-template-columns:8cqw 1fr;grid-template-rows:1fr 1fr;align-items:center}
+.ftMix .ftItems{max-height:5.18cqw;box-sizing:border-box}
+.ftBoard .ftItems:has(button:focus-visible),.ftMix .ftItems:has(button:focus-visible){scroll-padding:.3cqw}
 </style>
 </head>
 <body>
@@ -13414,6 +13453,7 @@ function heroCastWrap(h,i,s,start){
   const meta={h:h,slot:h.slot,name:s.pick||s.n,tier:tier,attack:attack,melee:melee,ranged:attack&&!melee,
     targets:[...tg.values()],multi:hits.length>1};
   meta.camOut=(!ACT_RM&&camZoomed())?CAM_MS:0;   /* 클릭 줌이 풀리는 몫 (2026-12-01) */
+  if(typeof kfinCast==="function") kfinCast(start,meta);   /* 처치 결정타 — 이 기술의 근접 · 원거리를 처치 칸에 (2026-12-23) */
   const intro=(ACT_RM?120:[120,420,HERO_STAGE_MS][tier])+meta.camOut;
   FXQ.splice(start,0,{heroCast:meta,gap:intro},...actDebKeys(h).map(k=>({side:"mine",slot:h.slot,debIc:k,gap:0})));   /* 무대에 선 뒤 — 행동에 걸리는 상태 */
   FXQ.push({heroCastEnd:1,gap:tier?Math.round(ACT_RM?120:tier===2?480:260):60});
@@ -13511,7 +13551,7 @@ function actCamSync(){
   camSync();
 }
 /* 전투를 떠나거나 끝나면 — 확대 · 암전 · 진동 · 이름이 남지 않게 */
-function actCamDrop(){ actCastClear(); actNameClear(1); camReset() }
+function actCamDrop(){ actCastClear(); actNameClear(1); camReset(); if(typeof kfinClear==="function") kfinClear(1) }
 /* 적이 죽을 때의 연출 — **자리를 재는 일은 여기 한 곳**이다.
    규칙(foeDeath)은 화면을 몰라야 하므로, ctrOf · getBoundingClientRect 로
    좌표를 재는 것은 모두 이 파일로 모은다 (사용자 2026-10-26, 유니티 포팅 1단계 ④).
@@ -17770,14 +17810,14 @@ const COMMON=[
    h=>h.tag.eshield=(h.tag.eshield||0)+3,0.3),
  R("하급: 제련석","하급","제련석을 3개 얻습니다.",h=>{ run.stone=(run.stone||0)+3 }),
  /* ── 각인서 · 피로도 · 평판 (사용자 2026-11-17) ── */
- Object.assign(R("하급: 각인서","하급","무작위 각인이 적힌 각인서를 얻습니다.",
-   h=>{ (run.after=run.after||[]).push({item:engBookMake(0,0,engBookN())}) }),{okf:()=>!FORGE_LOCK}),
- Object.assign(R("찢겨진 각인서","하급","무작위 긍정적 각인과 부정적 각인이 1개씩 적힌 각인서를 얻습니다. 제련석을 2개 얻습니다.",
-   h=>{ (run.after=run.after||[]).push({item:engBookMake(1,1)}); run.stone=(run.stone||0)+2 }),{okf:()=>!FORGE_LOCK}),
- Object.assign(R("중급: 각인서","중급","무작위 긍정적인 각인이 적힌 각인서를 얻습니다.",
-   h=>{ (run.after=run.after||[]).push({item:engBookMake(engBookN(),0)}) }),{okf:()=>!FORGE_LOCK}),
- Object.assign(R("상급: 각인서","상급","무작위 긍정적인 각인이 3개 적힌 각인서를 얻습니다.",
-   h=>{ (run.after=run.after||[]).push({item:engBookMake(3,0)}) }),{okf:()=>!FORGE_LOCK}),
+ R("하급: 각인서","하급","무작위 각인이 적힌 각인서를 얻습니다.",
+   h=>{ (run.after=run.after||[]).push({item:engBookMake(0,0,engBookN())}) }),
+ R("찢겨진 각인서","하급","무작위 긍정적 각인과 부정적 각인이 1개씩 적힌 각인서를 얻습니다. 제련석을 2개 얻습니다.",
+   h=>{ (run.after=run.after||[]).push({item:engBookMake(1,1)}); run.stone=(run.stone||0)+2 }),
+ R("중급: 각인서","중급","무작위 긍정적인 각인이 적힌 각인서를 얻습니다.",
+   h=>{ (run.after=run.after||[]).push({item:engBookMake(engBookN(),0)}) }),
+ R("상급: 각인서","상급","무작위 긍정적인 각인이 3개 적힌 각인서를 얻습니다.",
+   h=>{ (run.after=run.after||[]).push({item:engBookMake(3,0)}) }),
  /* 피로도 보상 셋(목 축이기 · 추가 작업 · 채광)은 피로도 개편으로 내렸다 (사용자 2026-11-29) */
  R("상인과 인사","하급","떠돌이 상인의 평판이 5 상승합니다. 금화를 5개 얻습니다.",h=>{ repAdd("merchant",5,"상인과 인사"); run.gold+=5 }),
  R("브란과 하이파이브","하급","브란의 평판이 5 상승합니다. 제련석을 2개 얻습니다.",h=>{ repAdd("smith",5,"브란과 하이파이브"); run.stone=(run.stone||0)+2 }),
@@ -18062,7 +18102,7 @@ const COMMON=[
    h=>{ run.heroes.forEach(x=>{ x.atk+=12; x.mag+=12; x.def+=12 });
      toast("완전한 대형 — 모든 대원의 모든 추가 능력치 +12") },0.35),{okf:()=>litCount()>=4}),
  Object.assign(R("사치품","상급","이번 원정 동안 동일한 파편 장신구끼리 제련하면 일반 장신구 대신 무작위 완성 장신구를 얻습니다.",
-   h=>{ run.luxForge=1 }),{okf:()=>!FORGE_LOCK&&!(run&&run.luxForge)}),
+   h=>{ run.luxForge=1 }),{okf:()=>!FORGE_LOCK.luxury&&!(run&&run.luxForge)}),
  /* ── 공용 상급 (사용자 2026-10-30) ── */
  Object.assign(R("장신구 벨트","상급","장신구를 1개 더 착용할 수 있습니다.\n*1번만 선택 가능",
    h=>{ h.tag.itemSlot=(h.tag.itemSlot||0)+1 }),{okf:h=>h.name!=="파벨"&&!(h.tag&&h.tag.itemSlot)}),   /* 파벨에게는 안 나온다 · 대원마다 한 번 (itemMax) */
@@ -20291,10 +20331,10 @@ const ITEMS=[
    "내 턴이 시작할 때, 가장 앞의 적에게 무작위 부정적인 효과를 1 부여합니다."),{loot:1}),
  /* 세공석 (사용자 2026-11-12) — 장신구와 제련하면 각인을 모두 지운다 (src/rules/engrave.js forgeClean) */
  IT("세공석","특수",null,0,null,{lapidary:1},
-   "이 장신구를 다른 장신구와 제련하면, 그 장신구의 모든 각인을 지웁니다.\n제련석 2/5/10개와 금화 5/20/40개가 필요합니다. (파편/일반/희귀)"),
+   "이 장신구를 다른 장신구와 제련하면, 그 장신구의 모든 각인을 지웁니다.\n제련석 2/5/10개와 금화 5/20/40개가 필요합니다. (파편/일반/완성)"),
  /* 석재 열쇠 (사용자 2026-11-18) — 전투 구역 지도의 잠긴 상자를 연다 (src/rules/zone-map.js) */
  IT("석재 열쇠","특수",null,0,null,{stoneKey:1},"끝이 뭉툭한 열쇠입니다."),
- /* 각인서 (사용자 2026-11-17) — 적힌 각인은 it.ebook (src/rules/engrave.js forgeEngrave) */
+ /* 각인서 (사용자 2026-11-17) — 적힌 각인은 it.ebook (src/rules/forge-trim.js) */
  IT("각인서","특수",null,0,null,{engbook:1},
    "다른 장신구와 제련하면, 그 장신구에 각인을 새깁니다."),   /* 제련석 5/10/15 줄은 뺐다 (사용자 2026-11-17) — 값은 제련소 아래 줄에 */
  /* 우두머리 전리품 — 실험 책임자 (사용자 2026-10-23) */
@@ -20418,7 +20458,6 @@ function itemCard(it,own,cnt){
       <div class="ic-n">${esc(it.n)}</div>
       <div class="ic-g">${esc([itemKind(it),it.slot,plain?"보유 "+cnt:""].filter(Boolean).join("  "))}</div>
       <div class="ic-d">${rich(itemLive(own,it,it.d))}</div>${engHtml(it)}
-      ${forgeLockedItem(it)?`<div class="ic-rowh">${FORGE_LOCK_WHY}</div>`:""}
       ${it.rc&&!plain?`<div class="ic-rowh">조합법, 제련석 ${it.cost}</div>
         <div class="ic-row">${rc}</div>`:""}
     </div>
@@ -22838,10 +22877,10 @@ function garActs(){
     ok:()=>!run.gar.scout&&!run.gar.scoutRes, why:()=>run.gar.scoutRes?"정찰대장에게서 돌아온 정찰대의 보상을 먼저 받으세요.":run.gar.scout?"정찰대가 아직 돌아오지 않았습니다.":""},
    {k:"shelter", fac:"scout-lodge", obj:"shelter-pack", n:"쉼터 배치", silver:2+((scoutTier().silver||{}).shelter||0), daily:1+(scoutTier().shelterDay||0),
     d:()=>`원정 지도 위 무작위 위치에 ${garShelterTxt()}을 세웁니다.`, ok:()=>true, why:()=>""},
-   {k:"smelt", fac:"forge", obj:"jewelry-anvil", n:"제련", silver:1, daily:0,
-    d:()=>`하루에 장신구를 ${garV("smeltDay","forge")}회 제련할 수 있습니다. (한 번에 은화 1)${smithLuckLine()?"\n"+smithLuckLine():""}`, ok:()=>garUsed("smelt")<garV("smeltDay","forge"), why:()=>garUsed("smelt")<garV("smeltDay","forge")?"":"오늘 제련 횟수를 다 썼습니다."},
+   {k:"smelt", fac:"forge", obj:"jewelry-anvil", n:"제련", silver:0, daily:0,
+    d:()=>`하루에 장신구를 ${garV("smeltDay","forge")}회 제련할 수 있습니다. (한 번에 은화 1)${smithLuckLine()?"\n"+smithLuckLine():""}`, ok:()=>true, why:()=>""},
    {k:"harden", fac:"forge", obj:"rare-setting-tools", n:"벼림", silver:1, daily:0, need:2, panel:1,
-    d:()=>`제련석을 ${GAR_V.hardenStone}개 소모하여 완성 장신구를 ${garV("hardenPct","forge")}% 확률로 벼립니다.`, ok:()=>!FORGE_LOCK, why:()=>FORGE_LOCK?"벼림은 "+FORGE_LOCK_WHY:""},
+    d:()=>`제련석을 ${GAR_V.hardenStone}개 소모하여 완성 장신구를 ${garV("hardenPct","forge")}% 확률로 벼립니다.`, ok:()=>!FORGE_LOCK.harden, why:()=>FORGE_LOCK.harden?"벼림은 "+FORGE_LOCK_WHY:""},
    {k:"assay", fac:"forge", obj:"ore-assay-tools", n:"감정", silver:1, daily:1,
     d:()=>"광석을 감정합니다.", ok:()=>true, why:()=>""}
   ] }
@@ -22858,7 +22897,6 @@ function garOut(a){
   if(!garBuilt(a.fac)) return true;
   if(a.need&&garLv(a.fac)<a.need) return true;
   if(a.daily&&garUsed(a.k)>=a.daily) return true;
-  if(a.k==="smelt"&&garUsed("smelt")>=garV("smeltDay","forge")) return true;
   return !!(a.silver&&(run.silver||0)<a.silver) }
 function garDark(fac){
   if(!run||!run.gar) return false;
@@ -31498,6 +31536,7 @@ const GAME_VER="0.8";   /* 0.8 — 대체 막(고철의 무덤 · 광기의 투�
 /* 업데이트 기록 — 타이틀 오른쪽 패널. 새 줄은 배포 때 tools/changelog-add.py 가 맨 앞에 더한다 (메시지 앞에 ★ 를 두면 중요 표시).
    옛 기록은 pages 저장소의 배포 커밋에서 뽑았다 (2026-09-16). 판이 바뀐 첫 빌드는 저절로 중요 */
 const CHANGELOG=[
+ {"b": 545, "v": "0.8", "d": "2026-12-23", "t": "대원 처치 연출 교체: 근거리는 파고들어 베고 원거리는 대원 고정에 전장만 13px, 슬로 모션과 강한 암전 뺌", "big": 0},
  {"b": 544, "v": "0.8", "d": "2026-12-22", "t": "결정 페이지 답 넣기: 덤 칸 아무 부위, 함께 제련 중간마다 굴림, 주둔지 횟수 만든 수만큼, 완성 장신구, 원정 지도, 돌판 단추", "big": 0},
  {"b": 543, "v": "0.8", "d": "2026-12-22", "t": "전투 결과 경험치 막대 초록, 옆에 숫자", "big": 0},
  {"b": 542, "v": "0.8", "d": "2026-12-22", "t": "전투 결과 경험치 막대를 대원 카드 막대 그림으로", "big": 0},
@@ -33235,7 +33274,7 @@ const CHANGELOG=[
  {"b": 2, "v": "0.1", "d": "2026-09-07", "t": "필드 격자 맵, 시간/일차/오염도, 주둔지, 상점/미지의 구역 UI, 보상 36종, 디버프 시스템", "big": 0},
  {"b": 1, "v": "0.1", "d": "2026-09-07", "t": "균열 전투 프로토타입 첫 배포", "big": 1},
 ];
-const BUILD_NO=544;
+const BUILD_NO=545;
 const UI_TXT={
   title:"균 열",
   sub:"갈라진 세상을 닫으러 간다",
@@ -38800,11 +38839,9 @@ if(typeof document!=="undefined"&&!window.__gcmpOn){ window.__gcmpOn=1;
    화면(src/view/forge.js) · 연출(src/fx/forge-anim.js) · 유니티가 모두 `forgePlan()` 하나를 본다 — 보이는 값과 드는 값이 같다.
    ⚠️ 규칙이다 — 화면(DOM)을 만지지 않는다. 값을 치르는 것은 forge-run.js */
 
-/* 개편에 맞추는 중이라 잠가 둔 것 (사용자 2026-12-14) — 세공석, 각인서, 본따기 틀, 사치품, 파편 섞기, 벼림.
-   0 으로 돌린다고 길이 다시 열리지는 않는다 — 새 제련소에 맞춘 길을 먼저 만들어야 한다 */
-const FORGE_LOCK=1, FORGE_LOCK_WHY="개편에 맞추는 중이라 잠가 두었습니다.";
+/* 손질 재료는 열고 사치품과 주둔지 벼림만 따로 잠근다. */
+const FORGE_LOCK={luxury:true,harden:true}, FORGE_LOCK_WHY="개편에 맞추는 중이라 잠가 두었습니다.";
 const isCopyMold=it=>!!(it&&it.bt&&it.bt.copyMold);
-const forgeLockedItem=it=>!!FORGE_LOCK&&(isLapidary(it)||isEngBook(it)||isCopyMold(it));
 
 /* 만들 수 있는 것 — 일반 22, 완성 46. 표(item-table.js)에서 온다 */
 const forgeList=()=>ITEMS.filter(it=>it.rc&&it.rc.length&&(it.g==="일반"||it.g==="희귀"));
@@ -38867,6 +38904,164 @@ function forgeChoose(n,child){
 function forgeBack(){ if(run.forgeHold||!run.forgeUp) return false; run.forgeSel=run.forgeUp; run.forgeUp=null; return true }
 /* 제련소에 들어선다 — 지난번에 고른 것은 그대로 둔다 */
 function forgeEnter(){ run.forgeUp=null; run.forgeMade=0; run.smithMood=null }
+/* 손질은 가방 칸으로 고른다. 같은 장신구 표 하나를 가방 여러 칸이 공유할 수 있다.
+   파편은 {from:[가방 번호,가방 번호],to:결과 이름}을 작업 대상으로 쓴다. */
+function forgeTrimBag(){
+  const all=(run.bag||[]).map((it,i)=>({it,i})).filter(x=>forgeCan(x.it));
+  const material=it=>isLapidary(it)||isEngBook(it)||isCopyMold(it);
+  return {targets:all.filter(x=>!material(x.it)&&!x.it.bt?.stoneKey),
+    tools:all.filter(x=>material(x.it)), shards:all.filter(x=>x.it.g==="파편"),
+    outputs:ITEMS.filter(it=>it.g==="파편"&&!it.ev&&forgeCan(it))};
+}
+function forgeBookWhy(it,bk){
+  if(!bk?.ebook?.length) return "적힌 각인이 없습니다.";
+  const st=itemStats(it);
+  for(const e of bk.ebook){
+    const d=ENG[e.k];
+    if(!d?.r[engGi(it)]) return `${itemKind(it)}에는 ${e.k} 각인을 새길 수 없습니다.`;
+    if(d.st&&!st[d.st]) return `${ENG_STAT[d.st]} 능력치가 없습니다.`;
+    if(!Number.isFinite(e.u)||e.u<0||e.u>1) return "각인 값을 확인할 수 없습니다.";
+  }
+  return "";
+}
+function forgeTrimPlan(target,job,book){
+  const B=forgeTrimBag(), index=x=>Number.isInteger(x)?x:(run.bag||[]).indexOf(x);
+  const i=job==="mix"?-1:index(target), it=B.targets.find(x=>x.i===i)?.it;
+  const P={job,i,it,stone:0,gold:0,use:[],short:[],why:"",ok:false};
+  if(run.forgeHold) P.why="제련 결과를 먼저 받으세요.";
+  else if(job==="mix"){
+    P.stone=1;
+    P.out=B.outputs.find(x=>x.n===target?.to);
+    const from=target?.from;
+    if(!Array.isArray(from)||from.length!==2||from[0]===from[1]||!from.every(k=>B.shards.some(x=>x.i===k)))
+      P.why="재료로 쓸 파편 두 개를 고르세요.";
+    else if(!P.out) P.why="받을 파편을 고르세요.";
+    else P.use=from.slice();
+  }else if(!it) P.why="가방에서 장신구를 고르세요.";
+  else {
+    const gi=engGi(it);
+    if(job==="clear"){
+      const c=forgeClean(it,itemDef("세공석"));
+      P.stone=c.cost; P.gold=c.gold; P.mat="세공석";
+      if(c.bare) P.why="지울 각인이 없습니다.";
+    }else if(job==="copy"){
+      P.stone=[3,8,20][gi]; P.mat="본따기 틀";
+      if(it.mold||!["파편","일반","완성"].includes(itemKind(it))) P.why="틀, 특수, 전설은 본뜰 수 없습니다.";
+    }else if(job==="put"){
+      P.stone=ENG_BOOK_COST[gi]; P.mat="각인서";
+    }else P.why="손질 방법을 고르세요.";
+    const mats=B.tools.filter(x=>x.it.n===P.mat);
+    const m=job==="put"?mats.find(x=>x.i===index(book)):mats[0];
+    if(m){
+      P.use.push(m.i);
+      if(job==="put"){ P.book=m.it; P.why=forgeBookWhy(it,P.book);
+        if(!P.why) P.lines=P.book.ebook.map(e=>engLine({k:e.k,v:engBookVal(e,it)})) }
+    }else if(!mats.length&&P.mat) P.short.push(P.mat+" 1개");
+    else if(job==="put") P.why="각인서를 고르세요.";
+  }
+  if(P.stone>(run.stone||0)) P.short.push(`제련석 ${P.stone-(run.stone||0)}개`);
+  if(P.gold>(run.gold||0)) P.short.push(`금화 ${P.gold-(run.gold||0)}개`);
+  P.ok=!P.why&&!P.short.length;
+  P.note=P.why||(P.short.length?P.short.join(", ")+" 부족":"");
+  return P;
+}
+/* 다시 셈한 뒤 한 번에 바꾼다. 일반 제련의 성공 굴림, 보류, 은화와 하루 횟수는 거치지 않는다. */
+function forgeTrimRun(target,job,book){
+  const P=forgeTrimPlan(target,job,book);
+  if(!P.ok) return false;
+  const made=job==="clear"?engClear(P.it):job==="put"?engBookApply(P.it,P.book):engOwn(P.out||P.it);
+  const bag=run.bag.slice();
+  if(job==="mix"||job==="copy") bag.push(made);
+  else bag[P.i]=made;
+  P.use.sort((a,b)=>b-a).forEach(k=>bag.splice(k,1));
+  run.stone-=P.stone;
+  if(P.gold) run.gold-=P.gold;
+  run.bag=bag;
+  return made;
+}
+/* 제련소 오른쪽 손질 판. 화면에서 고른 것은 저장하지 않는다.
+   번호와 물건을 함께 기억해 가방 정리 뒤 다른 물건에 손질하지 않도록 한다. */
+let FORGE_TRIM=null;
+function forgeTrimTabs(stage,on){
+  const tabs=el(`<div class="ftTabs">${["만들기","손질"].map((n,i)=>`<button class="fgtab${on===!!i?" on":""}" aria-pressed="${on===!!i}">${n}</button>`).join("")}</div>`);
+  tabs.querySelectorAll("button").forEach((b,i)=>b.onclick=()=>{
+    if(on===!!i||run.forgeHold||stage.classList.contains("forging")) return;
+    FORGE_TRIM=i?{bag:run.bag,from:[],to:""}:null;
+    SFX.play("click"); render();
+  });
+  stage.appendChild(tabs);
+}
+function forgeTrimDraw(stage){
+  const U=FORGE_TRIM, B=forgeTrimBag(), tools=B.tools, books=tools.filter(x=>isEngBook(x.it));
+  const still=(x,L)=>x&&L.some(y=>y.i===x.i&&x.it===y.it);
+  if(!still(U.sel,B.targets)) U.sel=null;
+  if(!U.sel||!still(U.book,books)) U.book=null;
+  U.from=U.from.filter(x=>still(x,B.shards));
+  if(!still(U.result,B.targets)) U.result=null;
+  const t=U.sel, id=t?.i, bk=U.book?.i;
+  const mix={from:U.from.map(x=>x.i),to:U.to};
+  const attr=x=>`class="kw" data-item="${esc(x.it.n)}" data-ib="${x.i}" data-tl="1"`;
+  const slot=(x,act,sel)=>`<button class="fgit kw${sel?" sel":""}" data-item="${esc(x.it.n)}" ${x.i==null?"":`data-ib="${x.i}"`} data-ft="${act}" aria-pressed="${!!sel}">${rewardIcon(x.it)}</button>`;
+  const count=name=>tools.filter(x=>x.it.n===name).length;
+  const mats=["세공석","각인서","본따기 틀"].map(n=>`<span class="kw" data-item="${n}" data-tl="1">${rewardIcon(itemDef(n))} ${n} ${count(n)}</span>`).join("");
+  const price=P=>`<span class="ftCost">${P.mat?`<span class="kw" data-item="${P.mat}" data-tl="1">${rewardIcon(itemDef(P.mat))} 1</span>`:""}<span>${resIcon("stone")} ${P.stone}</span>${P.gold?`<span>${resIcon("gold")} ${P.gold}</span>`:""}</span>`;
+  const action=(job,name,tip)=>{
+    const P=forgeTrimPlan(id,job,bk);
+    return `<div class="ftRow"><button class="fggo kw${P.ok?"":" off"}" data-ft="${job}" data-kw="${name}" data-tip="${tip}" ${P.ok?"":"disabled"}>${name}</button>${price(P)}<span class="${P.ok?"yes":"no"}">${esc(P.note)}</span></div>`;
+  };
+  const bookList=t?books.map(x=>{
+    const P=forgeTrimPlan(id,"put",x.i), names=(x.it.ebook||[]).map(e=>e.k).join(", ");
+    return `<button class="fgtab kw${bk===x.i?" on":""}${P.why?" off":""}" data-item="${esc(x.it.n)}" data-ib="${x.i}" data-ft="book${x.i}" data-tl="1" aria-disabled="${!!P.why}">${rewardIcon(x.it)} ${esc(names||x.it.n)}<small>${esc(P.why||P.lines.join(", "))}</small></button>`;
+  }).join(""):"";
+  const info=U.result?`<span ${attr(U.result)}>${esc(U.last)}　${rewardIcon(U.result.it)} ${esc(U.result.it.n)}</span>`:"";
+  const board=el(`<div class="ftBoard">
+    <div class="ftHead"><b>가방 장신구</b><div class="ftMats">${mats}</div></div>
+    <div class="ftItems">${B.targets.map(x=>slot(x,"pick"+x.i,id===x.i)).join("")||"손질할 장신구가 없습니다."}</div>
+    <div class="ftHead">${t?`<b ${attr(t)}>${esc(t.it.n)}${U.result?"":`<small>${esc((t.it.eng||[]).map(engLine).join(", "))}</small>`}</b>`:"<b>손질할 장신구를 고르세요.</b>"}${info}</div>
+    ${t?`<div class="ftActions">
+      ${action("clear","각인 지우기","장신구의 각인을 모두 지웁니다.")}
+      ${action("copy","본뜨기","각인까지 같은 장신구를 하나 더 만듭니다.")}
+      ${action("put","각인 새기기","고른 각인서에 적힌 각인을 모두 새깁니다.")}
+      <div class="ftBooks">${bookList||"가방에 각인서가 없습니다."}</div></div>`:""}
+  </div>`);
+  const P=forgeTrimPlan(mix,"mix");
+  const tray=el(`<div class="fgtray ftTray">
+    <div class="ftIntro"><div class="fgsh"><h3>파편 바꾸기</h3><button class="fgtab" data-ft="bag">가방 보기</button></div>
+      <div>파편 2개와 ${resIcon("stone")} ${P.stone}개</div>
+      <small class="${P.ok?"yes":"no"}">${esc(P.note||U.to+" 1개")}</small>
+      <button class="fggo${P.ok?"":" off"}" data-ft="mix" ${P.ok?"":"disabled"}>바꾸기</button></div>
+    <div class="ftMix"><div>재료 ${U.from.length}/2</div><div class="ftItems">${B.shards.map(x=>slot(x,"from"+x.i,mix.from.includes(x.i))).join("")||"가방에 파편이 없습니다."}</div>
+      <div>받을 파편</div><div class="ftItems">${B.outputs.map((it,j)=>slot({it},"to"+j,it.n===U.to)).join("")}</div></div>
+  </div>`);
+  function click(e){
+    const b=e.target.closest("[data-ft]");
+    if(!b||b.disabled||b.getAttribute("aria-disabled")==="true"||run.forgeHold||!stage.isConnected||FORGE_TRIM!==U) return;
+    const k=b.dataset.ft, n=Number(k.match(/\d+$/)?.[0]);
+    if(k==="bag"){ run.gearBack="forge"; run.gearPick=null; view="gear"; render(); return }
+    if(k.startsWith("pick")){ U.sel=B.targets.find(x=>x.i===n); U.book=null; U.result=null }
+    else if(k.startsWith("book")) U.book=books.find(x=>x.i===n);
+    else if(k.startsWith("from")){
+      if(mix.from.includes(n)) U.from=U.from.filter(x=>x.i!==n);
+      else { if(U.from.length===2) U.from.shift(); U.from.push(B.shards.find(x=>x.i===n)) }
+    }else if(k.startsWith("to")) U.to=B.outputs[n].n;
+    else {
+      if(run.bag!==U.bag||[...U.from,U.sel,U.book].some(x=>x&&run.bag[x.i]!==x.it)){ render(); return }
+      const made=forgeTrimRun(k==="mix"?mix:id,k,bk);
+      if(!made){ render(); return }
+      U.bag=run.bag; U.book=null; U.from=[]; U.to="";
+      U.result={it:made,i:run.bag.indexOf(made)};
+      U.sel=k==="mix"?null:U.result;
+      U.last={clear:"각인 삭제 완료",copy:"본뜨기 완료",put:"각인 새기기 완료",mix:"교환 완료"}[k];
+    }
+    const scroll=[...stage.querySelectorAll(".ftItems")].map(x=>x.scrollTop), booksTop=stage.querySelector(".ftBooks")?.scrollTop;
+    SFX.play("click"); render();
+    document.querySelectorAll(".forgestage .ftItems").forEach((x,j)=>x.scrollTop=scroll[j]||0);
+    const list=document.querySelector(".forgestage .ftBooks");
+    if(list&&booksTop&&!k.startsWith("pick")) list.scrollTop=booksTop;
+  }
+  board.onclick=tray.onclick=click;
+  stage.append(board,tray);
+}
 /* ═══════ 제련소에서 나간다 ═══════  (2026-10-28 에 `src/view/forge.js` 에서)
  *
  * 나가는 일은 그냥 화면 넘김이 아니다 — **판을 바꾼다** :
@@ -38900,7 +39095,7 @@ let FORGE_BARK=null, FORGE_UI={kind:"",slot:"",only:0,page:0,q:""};
 const forgeKindOk=(it,k)=>!k||itemKind(it)===k;
 const FORGE_NAMECOL=it=>it.g==="일반"?"silver":"gold";
 /* 제련소에 있을 때만 — 장비 정리의 「제련소에서 보기」 */
-function forgeOpenFor(n){ if(run.gearBack!=="forge") return; run.gearBack=null; run.gearPick=null; forgeChoose(n); view="forge"; render() }
+function forgeOpenFor(n){ if(run.gearBack!=="forge") return; FORGE_TRIM=null; run.gearBack=null; run.gearPick=null; forgeChoose(n); view="forge"; render() }
 
 /* 완성품 — 아이콘과 이름 한 덩이. 설명창은 왼쪽 (data-tl) */
 function forgeResHtml(it,own){
@@ -38960,7 +39155,9 @@ function forgeTray(){
   paint(); return T;
 }
 function drawForge(app){
-  const P=forgePlan(), hold=run.forgeHold, mood=hold?run.smithMood||"idle":P.mood;
+  if(run.forgeHold||run.smithMood==null||FORGE_TRIM&&FORGE_TRIM.bag!==run.bag) FORGE_TRIM=null;
+  const trim=!!FORGE_TRIM, hold=run.forgeHold, P=trim?null:forgePlan();
+  const mood=hold||trim?run.smithMood||"idle":P.mood;
   const said=run.smithMood!==mood;              /* 형편이 바뀌었을 때만 말풍선 */
   smithMood(mood);
   { const nl=said?rnd(smithLines(mood)):""; if(nl&&!(FORGE_BARK&&Date.now()-FORGE_BARK.t0<2400)) FORGE_BARK={line:nl,t0:Date.now()} }
@@ -38975,13 +39172,16 @@ function drawForge(app){
     <div class="fgtitle"><h2>제련소</h2><span>${resIcon("stone")} 제련석 <b data-roll="stone">${run.stone||0}</b></span></div>
     <button class="shout fgsm fgdex" style="${at(L.dex)}">장신구 도감</button>
     <button class="shout fgsm fgleave" style="${at(L.out)}">제련소 나가기</button>
-    ${!hold&&run.forgeUp?`<button class="fglink fgback">← ${esc(run.forgeUp)}</button>`:""}
+    ${!trim&&!hold&&run.forgeUp?`<button class="fglink fgback">← ${esc(run.forgeUp)}</button>`:""}
+    ${trim?"":`
     <div class="fgresult" style="${at(L.res)}">${hold?hold.fail?"":forgeResHtml(hold,own(hold.n)+1):P.it?forgeResHtml(P.it,own(P.it.n)):""}</div>
     <div class="fgbench">${hold?"":P.rows.map(forgeMatHtml).join("")}</div>
     <div class="fgcharge">${hold?`<div class="fgpay"><span class="${hold.fail?"no":"yes"}">${hold.fail?"제련 실패":"제련 완료"}</span><span>${resIcon("stone")} 제련석 -${run.forgePaid||0}</span></div><div class="fgbtns"><button class="fggo take">${hold.fail?"확인":"받는다"}</button></div>`:P.it?forgePayHtml(P):""}</div>
+    `}
     ${hold&&lk&&lk.lines&&lk.lines.length?`<div class="fgluck ${lk.k==="luck"?"lk-good":"lk-bad"}" style="${at(L.luck)}"><b>${lk.k==="luck"?"제련공 브란의 솜씨 발휘!":"제련공 브란의 제련 실수"}</b>${lk.lines.map(t=>`<span>${esc(t)}</span>`).join("")}</div>`:""}
   </div>`);
-  stage.appendChild(forgeTray());
+  forgeTrimTabs(stage,trim);
+  if(trim) forgeTrimDraw(stage); else stage.appendChild(forgeTray());
   const busy=()=>stage.classList.contains("forging"), bb=stage.querySelector(".fgbran");
   bb.onclick=()=>{ if(busy()) return;
     const S=repGet("smith")<50?smithLines("idle"):(SMITH_SAY.click&&SMITH_SAY.click.length)?SMITH_SAY.click:smithLines(run.smithMood).concat(smithLines("idle"));
@@ -38992,7 +39192,7 @@ function drawForge(app){
   stage.querySelector(".fgleave").onclick=()=>{ if(busy()) return; forgeOut(); render() };   /* 나가는 셈은 규칙이 쥔다 (src/rules/forge-out.js) */
   { const b=stage.querySelector(".fgback"); if(b) b.onclick=()=>{ if(busy()) return; SFX.play("click"); forgeBack(); render() } }
   stage.querySelectorAll(".fgmat.go").forEach((c,i)=>c.onclick=()=>{ if(busy()) return; SFX.play("pick"); forgeChoose(c.dataset.item,1); render() });   /* 일반 재료 — 그 조합법으로 */
-  const go=stage.querySelector(".fggo");
+  const go=stage.querySelector(".fgcharge .fggo");
   if(go) go.onclick=ev=>{ ev.stopPropagation(); if(busy()) return; if(run.forgeHold){ forgeTake(); return } forgeRun(stage) };
   { const b=stage.querySelector(".fgled"); if(b) b.onclick=()=>{ if(busy()) return; const o=el(forgeLedgerHtml(P)); o.onclick=e=>{ if(e.target===o||e.target.classList.contains("fglink")) o.remove() }; stage.appendChild(o) } }
   { const ow=el(`<div class="shopstage" style="background-image:url('${L.bg}')"></div>`); ow.appendChild(stage); app.appendChild(ow) }
@@ -40847,8 +41047,8 @@ function engClear(it){ const c=engOwn(it); delete c.eng; return c }
 const engSig=it=>((it&&it.eng)||[]).map(e=>e.k+e.v).join(",")+((it&&it.ebook)?"|"+it.ebook.map(e=>e.k+e.u).join(","):"");   /* 각인서는 적힌 것까지 */
 /* ═══ 각인서 (사용자 2026-11-17) — 특수 장신구. 파편 · 일반 · 희귀 장신구와 제련하면 적힌 각인을 그 장신구에 새긴다 (제련석 5/10/15).
    it.ebook=[{k,u}] — u(0~1)는 범위 안의 자리. 값은 새길 장신구 등급의 범위에서 그 자리로 (미리 굴려 둔다 — 볼 때와 새길 때가 같게).
-   ★ 바탕 장신구 조건(무딤 · 날카로움 …)이 없고 세 등급 모두에 새겨지는 각인만 적힌다 — 어느 장신구에나 새길 수 있게 */
-const ENG_BOOK=Object.keys(ENG).filter(k=>!ENG[k].base&&ENG[k].r.every(Boolean));
+   각인서는 바탕 재료 대신 손질할 장신구의 능력치를 본다. 자연 각인은 기존 engCan 그대로. */
+const ENG_BOOK=Object.keys(ENG);
 const ENG_BOOK_COST=[5,10,15];
 const isEngBook=it=>!!(it&&it.bt&&it.bt.engbook);
 /* pos · neg 개 — 긍정 · 부정. any 개 — 하나하나 긍정 · 부정 무작위 */
@@ -40865,16 +41065,11 @@ function engBookLine(e,n){ const D=ENG[e.k]; if(!D) return ""; const x=n>1?` ×$
 /* 풍선 — 새기면 붙는 값을 등급마다 (같은 이름은 더한 값) */
 function engBookTip(it,k){ const D=ENG[k]; if(!D) return ""; const L=((it&&it.ebook)||[]).filter(e=>e.k===k);
   const v=[0,1,2].map(gi=>L.reduce((a,e)=>{ const r=D.r[gi]; return a+(r?r[0]+Math.min(r[1]-r[0],Math.floor(e.u*(r[1]-r[0]+1))):0) },0));
-  const sg=D.st?(D.neg?"-":"+"):"", vs=v.map(x=>sg+x).join("/");
+  const sg=D.st?(D.neg?"-":"+"):"", vs=v.map((x,i)=>D.r[i]?sg+x:"—").join("/");
   const what=D.st?`${ENG_STAT[D.st]} ${vs}`:`${D.taint?"전투 입장 시 오염도":"받는 피해"} ${vs} ${D.neg?"증가":"감소"}`;
-  return `${what} (파편/일반/희귀)` }   /* 「새기면」 뺌 (사용자 2026-11-17) */
+  return `${what} (파편/일반/완성)` }   /* 「새기면」 뺌 (사용자 2026-11-17) */
 /* 같은 이름은 한 줄로 */
 function engBookRows(it){ const L=[]; ((it&&it.ebook)||[]).forEach(e=>{ const x=L.find(y=>y.e.k===e.k); if(x) x.n++; else L.push({e:e,n:1}) }); return L }
-/* 제련 — 각인서 + 파편 · 일반 · 희귀 장신구 */
-function forgeEngrave(a,b){
-  const bk=isEngBook(a)?a:(isEngBook(b)?b:null), t=bk===a?b:a;
-  if(!bk||!t||isEngBook(t)||["파편","일반","희귀"].indexOf(t.g)<0) return null;
-  return {n:t.n,g:t.g,cost:ENG_BOOK_COST[engGi(t)],engr:1,d:`각인서 — ${t.n}에 각인을 새깁니다.`} }
 function engBookApply(t,bk){ const c=engOwn(t); ((bk&&bk.ebook)||[]).forEach(e=>engPut(c,e.k,engBookVal(e,c))); return c }
 /* 장신구가 주는 능력치 전부 — 본디 st + 각인. 끼우고 · 빼고 · 출처를 셀 때 이 함수 하나 */
 function itemStats(it){
@@ -40985,7 +41180,7 @@ const SHOP_STOCK=[
  {n:"각성초",          d:"아군 대상이 이번 턴에만 모든 추가 능력치를 2 얻는 카드", p:[3,4], q:[1,2], k:"card", card:"각성초",
                         s2p:[5,6],  s3p:[7,9], stage:2},
  {n:"세공석",           d:"장신구와 함께 제련하면 모든 각인을 지웁니다.",     p:[12,18],q:[1,1], k:"named", get item(){ return itemDef("세공석") },
-                        s2p:[16,24], s3p:[22,32], w:0.6},   /* 값은 내가 정함 (사용자 2026-11-12) */
+                        w:0.6},
  /* ── 장신구 선택 — 사고 나면 띠에서 하나를 고른다 (사용자 2026-10-14) ── */
  {n:"파편 장신구 선택", d:"파편 장신구 다섯 가운데 하나를 고릅니다.",          p:[14,24],q:[1,1], k:"pickshard",
                         s2p:[18,30], s3p:[28,46]},
@@ -41024,7 +41219,7 @@ function pickItems(gr){ const L=ITEMS.filter(i=>i.g===gr).slice(), out=[];
 function makeShop(){
   run.sellPick=null; run.sellOpen=0;
   const st=run.field;
-  let pool=SHOP_STOCK.filter(g=>(g.stage||0)<=st&&(g.upto==null||st<=g.upto)&&!(g.k==="named"&&forgeLockedItem(g.item))).map(g=>Object.assign({},g));   /* 베껴 쓴다 — 평판이 뽑힐 무게를 고친다 */
+  let pool=SHOP_STOCK.filter(g=>(g.stage||0)<=st&&(g.upto==null||st<=g.upto)).map(g=>Object.assign({},g));   /* 베껴 쓴다 — 평판이 뽑힐 무게를 고친다 */
   const repK=run.shopKind==="dry"?"spirit":"merchant";   /* 평판 (사용자 2026-11-11) — 떠돌이 상인 · 정령 상인(마른숲) */
   if(repK) pool.forEach(g=>{ if(g.k==="하급"||g.k==="중급"||g.k==="상급") g.w=(g.w==null?1:g.w)*repGradeW(repK,g.k) });
   /* 무기 상점 — 장신구과 제련에 관한 것만 판다 */
@@ -52202,50 +52397,70 @@ function bark(u,cat,force,quiet){
 /* 처치 임팩트 효과 — 화면이 암전되고, 대원 칸과 쓰러진 적 칸이 제자리에서 가운데로 모이며 커진다.
    화면이 떨리고 처치 대사가 크게 뜬다. 실제 칸은 건드리지 않는다 — 덮개 위에 베낀 것을 움직인다.
    기술 창·손패는 덮개 아래에 묻힌다. KIMP=0 이면 아무 일도 없다 */
-/* ═══ 처치 결정타 (시안 kill-finisher-preview-v1, 사용자 2026-11-21) ═══
-   공격 → 결정타 순간의 짧은 정지 → 적이 무너짐 → 공격자 복귀.
-   · 줄(FXQ)은 멈출 수 없다 — 정지는 ① 죽인 타격의 gap 을 늘려(onKill) 다음 연출을 미루고 ② 그 순간 전장의 다른 움직임을 잠깐 세워서 만든다.
-   · 근거리는 대상 앞까지 다가가 치고(onKill 이 이 칸의 gap 으로 다가갈 틈을 준다) 마무리 자세로 버틴 뒤 돌아온다. 원거리는 제자리 — 강조는 맞는 순간(이 칸이 그 타격 바로 앞).
-   · 무너짐 — 죽음 그림(dead)이 있으면 그것, 없으면 피격 그림을 타격 방향으로 밀고 기울이며 흐린다. 즉시 지우지 않는다.
-   · 흔들림 · 줌은 전장(.field · 배경)만. 정예 · 마지막 적 · 치명타 흔들림은 더하지 않고 큰 것 하나 (상한 10px @1200).
-   · 다시 그려져도(render) killSync 가 지난 시간에서 이어 붙인다. 전투가 끝나거나 화면을 떠나면 다 걷는다.
-   · 옛 진영 확대(k-mine/k-foe) · 하얀 섬광(kflash) · 붉은 빛(kburst) · 코드 베기(kslash) · 화면 전체 흔들림(shakeall)은 뺐다. 대사 · 외형 처치 연출은 그대로 */
-const KFIN={normal:{stop:70,col:290,kick:0,zoom:0},elite:{stop:95,col:370,kick:5,zoom:0},last:{stop:120,col:480,kick:7,zoom:.04}};
-const KFIN_DASH=210;   /* 근거리 — 물러섰다(0.43) 파고드는 데 드는 시간. onKill 이 이만큼(+ 슬로) 그 타격을 늦춘다 */
-/* 처치 직전 슬로 모션 (사용자 2026-11-22) — 근거리는 85% 까지 달려든 뒤 마지막 거리를 이만큼 천천히, 그동안 전장의 다른 움직임은 KFIN_SLOW_RATE 배.
-   공격자 · 대상은 그 사이 커진다(KFIN_ZH · KFIN_ZT, 발 기준) — 정지 동안 그대로, 무너짐 · 복귀와 함께 돌아온다. 원거리는 화살이 이미 날아간 뒤라 슬로 없이 맞는 순간 커진다 */
-const KFIN_SLOW=420, KFIN_SLOW_RATE=.25, KFIN_ZH=1.75, KFIN_ZT=1.5;   /* 확대 — 옛 처치 연출(k-hero 1.75 · k-dead 1.5) 크기 그대로 (사용자 2026-11-22) */
+/* ═══ 처치 결정타 v2 (Claude-kill-impact.md · 미리보기 kill-impact-range 「개선안」, 사용자 2026-12-23) ═══
+   대원이 적을 처치한 타격 하나에만. 피해 · 판정은 손대지 않는다 — 줄(FXQ)의 칸과 틈, 그림 층만.
+   · 시간표 하나 — kfinPlan 이 줄의 틈(1배속 ms)으로 ti(스팟→처치 타격) · 정지 · 무너짐을 정해 K.T 에 적고,
+     spotFX 는 그 값에 연출 속도(SPD)를 **한 번만** 곱해 그린다 (줄도 SPD 를 한 번 곱한다).
+   · 근거리(melee) — 0~84 뒤로 13px, 84~245 파고듦(136 공격 자세), 245 명중. 1.095배(발 기준). 정지 뒤 +6px, 무너짐 68% 에서 188ms 복귀.
+     강한 강조(무대 끌어내기)로 이미 대상 앞이면(near) 그 움직임을 이어 쓴다 — 추가 접근 · 확대 없음.
+   · 원거리(ranged) — 대원 고정. 전장만 적 쪽으로 최대 13px(1360 폭) 수평 이동, 정지 뒤 35ms 머물렀다 한 번 복귀. 확대 · 상하 · 떨림 0.
+   · 반응(react) — 도트 · 반격 등 직접 동작이 어색한 처치 : 대상 반응만.
+   · 그슨대 조명(only) — 처치가 아니다 : 옛 암전 그대로 (konly).
+   · 다른 카메라(대원 기술 강조 tier≥1 · 적 행동 강조 · 클릭 확대)가 돌 때는 처치 카메라를 겹치지 않는다.
+   · 다시 그려져도(render) killSync 가 지난 시간에서 잇는다. 전투가 끝나거나 화면을 떠나면 다 걷는다(kfinClear) */
+/* 시간표(KFIN · kfinPlan)는 규칙 쪽 src/rules/hurt.js — 화면을 안 만지는 계산이라 (엔진 경계) */
 const KFIN_RM=typeof matchMedia==="function"&&matchMedia("(prefers-reduced-motion: reduce)").matches;
 let K_FIN=null;
-function kfinTimes(o){
-  const c=KFIN[o.kind]||KFIN.normal, k=Math.max(.7,SPD||1);
-  const dash=o.melee?Math.round(KFIN_DASH*(SPD||1)):0, slow=o.only?0:Math.round(KFIN_SLOW*(SPD||1)),   /* 모든 처치에 슬로 (사용자 2026-11-30) */ stop=Math.round((c.stop+(o.crit?55:0))*k), col=Math.round(c.col*k);
-  const ti=dash+slow, tc=ti+stop, tr=tc+Math.round(col*.6), back=Math.round(300*k);
-  return {c,dash,slow,stop,col,ti,tc,tr,back,te:Math.max(tc+col,tr+back)+Math.round(120*k)};
+const kfSm=u=>{ u=Math.max(0,Math.min(1,u)); return u*u*(3-2*u) };
+const kfOut=(u,p)=>1-Math.pow(1-Math.max(0,Math.min(1,u)),p||2);
+/* 대원 기술 카메라(heroCastWrap)가 정한 근접 판정을 이 기술의 처치 칸에 적는다 — 기술 이름 · 대원 이름으로 가르지 않는다.
+   원거리면 그 대상에게 날아간 발사체 앞으로 칸을 옮겨, 날아가는 동안 카메라가 움직이게 한다 (시간을 다시 더하지 않는다) */
+const KFIN_SHOT=o=>o&&(o.arrow||o.derr||o.orion||o.shot||o.flareShot||o.rayOrb||o.bolt);
+function kfinCast(start,meta){
+  if(typeof FXQ==="undefined"||!meta) return;
+  for(let i=start;i<FXQ.length;i++){ const e=FXQ[i], K=e&&e.kfin;
+    if(!K||K.only||e.spot==null||e.slot!==meta.slot||K._cast) continue;
+    K._cast=1; K.tier=meta.tier||0;
+    K.mode=meta.melee?"melee":meta.attack?"ranged":"react";
+    K.near=!!(meta.melee&&meta.tier===2);   /* 무대로 끌어내 이미 대상 앞에 섰다 (stagePlan) */
+    if(K.mode==="ranged"){ const fs=K.foes[0].slot;
+      for(let q=i-1;q>=start;q--){ const o=FXQ[q];
+        if(o&&o.hit&&o.side==="foe"&&o.slot===fs) break;
+        if(KFIN_SHOT(o)&&o.side==="foe"&&o.slot===fs){ FXQ.splice(i,1); FXQ.splice(q,0,e); K.pj=o; break } } }
+    if(typeof KIMP!=="undefined"&&KIMP) kfinPlan(e);
+  }
 }
 /* 배치 좌표 (등장 연출 · 확대에 흔들리지 않게) */
 function kfinLx(e){ let x=0; while(e&&!(e.classList&&e.classList.contains("bfstage"))){ x+=e.offsetLeft||0; e=e.offsetParent } return x }
+/* 그슨대 조명 — 옛 시간 그대로 (1배속) */
+const KFIN_ONLY={ti:0,stop:70,col:290,tc:70,tr:244,te:664};
+function kfinOtherCam(){
+  return (typeof FOE_FOCUS!=="undefined"&&FOE_FOCUS)||(typeof HERO_CAST!=="undefined"&&HERO_CAST&&HERO_CAST.tier>=1)
+    ||(typeof camZoomed==="function"&&camZoomed());
+}
 function spotFX(slot,foeSlot,foeName,barkU,barkLine,kf){
   if(!KIMP) return;
   const fld=document.querySelector(".bfstage .field")||document.querySelector(".field"); if(!fld) return;
-  const o=kf||{kind:"normal",crit:false,melee:false,foes:[{slot:foeSlot,name:foeName}],only:1};   /* only — 처치가 아닌 조명(그슨대 공포) : 무너짐 없이 */
+  const o=kf||{kind:"normal",crit:false,mode:"react",foes:[{slot:foeSlot,name:foeName}],only:1};   /* only — 처치가 아닌 조명(그슨대 공포) : 무너짐 없이 */
   if(K_FIN) kfinClear(1);
+  if(!o.only&&!o.T) kfinPlanLate(o);
   const kk=barkU&&!barkU.isFoe&&run&&run.heroes.indexOf(barkU)>=0&&skinOn(barkU.name), KL=kk&&kk.kill;   /* 외형 처치 연출 (집행관, 2026-10-03) */
-  const T=kfinTimes(o);
-  K_FIN={battle:B,at:Date.now(),hero:slot,o:o,T:T,KL:KL,anims:{},timers:[],dx:null,ctr:null,ghosts:{}};
+  const T=o.only?KFIN_ONLY:o.T, sp=(typeof SPD==="number"&&SPD>0)?SPD:1, w=v=>Math.max(0,Math.round(v*sp));
+  const cam=!o.only&&!KFIN_RM&&!kfinOtherCam()&&(o.mode==="melee"&&!o.near||o.mode==="ranged");
+  K_FIN={battle:B,at:Date.now(),hero:slot,o:o,T:T,sp:sp,KL:KL,cam:cam,anims:{},timers:[],paused:[],geo:null,ghosts:{}};
   kfinSync();
-  const A=K_FIN, tm=(fn,ms)=>A.timers.push(setTimeout(()=>{ if(K_FIN===A) fn() },ms));
-  /* 슬로 모션 — 마지막 거리 동안 전장의 다른 움직임이 느려진다 */
-  const slowed=[];
-  if(T.slow&&!KFIN_RM) tm(()=>{ const f2=document.querySelector(".bfstage .field"); if(!f2||!f2.getAnimations) return;
-    f2.getAnimations({subtree:true}).filter(x=>!x._kf&&x.playState==="running").forEach(x=>{ try{ x.playbackRate=KFIN_SLOW_RATE; slowed.push(x) }catch(e){} }) },T.dash);
-  /* 맞는 순간 — 전장의 다른 움직임을 잠깐 세운다 (우리 것은 그 정지를 이미 품고 있다) · 외형 처치 연출 */
+  const A=K_FIN, tm=(fn,ms)=>A.timers.push(setTimeout(()=>{ if(K_FIN===A) fn() },w(ms)));
+  /* 근거리 — 136ms(명중 245 기준)에 공격 자세, 복귀가 끝날 때까지 */
+  if(o.mode==="melee"&&!o.near&&!o.only){ const a0=Math.max(0,T.ti-KFIN_TI+136);
+    tm(()=>{ try{ setPose("mine",slot,"atk",w(T.tr+188-a0)) }catch(e){} },a0) }
+  /* 맞는 순간 — 전장의 다른 움직임을 정지만큼 세운다 (우리 것은 그 정지를 이미 품고 있다) · 외형 처치 연출 */
   tm(()=>{
-    slowed.forEach(x=>{ try{ x.playbackRate=1 }catch(e){} });
     const f2=document.querySelector(".bfstage .field")||document.querySelector(".field");
-    if(f2&&f2.getAnimations&&!KFIN_RM){ const L=f2.getAnimations({subtree:true}).filter(x=>!x._kf&&x.playState==="running"); L.forEach(x=>x.pause()); setTimeout(()=>L.forEach(x=>{ try{ x.play() }catch(e){} }),T.stop) }
-    if(KL&&KL.pose) setPose("mine",slot,KL.pose,Math.round((T.stop+T.col+300)/Math.max(.5,SPD)));
-    const b=ctrOf("foe",o.foes[0].slot), stage=f2&&f2.closest(".bfstage");
+    if(f2&&f2.getAnimations&&!KFIN_RM){ const L=f2.getAnimations({subtree:true}).filter(x=>!x._kf&&!x._act&&x.playState==="running");
+      L.forEach(x=>{ try{ x.pause(); A.paused.push(x) }catch(e){} });
+      A.timers.push(setTimeout(()=>kfinResume(A),w(T.stop))) }
+    if(KL&&KL.pose) setPose("mine",slot,KL.pose,w(T.stop+T.col+300));
+    const b=ctrOf("foe",o.foes[0].slot);
     if(KL&&b&&b.e){ const rr=b.e.getBoundingClientRect(), a=ctrOf("mine",slot);
       if(KL.sheet) kuremSeq(KL.sheet,{x:rr.left+rr.width/2,y:rr.bottom-rr.height*0.1},KUREM_Z*1.6);
       if(KL.mark) stripFX(KL.mark,{x:rr.left+rr.width/2,y:rr.top+rr.height*0.5},96,128,[120,115,135,210,320,620],{z:Math.max(2,rr.height/128*1.9),zi:3});   /* 느리고 크게 (사용자 2026-11-25 : 너무 빠르고 작다) */   /* 잠입의 대가 — 탄착점 사선 · 문양 (2026-11-23) */
@@ -52253,97 +52468,135 @@ function spotFX(slot,foeSlot,foeName,barkU,barkLine,kf){
       if(KL.bloom) stripFX(KL.bloom,{x:rr.left+rr.width/2,y:rr.top+rr.height*0.5},128,128,[100,100,110,130,150,180],{z:Math.max(1.4,rr.height/128*1.25),zi:3});   /* 봄의 정원사 (2026-10-04) */
       if(KL.banner&&a&&a.e){ const ar=(a.e.querySelector(".art")||a.e).getBoundingClientRect();   /* 승전 깃발 — 쓰러진 적 자리에 꽂힌다 */
         stripFX(KL.banner,{x:rr.left+rr.width/2,y:rr.bottom-rr.height*0.08},96,128,[90,70,70,150,250,600],{feet:true,z:ar.height/128*1.1,zi:3}) } }
-    void stage;
   },T.ti);
   /* 죽음 그림이 있으면 무너지는 순간 그 자세로 */
-  if(!o.only) o.foes.forEach(x=>{ if(kfinDeadArt(x.name)) tm(()=>setPose("foe",x.slot,"dead",Math.round((T.col+2000)/Math.max(.5,SPD))),T.tc) });
+  if(!o.only) o.foes.forEach(x=>{ if(kfinDeadArt(x.name)) tm(()=>setPose("foe",x.slot,"dead",w(T.col+2000)),T.tc+(x.dt||0)+(x.st||0)) });
   /* 처치 대사 — 크게, 정지가 풀리는 때 */
   if(barkLine&&barkU) tm(()=>barkShow(barkU,barkLine,Date.now(),1),T.tc);
+  tm(()=>{ const f2=document.querySelector(".field.kimp"); if(f2) f2.classList.add("kout") },Math.max(0,T.te-180));   /* 어둠 · 흐림을 부드럽게 되돌린다 */
   tm(()=>kfinClear(0),T.te);
 }
+/* 계획 없이 온 칸(줄 밖에서 바로 부른 것) — 반응만, 앞당김 없이 */
+function kfinPlanLate(K){
+  const kk=kfinKind(K), c=KFIN[kk], stop=c.rS+(K.crit?KFIN_CRIT:0), tc=stop, tr=tc+Math.round(c.col*.35);
+  K.mode=K.mode||"react"; K.foes.forEach(x=>{ x.dt=x.dt||0; x.st=x.st||0 });
+  K.T={kk,ti:0,stop,col:c.col,tc,tr,te:Math.max(tc+c.col+65,tr+205)};
+}
+function kfinResume(A){ (A.paused||[]).forEach(x=>{ try{ if(x.playState==="paused") x.play() }catch(e){} }); A.paused=[] }
 const kfinDeadArt=n=>{ try{ const set=PNG_SPRITE[skinSprite(n)]; return !!(set&&set.dead) }catch(e){ return false } };
+/* 제 쓰러짐이 따로 있는 적 — 잔해 · 머리 떨어짐 · 흩어짐 : 그것을 우선한다 (밝기 정지만) */
+const kfinOwnDeath=n=>{ const D=(typeof FOE!=="undefined"&&FOE[n])||{}; return !!(D.wreck||n==="콜로서스"||/^폐기물 더미/.test(n||"")) };
+const kfinFixed=n=>{ const D=(typeof FOE!=="undefined"&&FOE[n])||{}; return !!(D.noMove||D.still) };
 /* 한 몸의 움직임 — 판이 다시 그려져도 지난 시간에서 (foeFocusPlay 와 같은 꼴) */
-function kfinPlay(key,el,keys,dur,origin){
+function kfinPlay(key,el,keys,dur,origin,pseudo){
   const A=K_FIN; if(!A||!el||!el.animate) return;
   if(A.anims[key]&&A.anims[key].effect&&A.anims[key].effect.target===el) return;
   if(A.anims[key]) A.anims[key].cancel();
-  if(origin) el.style.transformOrigin=origin;
-  const an=el.animate(keys,{duration:Math.max(1,dur),fill:"forwards"}); an._kf=1;
-  an.currentTime=Math.min(dur,Math.max(0,Date.now()-A.at)); A.anims[key]=an;
+  if(origin&&!pseudo) el.style.transformOrigin=origin;
+  const op={duration:Math.max(1,dur),fill:"forwards"}; if(pseudo) op.pseudoElement=pseudo;
+  let an; try{ an=el.animate(keys,op) }catch(e){ return }
+  an._kf=1; an.currentTime=Math.min(dur,Math.max(0,Date.now()-A.at)); A.anims[key]=an;
 }
-/* 충격 — 흔들림(감쇠 코사인) + 치명타의 짧은 카메라 줌 + 마지막 적의 당김을 한 줄의 키프레임으로 */
+/* 근거리 공격자 — 뒤로 무게 → 파고듦 → 명중 → +6px → 버팀 → 복귀 (1배속 ms 로 뽑고 길이에 SPD 를 곱한다) */
+function kfinHeroKeys(T,reach,sc,zoom){
+  const n=60, tot=T.te, d0=T.ti-KFIN_TI, back=13*sc, push=6*sc*Math.sign(reach||1), out=[];
+  for(let i=0;i<=n;i++){ const t=tot*i/n, u=t-d0; let x=0,y=0;
+    if(u<=0) x=0;
+    else if(u<=84) x=-back*Math.sign(reach||1)*kfSm(u/84);
+    else if(t<=T.ti){ const v=(u-84)/(KFIN_TI-84), b0=-back*Math.sign(reach||1); x=b0+(reach-b0)*kfOut(v,1.6); y=-8*sc*Math.sin(Math.PI*v) }
+    else { x=reach+push*kfOut((t-T.tc)/105); if(t>T.tr) x*=1-kfSm((t-T.tr)/188) }
+    const k={offset:i/n,translate:`${x.toFixed(1)}px ${y.toFixed(1)}px`};
+    if(zoom){ let z=1+.095*kfSm((u-96)/139); if(t>T.tr) z=1+(z-1)*(1-kfSm((t-T.tr)/188)); k.scale=z.toFixed(4) }
+    out.push(k) }
+  return out;
+}
+/* 대상 — 정지 동안 밝게, 피격 자세에서 무게가 풀리며 위에서 아래로 들쭉날쭉(4px) 지워진다. 바닥 아래로는 안 나간다 */
+function kfinFoeKeys(A,x,W,H){
+  const o=A.o, T=A.T, sc=A.sc, mode=o.mode||"react", rng=mode==="ranged", crit=!!o.crit;
+  const own=kfinOwnDeath(x.name), dead=kfinDeadArt(x.name), fixed=kfinFixed(x.name)||own||dead||KFIN_RM;
+  const off=(x.dt||0)+(x.st||0), t0=T.ti+(x.dt||0), tc=T.tc+off, col=T.col, tot=T.te, dir=1;
+  const br=crit?1.88:1.43, cols=Math.max(1,Math.ceil(W/4)), jit=[];
+  for(let c=-cols;c<cols*2;c++) jit.push(((c*7919+13)%5)*2-4);   /* 고정된 들쭉날쭉 (-4~+4) */
+  const clip=(cut,bot)=>{ const p=[]; for(let c=-cols;c<cols*2;c++){ const e=Math.round((cut+jit[c+cols])/4)*4; p.push(`${c*4}px ${e}px`,`${(c+1)*4}px ${e}px`) }
+    p.push(`${cols*8}px ${bot.toFixed(1)}px`,`${-cols*4}px ${bot.toFixed(1)}px`); return `polygon(${p.join(",")})` };
+  const st=t=>{ const f=(t-tc)/col; let dx=0,dy=0,rot=0,fade=0,op=1,b=1;
+    if(t>=t0&&t<tc) b=br;
+    if(t>=tc){
+      if(!fixed){ if(rng){ dx=dir*(crit?46:32)*sc*kfOut(f*1.5); dy=(10*f-10*Math.sin(Math.PI*Math.min(1,f)))*sc }
+        else { dx=dir*(crit?13:8)*sc*kfOut(f*2); dy=17*sc*kfSm(f); rot=dir*.19*kfSm(f*1.5)*180/Math.PI } }
+      if(!own){ fade=dead?kfSm((f-.55)/.45):rng?kfSm((f-.24)/.76):kfSm((f-.18)/.82); op=rng?1-.62*fade:1-.25*fade }
+      if(f<.12) b=1+(br-1)*(1-f/.12) }
+    return {dx,dy,rot,fade,op,b} };
+  const pts=[0,Math.max(0,t0-1),t0,Math.max(t0,tc-1),tc]; for(let i=1;i<=24;i++) pts.push(tc+col*i/24); pts.push(tot);
+  const ts=[...new Set(pts.map(t=>Math.max(0,Math.min(tot,Math.round(t)))))].sort((a,b)=>a-b);
+  return ts.map(t=>{ const s=st(t), k={offset:t/tot,filter:s.b!==1?`brightness(${s.b.toFixed(2)})`:"brightness(1)",
+      translate:`${s.dx.toFixed(1)}px ${s.dy.toFixed(1)}px`,rotate:`${s.rot.toFixed(2)}deg`,opacity:s.op.toFixed(3)};
+    k.clipPath=t<tc||own?"none":clip(-H*.6+s.fade*(H*1.6),H+12*(1-kfSm(((t-tc)/col)*3))-Math.max(0,s.dy));
+    return k });
+}
+/* 전장 — 근거리 : 약한 확대(종류마다) + 치명타 수직 충격 / 원거리 : 적 쪽 수평 13px. 배경도 같은 좌표로 */
 function kfinFieldKeys(A,W){
-  const o=A.o, T=A.T, c=T.c, sc=W/1200, n=36, out=[];
-  const amp=Math.min(10,Math.max(c.kick,o.crit?(o.melee?10:8):0))*sc, ampY=(o.crit?(o.melee?7:2):(c.kick?2:0))*sc, kl=o.crit?210:180;
-  const zIn=Math.round(210*Math.max(.7,SPD||1)), zEnd=T.te-Math.round(120*Math.max(.7,SPD||1));
-  for(let i=0;i<=n;i++){ const t=T.te*i/n, ka=t-T.tc, kp=Math.min(1,Math.max(0,ka/kl));
-    const on=ka>=0&&ka<kl, damp=(1-kp)*(1-kp);
-    const x=on?Math.cos(kp*Math.PI*5)*amp*damp:0, y=on?Math.cos(kp*Math.PI*4)*ampY*damp:0;
-    const pulse=o.crit&&ka>=0&&ka<240?.018*Math.sin(ka/240*Math.PI):0;
-    const env=c.zoom?c.zoom*Math.min(1,t/zIn)*(1-Math.min(1,Math.max(0,(t-(zEnd-350))/350))):0;
-    out.push({offset:i/n,translate:`${x.toFixed(1)}px ${y.toFixed(1)}px`,scale:String((1+env+pulse).toFixed(4)),_z:1+env});
-  }
+  const o=A.o, T=A.T, sc=A.sc, n=48, out=[], mel=o.mode==="melee", zmax=KFIN[T.kk].zoom, dir=A.dir||1;
+  const amp=o.crit?(T.kk==="last"?3:5)*sc:0, ps=Math.min(120,T.ti*.5);
+  for(let i=0;i<=n;i++){ const t=T.te*i/n; let z=1,x=0,y=0;
+    if(mel){ z=1+zmax*kfSm(t/145)*(1-kfSm((t-T.tr)/183));
+      const k=(t-T.tc)/155; if(amp&&k>=0&&k<=1) y=amp*Math.cos(k*3*Math.PI)*(1-k)*(1-k) }
+    else { const b=t-T.tc; x=-dir*13*sc*kfSm((t-ps)/Math.max(1,T.ti-ps))*(1-kfSm((b-35)/Math.max(1,T.te-T.tc-35))) }
+    out.push({offset:i/n,z,x,y}) }
   return out;
 }
 function kfinSync(){
   const A=K_FIN; if(!A) return;
   if(view!=="battle"||B!==A.battle){ kfinClear(1); return }
   const fld=document.querySelector(".bfstage .field")||document.querySelector(".field"); if(!fld) return;
-  const o=A.o, T=A.T;
-  fld.classList.add("kimp"); if(A.KL&&A.KL.tone) fld.classList.add("k"+A.KL.tone);
+  const o=A.o, T=A.T, sp=A.sp, w=v=>Math.max(1,Math.round(v*sp));
+  fld.classList.add("kimp"); if(o.only) fld.classList.add("konly"); if(A.KL&&A.KL.tone) fld.classList.add("k"+A.KL.tone);
   const h=ctrOf("mine",A.hero); if(h&&h.e) h.e.classList.add("k-hero");
   o.foes.forEach(x=>{ const c=ctrOf("foe",x.slot); if(!c||!c.e) return; c.e.classList.add("k-dead");
     /* 쓰러진 적이 이미 치워졌다 — 그 자리에 피격 자세로 다시 세운다 (빈 칸이면) */
     if(!c.e.querySelector(".art")&&x.name){ const g=el(`<div class="art spotdead">${figure(x.name,kfinDeadArt(x.name)?"dead":"hurt")}</div>`); c.e.appendChild(g) } });
-  const rm=KFIN_RM;
-  /* 공격자 — 근거리는 대상 앞까지 (실제 칸 너비로 멈출 자리) */
-  if(o.melee&&!rm&&h&&h.e){
-    if(A.dx==null){ const t=ctrOf("foe",o.foes[0].slot), hx=kfinLx(h.e)+h.e.offsetWidth/2;
-      const tx=t&&t.e?kfinLx(t.e)+t.e.offsetWidth/2:hx; A.dx=Math.max(0,Math.round(tx-Math.max(64,h.e.offsetWidth*.5)-hx)) }
-    const d=A.dx, tot=T.tr+T.back, Z=KFIN_ZH;
-    kfinPlay("hero",h.e.querySelector(".art"),[{translate:"0px 0px",scale:"1",offset:0},{translate:"-10px 0px",scale:"1",offset:T.dash*.43/tot},
-      {translate:`${Math.round(d*.85)}px 0px`,scale:"1.04",offset:T.dash/tot},{translate:`${d}px 0px`,scale:String(Z),offset:T.ti/tot},
-      {translate:`${d}px 0px`,scale:String(Z),offset:T.tr/tot},{translate:"0px 0px",scale:"1",offset:1}],tot,"50% 100%");
+  if(o.only) return;
+  const st=fld.closest(".bfstage"), W=st?st.clientWidth:1200;
+  A.sc=W/KFIN_W;
+  const t0=ctrOf("foe",o.foes[0].slot);
+  if(A.dir==null){ const hx=h&&h.e?kfinLx(h.e)+h.e.offsetWidth/2:0, tx=t0&&t0.e?kfinLx(t0.e)+t0.e.offsetWidth/2:hx+1; A.dir=tx>=hx?1:-1 }
+  /* 공격자 — 근거리만, 대상 앞까지 (실제 몸 폭 · 무기 길이 : 두 그림 폭으로 멈출 자리) */
+  if(o.mode==="melee"&&!o.near&&!KFIN_RM&&h&&h.e){
+    const art=h.e.querySelector(".art");
+    if(A.reach==null){ const ta=t0&&t0.e&&t0.e.querySelector(".art"), hx=kfinLx(h.e)+h.e.offsetWidth/2, tx=t0&&t0.e?kfinLx(t0.e)+t0.e.offsetWidth/2:hx;
+      const gap=Math.max(62*A.sc,((art&&art.offsetWidth)||80)*.42+((ta&&ta.offsetWidth)||80)*.3);
+      A.reach=Math.round((tx-hx)-A.dir*gap); if(A.reach*A.dir<0) A.reach=0 }
+    const zoom=!(typeof HERO_CAST!=="undefined"&&HERO_CAST&&HERO_CAST.tier>=1);   /* 중간 강조는 이미 1.22배 — 크기는 그쪽 것 */
+    kfinPlay("hero",art,kfinHeroKeys(T,A.reach,A.sc,zoom),w(T.te),"50% 100%");
   }
-  /* 원거리 · 범위 — 제자리에서 맞는 순간 커진다 */
-  else if(!rm&&!o.only&&h&&h.e){ const tot=T.tr+T.back, a0=Math.max(0,T.ti-Math.round(90*Math.max(.7,SPD||1)));
-    kfinPlay("hero",h.e.querySelector(".art"),[{scale:"1",offset:0},{scale:"1",offset:a0/tot},{scale:String(KFIN_ZH),offset:Math.max(a0/tot+.0001,T.ti/tot)},
-      {scale:String(KFIN_ZH),offset:T.tr/tot},{scale:"1",offset:1}],tot,"50% 100%") }
-  /* 대상 — 정지 동안 밝게(치명타는 더), 그다음 타격 방향으로 밀리며 무너진다 */
-  if(!o.only) o.foes.forEach((x,i)=>{ const c=ctrOf("foe",x.slot); if(!c||!c.e) return;
+  /* 대상 */
+  o.foes.forEach((x,i)=>{ const c=ctrOf("foe",x.slot); if(!c||!c.e) return;
     const art=c.e.querySelector(".art"); if(!art) return;
-    const dead=kfinDeadArt(x.name), tot=T.tc+T.col, f=T.ti/tot, g=T.tc/tot, br=o.crit?2.3:1.65;
-    const push=rm?0:Math.round(c.e.offsetWidth*.28), drop=rm?0:12, rot=rm||dead?0:24, Z=rm?1:KFIN_ZT, s0=T.slow?T.dash/tot:Math.max(0,f-.05);
-    kfinPlay("foe"+i,art,[{offset:0,filter:"none",translate:"0px 0px",rotate:"0deg",scale:"1",opacity:1},
-      {offset:s0,filter:"none",translate:"0px 0px",rotate:"0deg",scale:"1",opacity:1},
-      {offset:f,filter:"none",translate:"0px 0px",rotate:"0deg",scale:String(Z),opacity:1},
-      {offset:Math.min(g,f+.0001),filter:`brightness(${br})`,translate:"0px 0px",rotate:"0deg",scale:String(Z),opacity:1},
-      {offset:g,filter:`brightness(${br})`,translate:"0px 0px",rotate:"0deg",scale:String(Z),opacity:1},
-      {offset:g+(1-g)*.35,filter:"brightness(1)",translate:`${push*.75}px ${drop*.3}px`,rotate:`${rot*.5}deg`,scale:String((Z+1)/2+.02),opacity:1},
-      {offset:g+(1-g)*(dead?.7:.55),filter:"grayscale(.4) brightness(.85)",translate:`${push*.92}px ${drop*.7}px`,rotate:`${rot*.85}deg`,scale:String((Z+1)/2),opacity:dead?1:.85},
-      {offset:1,filter:"grayscale(1) brightness(.5)",translate:`${push}px ${drop}px`,rotate:`${rot}deg`,scale:"1",opacity:0}],tot,"50% 100%");
-  });
-  /* 전장 — 흔들림 · 치명타 줌 · 마지막 적 당김 (배경도 같은 줌으로) */
-  if(!rm&&!(typeof FOE_FOCUS!=="undefined"&&FOE_FOCUS)){
-    const st=fld.closest(".bfstage"), c=T.c;
-    if(c.kick||o.crit||c.zoom){
-      const W=st?st.clientWidth:1200, H=st?st.clientHeight:640;
-      if(!A.ctr){ const t=ctrOf("foe",o.foes[0].slot), cx=((h&&h.e?kfinLx(h.e)+h.e.offsetWidth/2:W*.4)+(t&&t.e?kfinLx(t.e)+t.e.offsetWidth/2:W*.6))/2;
-        A.ctr={x:Math.round(Math.max(.3*W,Math.min(.7*W,cx))),y:Math.round(H*.66)} }
-      const K=kfinFieldKeys(A,W);
-      fld.style.transformOrigin=A.ctr.x+"px "+A.ctr.y+"px";
-      kfinPlay("field",fld,K.map(k=>({offset:k.offset,translate:k.translate,scale:k.scale})),T.te);
-      if(c.zoom&&st) kfinPlay("bg",st,K.map(k=>({offset:k.offset,backgroundSize:`${(k._z*100).toFixed(2)}% ${(k._z*100).toFixed(2)}%`,
-        backgroundPosition:`${Math.round(A.ctr.x*(1-k._z))}px ${Math.round(A.ctr.y*(1-k._z))}px`})),T.te);
-    }
+    kfinPlay("foe"+i,art,kfinFoeKeys(A,x,art.offsetWidth||80,art.offsetHeight||100),w(T.te),"50% 100%") });
+  /* 전장 카메라 — 다른 카메라가 없을 때만 (spotFX 가 정한 A.cam) */
+  if(A.cam&&st){
+    const H=st.clientHeight||640;
+    if(!A.ctr){ const hx=h&&h.e?kfinLx(h.e)+h.e.offsetWidth/2:W*.4, tx=t0&&t0.e?kfinLx(t0.e)+t0.e.offsetWidth/2:W*.6;
+      A.ctr={x:Math.round(Math.max(.3*W,Math.min(.7*W,(hx+tx)/2))),y:Math.round(H*.66)} }
+    const K=kfinFieldKeys(A,W), cx=A.ctr.x, cy=A.ctr.y;
+    fld.style.transformOrigin=cx+"px "+cy+"px";
+    kfinPlay("field",fld,K.map(k=>({offset:k.offset,translate:`${k.x.toFixed(1)}px ${k.y.toFixed(1)}px`,scale:k.z.toFixed(4)})),w(T.te));
+    if(st.classList.contains("wide")){   /* 넓은 그림 — 무대 밖 여백이 있다 : 그 그림(::before)을 같은 좌표로 */
+      const cs=getComputedStyle(st), wl=(parseFloat(cs.getPropertyValue("--wl"))||0)/100*W, wt=(parseFloat(cs.getPropertyValue("--wt"))||0)/100*H;
+      kfinPlay("bg",st,K.map(k=>({offset:k.offset,transformOrigin:`${Math.round(cx-wl)}px ${Math.round(cy-wt)}px`,
+        translate:`${k.x.toFixed(1)}px ${k.y.toFixed(1)}px`,scale:k.z.toFixed(4)})),w(T.te),null,"::before") }
+    else if(o.mode==="melee")   /* 무대 그림 — 확대 · 충격만 (수평 이동은 가장자리가 드러나 몸만) */
+      kfinPlay("bg",st,K.map(k=>({offset:k.offset,backgroundSize:`${(k.z*100).toFixed(2)}% ${(k.z*100).toFixed(2)}%`,
+        backgroundPosition:`${Math.round(cx*(1-k.z))}px ${Math.round(cy*(1-k.z)+k.y)}px`})),w(T.te));
   }
 }
-/* 끝 — 조명 · 전장 움직임을 걷는다. 무너진 적의 마지막 모습(흐려진 채)은 남겨 두고, 다음 그리기(tidy)가 칸을 비운다 */
+/* 끝 — 조명 · 전장 움직임을 걷는다. 무너진 적의 마지막 모습(지워진 채)은 남겨 두고, 다음 그리기(tidy)가 칸을 비운다 */
 function kfinClear(hard){
   const A=K_FIN; if(!A) return; K_FIN=null;
   A.timers.forEach(clearTimeout);
+  kfinResume(A);
   Object.entries(A.anims).forEach(([k,x])=>{ if(hard||!/^foe/.test(k)) try{ x.cancel() }catch(e){} });
-  document.querySelectorAll(".field.kimp").forEach(f=>f.classList.remove("kimp","kgold","kpink"));
+  document.querySelectorAll(".field.kimp").forEach(f=>f.classList.remove("kimp","konly","kout","kgold","kpink","ksilver"));
   document.querySelectorAll(".k-hero,.k-dead").forEach(e=>e.classList.remove("k-hero","k-dead"));
   setTimeout(()=>document.querySelectorAll(".art.spotdead").forEach(g=>{ if(!K_FIN) g.remove() }),Math.round(300*Math.max(.7,SPD||1)));
 }
@@ -57266,32 +57519,63 @@ function orionKill(by,f,tag){
     say(`재빠른 본성 — ${by.name} 회피 +${T.houndKillEvade}`,"t2") }
 }
 /* 대원 by 의 피해로 적 f 가 죽었다. tag 는 피해 이름(기술 이름 등) */
-/* 처치 결정타 칸 (사용자 2026-11-21, src/fx/bark.js spotFX) — 그 타격 바로 앞에 끼우고, 연출에 쓸 것만 적어 둔다.
-   · 같은 기술의 범위 처치는 한 칸으로 묶는다 — 정지 · 흔들림은 한 번, 쓰러짐은 함께.
+/* 처치 결정타 칸 (사용자 2026-11-21 · v2 2026-12-23, src/fx/bark.js spotFX · kfinPlan) — 그 타격 바로 앞에 끼우고, 연출에 쓸 것만 적어 둔다.
+   · 같은 기술의 범위 처치는 한 칸으로 묶는다 — 정지 · 카메라는 한 번, 쓰러짐은 함께(간격이 없으면 엇갈려).
    · 치명타로 죽였으면 치명타 칸을 조명 뒤로(조명 → 치명타 → 타격) 옮기고 kfin 표시 — 충격을 둘이 더하지 않게.
-   · 근거리는 이 칸의 gap 으로 다가갈 틈을, 그 타격의 gap 으로 정지 · 무너짐 몫을 둔다 (줄은 멈출 수 없다).
+   · 근거리 · 원거리는 여기서 정하지 않는다 — 대원 기술 카메라(src/fx/act-cam.js)가 기술의 실제 공격 방식으로 정해 이 칸에 적는다.
+     그 전에는 「반응」(대상만). 틈(gap)은 kfinPlan 이 한 시간표로 적는다 (줄은 멈출 수 없다).
    피해 · 판정은 손대지 않는다 — 줄의 칸과 틈만 */
 function killSpot(by,f,at,line){
   const D=FOE[f.name]||{}, last=!B.foes.some(x=>x!==f&&x.alive&&!x.isPhantom);
   const kind=last?"last":(D.elite||D.boss||f.elite)?"elite":"normal";
   const on=typeof KIMP!=="undefined"&&KIMP, prev=B._kfin, pi=prev?FXQ.indexOf(prev):-1;
+  const plan=x=>{ if(on&&typeof kfinPlan==="function") kfinPlan(x) };
   if(prev&&pi>=0&&prev.slot===by.slot&&at-pi<=12&&!prev.kfin.only){
-    const K=prev.kfin; K.foes.push({slot:f.slot,name:f.name});
-    if(kind==="last"||(kind==="elite"&&K.kind==="normal")){ K.kind=kind; if(on&&prev._hit) prev._hit.gap=prev._hitGap0+kfinHold(K) }
+    const K=prev.kfin; K.foes.push({slot:f.slot,name:f.name,hit:FXQ.slice(Math.max(pi,at)).find(o=>o.hit&&o.side==="foe"&&o.slot===f.slot)});
+    if(kind==="last"||(kind==="elite"&&K.kind==="normal")) K.kind=kind;
+    plan(prev);
     return }
   const cr=at>0&&FXQ[at-1]&&FXQ[at-1].crit&&FXQ[at-1].slot===f.slot, pos=cr?at-1:at;
-  const sk=B._efSk||{};   /* 범위(allHit) · 자기 칸 · 전장 전체 기술은 제자리에서 */
-  const melee=false&&B._efEl==="공격"&&!sk.allHit&&sk.tg!=="self"&&!isArcher(by)&&["데린저","오리온"].indexOf(by.name)<0
-    &&!FXQ.slice(Math.max(0,at-10),at).some(o=>o.arrow||o.derr||o.orion||o.shot||o.flareShot||o.rayOrb);
-  const K={kind:kind,crit:!!cr,melee:!!melee,foes:[{slot:f.slot,name:f.name}]};
+  const K={kind:kind,crit:!!cr,mode:"react",foes:[{slot:f.slot,name:f.name}]};
   if(cr) FXQ[at-1].kfin=1;
-  const e={side:"mine",slot:by.slot,spot:f.slot,foeName:f.name,barkU:by,barkLine:line,gap:on?((melee?KFIN_DASH:0)+KFIN_SLOW):0,kfin:K};   /* 달려드는 몫 + 슬로 모션 (2026-11-22 · 모든 처치로 2026-11-30) */
+  const e={side:"mine",slot:by.slot,spot:f.slot,foeName:f.name,barkU:by,barkLine:line,gap:0,kfin:K};
   FXQ.splice(pos,0,e); B._kfin=e;
   const hit=FXQ.slice(pos+1).find(o=>o.hit&&o.side==="foe"&&o.slot===f.slot);
-  if(hit&&on){ e._hit=hit; e._hitGap0=hit.gap!=null?hit.gap:110; hit.gap=e._hitGap0+kfinHold(K) }
+  K.foes[0].hit=hit; e._hit=hit;
+  plan(e);
 }
-/* 그 타격 뒤에 더 기다릴 몫 — 정지 + 무너짐의 대부분 (전투 속도는 줄이 곱한다) */
-function kfinHold(K){ const c=KFIN[K.kind]||KFIN.normal; return c.stop+(K.crit?55:0)+Math.round(c.col*.8) }
+/* ── 처치 결정타 시간표 (Claude-kill-impact.md, 2026-12-23) — 연출(src/fx/bark.js spotFX)은 이 값으로만 그린다 ── */
+/* 1배속 — 정지 근거리 mS · 원거리 rS, 무너짐 col, 근거리 전장 확대 zoom */
+const KFIN={normal:{mS:80,rS:40,col:253,zoom:.035},elite:{mS:102,rS:58,col:298,zoom:.055},last:{mS:129,rS:88,col:385,zoom:.082},multi:{mS:94,rS:52,col:310,zoom:.05}};
+const KFIN_TI=245, KFIN_RLEAD=180, KFIN_CRIT=36, KFIN_W=1360, KFIN_STAG={melee:24,ranged:42,react:24}, KFIN_STAG_MAX=120;
+const kfinKind=K=>K.kind==="last"?"last":K.kind==="elite"?"elite":K.foes.length>1?"multi":"normal";
+/* 줄에 적는다 — 스팟 e 의 앞당김(근거리 245 · 원거리 180 이 모자랄 때만), 데린저 총알 비행, 마지막 처치 타격 뒤의 기다림.
+   같은 칸을 여러 번 고쳐도(합쳐지는 처치 · 기술 카메라) 더했던 몫(_kAdd)을 빼고 다시 더한다 */
+function kfinPlan(e){
+  const K=e&&e.kfin; if(!K||K.only||typeof FXQ==="undefined") return;
+  const g=o=>o.gap==null?110:o.gap, add=(o,v)=>{ if(!o) return; const v0=o._kAdd||0; if(!v0&&!v) return; o.gap=Math.max(0,g(o)-v0+v); o._kAdd=v };
+  add(e,0); add(K.pj,0); K.foes.forEach(x=>add(x.hit,0));
+  const i=FXQ.indexOf(e), h0=K.foes[0].hit, j=h0?FXQ.indexOf(h0):-1;
+  const sum=(a,b)=>{ let s=0; if(a>=0&&b>a) for(let q=a;q<b;q++) s+=g(FXQ[q]); return s };
+  const m=K.mode||"react", mel=m==="melee"&&!K.near, rng=m==="ranged";
+  let ti=j>i?sum(i,j):0;
+  /* 데린저 — 총알이 맞는 때(쏜 뒤 180ms, 저격은 겨냥선 560 뒤)에 처치 타격이 오게 */
+  if(rng&&K.pj&&K.pj.derr&&j>=0){ const p=FXQ.indexOf(K.pj), fl=K.pj.derr.gun==="저격소총"?740:180, b=sum(p,j);
+    if(p>=0&&p<j&&b<fl){ add(K.pj,fl-b); ti+=fl-b } }
+  const want=mel?KFIN_TI:(rng&&!(K.tier>=1))?KFIN_RLEAD:0;   /* 원거리 앞당김은 처치 카메라 몫 — 다른 카메라(기술 강조)가 돌면 기다리지 않는다 */
+  if(j>i&&ti<want){ add(e,want-ti); ti=want }
+  /* 처치마다 — 첫 처치 타격에서 그 타격까지(dt), 간격이 없으면 엇갈림(st) */
+  let n0=0;
+  K.foes.forEach((x,k)=>{ const hj=x.hit?FXQ.indexOf(x.hit):-1; x.dt=hj>j&&j>=0?sum(j,hj):0;
+    x.st=(k>0&&!x.dt)?Math.min(KFIN_STAG_MAX,(++n0)*(KFIN_STAG[m]||24)):0 });
+  const kk=kfinKind(K), c=KFIN[kk], stop=(mel||(m==="melee")?c.mS:c.rS)+(K.crit?KFIN_CRIT:0), col=c.col;
+  const tc=ti+stop, tr=tc+Math.round(col*(m==="melee"?.68:.35)), far=Math.max(0,...K.foes.map(x=>x.dt+x.st));
+  const te=Math.max(tc+col+(K.foes.length>1?125:65)+far,tr+(m==="melee"?188:205));
+  K.T={kk,ti,stop,col,tc,tr,te};
+  /* 마지막 처치 타격 뒤 — 정지 + 무너짐의 대부분을 기다린다 (줄은 멈출 수 없다) */
+  let lh=h0, li=j; K.foes.forEach(x=>{ const q=x.hit?FXQ.indexOf(x.hit):-1; if(q>li){ li=q; lh=x.hit } });
+  if(lh) add(lh,stop+Math.round(col*.7)+K.foes.reduce((a,x)=>Math.max(a,x.st),0));
+}
 function onKill(by,f,tag){
   if(!by||!by.name||!run||run.heroes.indexOf(by)<0||!by.tag) return;
   rivalKill(by,f);   /* 나이코스 맞수 (2026-11-21) */
