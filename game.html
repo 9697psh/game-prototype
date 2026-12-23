@@ -7910,6 +7910,9 @@ body.gcmp-on #kwtip{display:none!important}
 .ftMix{flex:1;display:grid;grid-template-columns:8cqw 1fr;grid-template-rows:1fr 1fr;align-items:center}
 .ftMix .ftItems{max-height:5.18cqw;box-sizing:border-box}
 .ftBoard .ftItems:has(button:focus-visible),.ftMix .ftItems:has(button:focus-visible){scroll-padding:.3cqw}
+
+/* 장신구 카드의 그림 크기(52px)가 벼림 표시까지 키워 그림을 덮던 것 (2026-12-23, 벼림을 다시 열며) */
+.icard .ic-art .fgwrap .fgmark{width:40%;height:auto}
 </style>
 </head>
 <body>
@@ -8102,6 +8105,22 @@ function txFx(html){
   });
 }
 const rich=t=>sumBold(txFx(icoify(esc(t)))).replace(/&lt;(\/?)(b|i|u)&gt;/g,"<$1$2>");
+/* 장신구 설명 — 장신구 DB 글처럼 낱말 앞에 아이콘 (사용자 2026-12-23, 노트 「장신구 설명의 낱말 아이콘」).
+   공격력, 마법력, 보호력, 저항력은 rich 가 이미 아이콘만으로 바꾼다. 기술 설명은 rich 그대로 */
+const ITEM_WORD_IC={"최대 체력":"hp","체력":"hp","최대 마나":"mana","마나":"mana","추진력":"move"};
+const ITEM_WORD_SKIP={"감소":1,"기억":1,"집중":1,"환호":1,"고통 감내":1,"도전장":1,"손님 맞이":1};   /* 상태 그림이지만 글에서는 흔한 낱말 */
+function itemWordIco(w){
+  if(ITEM_WORD_IC[w]) return ic(ITEM_WORD_IC[w]);
+  const id=!ITEM_WORD_SKIP[w]&&typeof KW_ICON!=="undefined"&&KW_ICON[w], u=id&&typeof ICON_PNG!=="undefined"&&ICON_PNG[id];
+  return u?'<img class="ic" src="'+u+'" alt="" draggable="false">':"" }
+let ITEM_IC_RE=null;
+function richItem(t){
+  if(!ITEM_IC_RE){
+    const W=Object.keys(ITEM_WORD_IC).concat(typeof KW_ICON!=="undefined"?Object.keys(KW_ICON).filter(w=>!ITEM_WORD_IC[w]&&itemWordIco(w)):[]);
+    ITEM_IC_RE=new RegExp(W.sort((a,b)=>b.length-a.length).map(w=>w.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")).join("|")||"(?!)","g") }
+  /* 태그 밖 글자에만 — 열쇠말 <b> 안의 낱말도 글자라 같이 붙는다 */
+  const html=rich(t).replace(/최대 (<b[^>]*>)(체력|마나)<\/b>/g,"$1최대 $2</b>");   /* 「최대 」가 열쇠말 밖에 떨어져 있으면 안으로 */
+  return html.split(/(<[^>]+>)/).map(s=>s.charAt(0)==="<"?s:s.replace(ITEM_IC_RE,m=>'<span class="ikw">'+itemWordIco(m)+m+'</span>')).join("") }
 /* 대원 전용 소환물 이름 — 굵게 (수목 · 새싹 · 악마 하수인 …, 사용자 2026-10-06). 주인(owner)이 있는 SUMMONS 만.
    태그 밖의 글자만 본다 — data-kw="…" 같은 속성 안은 건드리지 않는다. 긴 이름부터 (고대수목이 수목으로 쪼개지지 않게) */
 let SUMN_RE=null;
@@ -20457,7 +20476,7 @@ function itemCard(it,own,cnt){
     <div>
       <div class="ic-n">${esc(it.n)}</div>
       <div class="ic-g">${esc([itemKind(it),it.slot,plain?"보유 "+cnt:""].filter(Boolean).join("  "))}</div>
-      <div class="ic-d">${rich(itemLive(own,it,it.d))}</div>${engHtml(it)}
+      <div class="ic-d">${richItem(itemLive(own,it,it.d))}</div>${engHtml(it)}
       ${it.rc&&!plain?`<div class="ic-rowh">조합법, 제련석 ${it.cost}</div>
         <div class="ic-row">${rc}</div>`:""}
     </div>
@@ -21778,7 +21797,7 @@ function itemHurtTick(f,amt,before){
   const h=K.h; K.hit=1;
   if(before<=f.maxHp*0.5&&itemBt(h,"biteHp")) K.bite=1;
   const need=itemBt(h,"burnEdge"); if(!need) return;
-  if(K.edge){ if(f.hp>0&&K.burned.indexOf(f)<0){ K.burned.push(f); itemPing(h,"burnEdge"); addDeb(f,"burn",2,h) } return }   /* 강화된 기술의 피해는 세지 않는다 */
+  if(K.edge){ if(f.hp>0&&K.burned.indexOf(f)<0){ K.burned.push(f); itemPing(h,"burnEdge"); addDeb(f,"burn",itemBt(h,"burnEdgeN")||2,h) } return }   /* 강화된 기술의 피해는 세지 않는다 */
   if(h.edgeOn) return;
   h.edgeAcc=(h.edgeAcc||0)+amt;
   if(h.edgeAcc>=need){ h.edgeOn=1; itemPing(h,"burnEdge"); say(`${itemSay(h,"burnEdge")} — ${h.name}의 다음 공격 기술이 타오릅니다.`,"t2") }
@@ -21807,9 +21826,9 @@ function itemHealed(u,got){
 function itemShieldGot(u,got){
   const need=u&&u.items?itemBt(u,"lythDouble"):0; if(!need||!(got>0)||typeof B==="undefined"||!B) return;
   u.lythAcc=(u.lythAcc||0)+got;
-  if(u.lythAcc>=need&&!u.lythOn){ u.lythOn=1; const d=u.def||0; itemPing(u,"lythDouble");
+  if(u.lythAcc>=need&&!u.lythOn){ u.lythOn=1; const mul=itemBt(u,"lythMul")||2, d=(u.def||0)*(mul-1); itemPing(u,"lythDouble");
     if(d>0){ bumpRnd(u,"def",d); fx({side:"mine",slot:u.slot,ring:"#8fa2c9",txt:"보호력 +"+d,cls:"shd",gap:100}) }
-    say(`${itemSay(u,"lythDouble")} — ${u.name}의 보호력이 2배가 됩니다.`,"t1") }
+    say(`${itemSay(u,"lythDouble")} — ${u.name}의 보호력이 ${mul}배가 됩니다.`,"t1") }
 }
 
 /* ── 대원 배치 후 ── 배치할 때마다 */
@@ -21822,6 +21841,10 @@ function itemPlaced(h){
   { const v=itemBt(h,"startAllShield"); if(v&&h.def>0){ itemPing(h,"startAllShield");
       allUnits().filter(u=>u.hp>0).forEach(u=>{ const g=addShield(u,h.def*v); fx({side:"mine",slot:u.slot,s:"shield",txt:"+"+g,cls:"shd",gap:60}) });
       say(`${itemSay(h,"startAllShield")} — 모든 아군 보호막 +${h.def*v}`,"t2") } }
+  { const v=itemBt(h,"startAllEsh"); if(v&&h.def>0){ itemPing(h,"startAllEsh");   /* 벼려진 전장의 함성 — 에너지 보호막 */
+      allUnits().filter(u=>u.hp>0).forEach(u=>{ u.eshield=(u.eshield||0)+h.def*v; fx({side:"mine",slot:u.slot,s:"shield",txt:"+"+h.def*v,cls:"shd",gap:60}) });
+      say(`${itemSay(h,"startAllEsh")} — 모든 아군 에너지 보호막 +${h.def*v}`,"t2") } }
+  if(itemBt(h,"alwaysTaunt")){ h.taunt=99; h.permaTaunt=1 }   /* 호각 허리띠 (벼림) — 항상 도발 */
 }
 
 /* ── 내 턴이 끝날 때 ── (heroEndOnce 안, 창조의 시침이면 두 번) */
@@ -21934,7 +21957,7 @@ function itemPing(h,key){ if(!h||!h.slot) return; itemNames(h,key).forEach(n=>fx
 const ITEM_SPENT={
  pendant:(h,it)=>it.left!=null&&it.left<=0,                   /* 고대의 펜던트 — 남은 횟수 0 */
  eshCharge:(h,it)=>eshChargeNow(it)<=0,                      /* 보호막 충전기 — 영구히 줄어 0 이 되었다. 판 전체의 값 */
- deathSave:(h,it,fight)=>fight&&!!h.deathSaveUsed,            /* 보루 — 전투당 1회 */
+ deathSave:(h,it,fight)=>fight&&!!(it.bt&&it.bt.deathSaveRnd?h.deathSaveR:h.deathSaveUsed),            /* 보루 — 전투당 1회 */
  manaTurns:(h,it,fight)=>fight&&manaTurnLeft(it)<=0,          /* 라운드 시작 후 마나 — 남은 턴 0 */
  firstSkill:(h,it,fight)=>fight&&!!h.skillUsedR,              /* 룬 단검 — 각 라운드 첫 기술을 썼다 */
  emptyDef:(h,it,fight)=>fight&&!!h.emptyDefOn,                /* 탈피 — 이번 라운드에 발동했다 */
@@ -22625,43 +22648,55 @@ function dispSelfish(tgt){
      효과 셈은 원래 장신구와 같은 길을 탄다 — 새 규칙을 만들지 않았다.
    ★ x 는 원래 글의 수만 바꿨다 (말투는 원래 장신구 그대로 · 「내 턴이 끝날 때,」 규칙은 itemWords).
    ⚠️ 검투사의 검 · 기초 마법서: 마나 — 원문의 「그만큼 … 공격/마법 피해*( )*」는 원래 효과(추가 공격력 · 마법력만큼)와 같은 것으로 읽었다 */
+/* 벼림 표 — 완성 장신구 46종 모두 (사용자 2026-12-23, 제안서 넷에서 줄마다 정함). 노트 「벼려진 장신구」.
+   st · bt 는 원래 장신구를 덮지 않고 **통째로 바꾼다** (빠진 효과는 빠진다). x 는 능력치 줄 아래 글 전부 */
 const FORGED={
- "생명소리 갑옷":{st:{maxHp:60},bt:{hpPerLv:2},x:"대원 레벨의 2배만큼 최대 체력을 추가로 얻습니다."},
- "마나흡수자":{st:{maxHp:30,maxMana:1},bt:{winHeal:50},x:"전투 종료 후 체력을 50% 회복합니다."},
- "동력 전환화":{st:{maxHp:30},bt:{moveMom:2,momShield:3}},
- "불굴의 방패":{st:{maxHp:30},bt:{negShield:10,negHeal:3},x:"부정적인 효과를 받은 후, 체력을 3 회복합니다."},
- "불타는 호각":{st:{maxHp:30},bt:{endShield:8,alwaysTaunt:1,endBurn:3},x:"항상 도발 상태가 됩니다.\n거리 2 내의 적들에게 내 턴이 끝날 때, 화상을 3 부여합니다."},
- "애곤의 발톱":{st:{maxHp:30,atk:5},bt:{lastStand:5,endShield:12},x:"체력이 50% 이하일때 에너지 보호막(추가 ⇧ )과 공격력 +5를 얻습니다. *(라운드당 1회)*"},
- "기초 마법서: 생명":{st:{maxHp:30,mag:6}},
- "초록 심장":{st:{maxHp:30,def:5},bt:{defAura:4},x:"대원 배치 후 추가 보호력의 4배만큼 에너지 보호막을 얻습니다."},
- "마나석":{st:{maxMana:2},bt:{manaTick:3},x:"3턴마다 그 턴에만 추가 마나 +1"},
- "마나 스케이트":{st:{maxMana:1},bt:{moveMom:2,manaMom:3},x:"마나를 소모할 때마다 추진력 +3"},
- "봉인된 어둠":{st:{maxMana:1},bt:{negShield:10,negMana:1}},
- "영광의 망토":{st:{maxMana:1},bt:{endShield:16,startEvade:6},x:"대원 배치 후 회피를 6 얻습니다."},
- "검투사의 검":{st:{maxMana:1,atk:7}},
- "기초 마법서: 마나":{st:{maxMana:1,mag:7}},
- "전장의 함성":{st:{maxMana:1,def:7},bt:{manaShield:3},x:"마나를 사용할 때마다 3배만큼 보호막*( )*을 얻습니다."},
- "질주":{bt:{moveMom:3,moveBlast:12},x:"내 턴에 직접 이동할 때마다 모든 적에게 피해를 12 줍니다."},
- "바람소리":{bt:{moveMom:2,negShield:10,momNeg:3}},
- "군마의 발굽":{bt:{moveMom:2,endShield:16,moveShield:4}},
- "질풍날":{st:{atk:7},bt:{moveMom:2}},
- "바람의 정령 펜던트":{st:{mag:7},bt:{moveMom:2}},
- "행군의 방패":{st:{def:7},bt:{moveMom:2}},
- "차원 생성석":{bt:{negShield:15,negEsh:4},x:"부정 보호막으로 부정적인 효과를 막을 때마다 에너지 보호막을 4 얻습니다."},
- "뿔투구":{bt:{negShield:10,endShield:16,endNeg:1}},
- "그림자 망토":{st:{atk:6},bt:{negShield:10,startEvade:6,startHide:1},x:"대원 배치 후 회피를 6 얻고, 은신 상태가 됩니다."},
- "네코럽티콘":{st:{mag:7},bt:{negShield:10,startDefDn:6},x:"대원 배치 후, 모든 적에게 보호약화 6을 부여합니다."},
- "탈피":{st:{def:5},bt:{negShield:10,emptyDef:5},x:"부정 보호막이 모두 소모된 후, 해당 라운드에서 추가 보호력을 5 얻습니다."},
- "라이티늄 흉갑":{bt:{endShield:30}},
- "장교의 증표":{st:{atk:6},bt:{endShield:16,killEsh:15},x:"소환물이 아닌 적을 처치한 후 에너지 보호막을 15 얻습니다."},
- "기초 마법서: 순회":{st:{mag:6},bt:{endShield:16,endMag:2},x:"내 턴이 2번 끝날 때마다 추가 마법력 +2"},
- "보루":{st:{def:6},bt:{endShield:16,deathSave:50},x:"치명적인 피해를 받으면, 그 피해를 무시하고 체력을 50% 회복합니다. *(라운드당 1회)*"},
- "칼리번":{st:{atk:14}},
- "쌍둥이 정령":{st:{atk:7,mag:7}},
- "검과 방패":{st:{atk:7,def:7}},
- "그리모어":{st:{mag:12}},
- "성서":{st:{mag:6,def:6},bt:{allyBuff:3},x:"다른 모든 아군이 해당 전투에서 추가 마법력과 보호력을 3 얻습니다."},
- "오토의 여분손":{st:{def:12},bt:{shieldToEsh:15},x:"내 턴이 끝날 때, 보호막 일정량을 에너지 보호막으로 강화합니다. *(최대 15)*"}
+ "생명소리 갑옷":{"st":{"maxHp":60},"bt":{"hpPerLv":2},"x":"현재 레벨의 2배만큼 최대 체력을 추가로 얻습니다."},
+ "마나흡수자":{"st":{"maxMana":1,"maxHp":30},"bt":{"winHeal":50},"x":"전투 종료 후 체력을 50% 회복합니다."},
+ "동력 전환화":{"st":{"maxHp":30},"bt":{"moveMom":1,"hpPct":30},"x":"내 턴에 이동 후 추진력 +1\n최대 체력이 30% 증가합니다."},
+ "애곤의 발톱":{"st":{"maxHp":30,"atk":5},"bt":{"endShield":6,"biteHp":2},"x":"내 턴이 끝날 때, 보호막 +6\n체력이 50% 이하인 적을 공격한 후, 최대 체력을 2 얻습니다."},
+ "기초 마법서: 생명":{"st":{"maxHp":30,"mag":3},"bt":{"hpMag":10},"x":"현재 체력의 10%만큼 추가 마법력을 얻습니다."},
+ "초록 심장":{"st":{"maxHp":30,"def":5},"bt":{"defAura":4},"x":"대원 배치 후 추가 보호력의 4배만큼 에너지 보호막을 얻습니다."},
+ "마나 스케이트":{"st":{"maxMana":1,"mag":3},"bt":{"moveMom":2,"startManaMag":1},"x":"내 턴에 이동 후 추진력 +2\n대원 배치 후, 보유한 최대 마나만큼 마법력을 얻습니다."},
+ "봉인된 어둠":{"st":{"maxMana":1,"res":14},"bt":{"leftMana":3},"x":"내 턴이 끝날 때, 남은 마나가 있다면 다음 턴에 추가 마나를 3 얻습니다."},
+ "영광의 망토":{"st":{"maxMana":1},"bt":{"endShield":8,"healBack":40},"x":"내 턴이 끝날 때, 보호막 +8\n기술을 사용하여 다른 아군의 체력을 회복시킬 때마다, 회복량의 40%만큼 회복합니다."},
+ "검투사의 검":{"st":{"maxMana":1,"atk":8},"bt":{"manaBolt":"atk"},"x":"마나를 사용할 때마다 가장 가까운 적에게 이 대원의 추가 공격력만큼 피해를 줍니다."},
+ "기초 마법서: 마나":{"st":{"maxMana":1,"mag":8},"bt":{"manaNova":3},"x":"마나를 3 사용할 때마다 모든 적에게 이 대원의 추가 마법력만큼 피해를 줍니다."},
+ "전장의 함성":{"st":{"def":14},"bt":{"startAllEsh":1},"x":"대원 배치 후, 모든 아군이 이 대원의 추가 보호력만큼 에너지 보호막을 얻습니다."},
+ "질주":{"st":{},"bt":{"moveMom":3,"moveBlast":12},"x":"내 턴에 이동 후 추진력 +3\n내 턴에 직접 이동할 때마다 모든 적에게 피해를 12 줍니다."},
+ "바람소리":{"st":{"res":10},"bt":{"moveMom":1,"momNeg":4,"momNegPair":1},"x":"내 턴에 이동 후 추진력 +1\n내 턴이 끝날 때, 추진력을 최대 4 소모하여 부정 보호막을 2개 얻습니다."},
+ "군마의 발굽":{"st":{},"bt":{"endShield":10,"moveMom":1,"frontDef":6},"x":"내 턴이 끝날 때, 보호막 +10\n내 턴에 이동 후 추진력 +1\n전열에 있을 때, 보호력을 6 얻습니다."},
+ "뿔투구":{"st":{"res":15,"def":3},"bt":{"endShield":12,"endNeg":1},"x":"내 턴이 끝날 때, 보호막 +12\n내 턴이 끝날 때, 부정 보호막 +1"},
+ "그림자 망토":{"st":{"atk":8,"res":12},"bt":{"startEvade":5,"startHide":1},"x":"대원 배치 후, 회피를 5 얻고 은신 상태가 됩니다."},
+ "네코럽티콘":{"st":{"mag":7,"res":10},"bt":{"startWound":2,"startDefDn":5},"x":"대원 배치 후, 모든 적에게 상처 2과 보호약화 5를 부여합니다."},
+ "탈피":{"st":{"def":4},"bt":{"negShield":5,"emptyDef":15},"x":"대원 배치 후 부정 보호막 +5\n이 장신구로 얻은 부정 보호막이 모두 소모된 후, 해당 라운드에서 추가 보호력을 15 얻습니다."},
+ "라이티늄 흉갑":{"st":{"def":3},"bt":{"endShield":5,"lythDouble":120,"lythMul":3},"x":"내 턴이 끝날 때, 보호막 +5\n라운드 시작 후, 보호막을 120 얻으면 가진 보호력이 3배가 됩니다. (120 남음)"},
+ "보루":{"st":{"def":6},"bt":{"deathSave":100,"deathSaveRnd":1},"x":"치명적인 피해를 받으면, 그 피해를 무시하고 체력을 전부 회복합니다. (라운드당 1회)"},
+ "칼리번":{"st":{"atk":18},"bt":{},"x":""},
+ "쌍둥이 정령":{"st":{"atk":4,"mag":4},"bt":{"killStat":4},"x":"소환물이 아닌 적을 처치 후, 해당 전투에서 추가 공격력과 마법력을 4 얻습니다."},
+ "검과 방패":{"st":{"maxHp":20,"atk":8,"def":8,"res":8},"bt":{"tauntPierce":100},"x":"도발 능력이 있는 적에게 공격 피해가 관통 +100%를 얻습니다."},
+ "그리모어":{"st":{"mag":12},"bt":{"startMark":1},"x":"대원 배치 후, 적 전장에서 체력이 가장 낮은 적에게 3턴 동안 표식을 부여합니다.\n그 적에게 이 대원의 마법 피해가 치명타로 적용됩니다."},
+ "성서":{"st":{"mag":7,"def":7},"bt":{"allyBuff":7},"x":"다른 모든 아군이 추가 마법력과 보호력을 7 얻습니다."},
+ "불굴의 각반":{"st":{"maxHp":30,"res":10},"bt":{"resHp":1,"negHeal":3},"x":"대원 배치 후, 저항력만큼 최대 체력을 추가로 얻습니다.\n부정적인 효과를 받은 후, 체력을 3 회복합니다."},
+ "호각 허리띠":{"st":{"maxHp":30},"bt":{"endShield":8,"alwaysTaunt":1,"endBurn":3},"x":"내 턴이 끝날 때, 보호막 +8\n항상 도발 상태가 됩니다.\n내 턴이 끝날 때, 거리 2 내의 적들에게 화상을 3 부여합니다."},
+ "수정관":{"st":{"maxMana":2},"bt":{"manaTick":3},"x":"3턴마다 그 턴에만 추가 마나 +1"},
+ "질풍화":{"st":{"atk":7},"bt":{"moveMom":2,"moveStat":"atk"},"x":"내 턴에 이동 후 추진력 +2\n내 턴에 이동할 때마다 그 턴에만 추가 공격력 +1"},
+ "바람의 정령 귀걸이":{"st":{"mag":7},"bt":{"moveMom":1,"moveStat":"mag"},"x":"내 턴에 이동 후 추진력 +1\n내 턴에 이동할 때마다 그 턴에만 추가 마법력 +1"},
+ "행군화":{"st":{"def":7},"bt":{"moveMom":2,"healShield":1},"x":"내 턴에 이동 후 추진력 +2\n체력을 회복한 후, 보호막을 1(기본 1 + 추가 보호력의 10%) 얻습니다."},
+ "차원의 가면":{"st":{"mag":5,"res":10},"bt":{"negShield":10,"negEsh":4},"x":"대원 배치 후, 부정 보호막 +10\n부정적인 효과를 저항하거나 부정 보호막으로 막을 때마다 에너지 보호막을 4 얻습니다."},
+ "장교의 허리띠":{"st":{"atk":10},"bt":{"endShieldAll":12},"x":"내 턴이 끝날 때, 이 장신구를 장착한 대원과 아군 소환물들에게 보호막 +12"},
+ "순회의 로브":{"st":{"mag":6},"bt":{"endShield":12,"endMag":4},"x":"내 턴이 끝날 때, 보호막 +12\n내 턴이 2번 끝날 때마다 추가 마법력 +4"},
+ "오토의 여분다리":{"st":{"def":10},"bt":{"shieldToEsh":15},"x":"내 턴이 끝날 때, 보호막 최대 15를 에너지 보호막으로 강화합니다."},
+ "현자의 두건":{"st":{"maxMana":1,"mag":6},"bt":{"killMana":2},"x":"적을 처치한 후, 그 턴에만 추가 마나 +2"},
+ "광전사의 투구":{"st":{"maxHp":24,"atk":6},"bt":{"lowAtk":10},"x":"체력이 50% 이하이면 추가 공격력 +10"},
+ "철갑 투구":{"st":{"def":6,"res":15},"bt":{"stunImm":1},"x":"기절에 면역 상태가 됩니다."},
+ "가시덤불 갑옷":{"st":{"maxHp":24,"def":6},"bt":{"thorns":8},"x":"가시 +8"},
+ "약초꾼의 바지":{"st":{"maxHp":30},"bt":{"roundHeal":8},"x":"라운드 종료 후, 체력을 8 회복합니다."},
+ "투사의 용기":{"st":{"maxHp":5,"atk":7,"def":7,"res":5},"bt":{"turnAtk":4},"x":"매 턴 첫 공격 기술의 피해량 +4"},
+ "순환의 벨트":{"st":{"maxMana":1,"atk":12},"bt":{},"x":""},
+ "룬 각인 허리띠":{"st":{"mag":6,"res":10},"bt":{"negShield":3,"negMag":3},"x":"대원 배치 후, 부정 보호막 +3\n부정적인 효과를 받거나 저항한 후, 그다음 내 턴에 추가 마법력 +3"},
+ "불꽃 도끼":{"st":{"atk":10},"bt":{"burnEdge":30,"burnEdgeN":4},"x":"적에게 공격 피해를 30 준 후, 다음 공격 기술이 강화되어 대상에게 화상을 4 부여합니다."},
+ "굶주린 송곳니":{"st":{"maxHp":18,"atk":4},"bt":{"drain":15,"hungry":10},"x":"흡수 +15%\n내 턴이 끝날 때, 최대 체력의 10% 만큼 피해를 받고 공격력을 1 얻습니다. 받는 피해량이 2% 증가합니다."}
 };
 const FORGED_PRE="벼려진 ";
 /* 원래 이름으로 표를 찾는다 (이미 벼린 것은 null) */
@@ -22671,7 +22706,7 @@ function forgedOf(n){ return (n&&n.indexOf(FORGED_PRE)!==0&&FORGED[n])||null }
 function forgeItem(it){
   const F=forgedOf(it.n); if(!F) return it;
   const def=(typeof itemDef==="function"&&itemDef(it.n))||it;
-  const o=Object.assign({},def,{st:Object.assign({},def.st||{},F.st||{}),bt:Object.assign({},def.bt||{},F.bt||{})});
+  const o=Object.assign({},def,{st:Object.assign({},F.st||def.st||{}),bt:Object.assign({},F.bt||def.bt||{})});
   if(F.x!=null) o.x=itemWords(F.x);
   o.base=def.n; o.n=FORGED_PRE+def.n; o.forged=1;
   if(it.eng&&it.eng.length) o.eng=it.eng.map(e=>Object.assign({},e));   /* 각인은 그대로 (2026-11-12 — 전에는 벼리면 사라졌다) */
@@ -23665,7 +23700,7 @@ function garHardenBody(body,why,a){
   if(GAR_HSEL>=L.length) GAR_HSEL=0;
   const who=y=>y.bag!=null?"가방":run.heroes[y.h].name;
   const card=(it,o,cls)=>`<div class="ghit${cls}"><div class="ghart">${itemIcon(it,56)}</div><div class="ghtx"><div class="ghn">${esc(it.n)}</div>
-    <div class="ghdd">${rich(itemLive(o,it,it.d))}</div>${engHtml(it)}</div></div>`;
+    <div class="ghdd">${richItem(itemLive(o,it,it.d))}</div>${engHtml(it)}</div></div>`;
   const fill=()=>{
     if(!L.length){ body.innerHTML=`<div class="ghnone">벼릴 수 있는 완성 장신구가 없습니다.</div>`+garHardenLadder(); return }
     const x=L[GAR_HSEL], it=x.it, F=forgeItem(it), o=x.bag!=null?null:run.heroes[x.h];
@@ -25645,7 +25680,7 @@ function negCut(u,k,n){
   { const ne=itemBt(u,"negEsh");
     if(ne){ u.eshield=(u.eshield||0)+ne*cut; itemFxAt("mine",u.slot,"neg") }
     if(!u.isFoe) moltUse(u,used) }   /* 탈피 — 해당 라운드 */
-  if(u.tag&&u.tag.negHeal){ healUp(u,u.tag.negHeal) }
+  { const nh=((u.tag&&u.tag.negHeal)||0)+itemBt(u,"negHeal"); if(nh) healUp(u,nh) }
   return n;
 }
 /* 은신 — 대상으로 지정할 수 없다. 이미 그 대원을 겨눈 적은 그 수만 다시 고른다 (점검 2026-10-07) */
@@ -25684,7 +25719,7 @@ function addDeb(u,k,n,src){
       s:(DEB_SND[k]&&sfxHas(DEB_SND[k]))?DEB_SND[k]:(k==="chill")?"frost":(k==="fear")?"dark":(k==="burn")?"fire":"deb"});
   say(`${u.name} ${DEBUFF[k].n}${noStack?"":" "+u.deb[k]}${
     (k==="fear"&&u.fearName)?` (${u.fearName}${jo(u.fearName,"eul")} 겨눌 수 없음)`:""}`,"t3");
-  if(u.tag&&u.tag.negHeal){ healUp(u,u.tag.negHeal) }
+  { const nh=((u.tag&&u.tag.negHeal)||0)+itemBt(u,"negHeal"); if(nh) healUp(u,nh) }
   /* 적에게 공포 — 이미 공포의 주인을 겨눠 둔 수였으면 다시 고른다 (머리 위 예고도 바로 바뀐다, 사용자 2026-10-05) */
   if(k==="fear"&&src&&u.alive&&B&&!B.foeAct&&B.foes&&B.foes.indexOf(u)>=0&&u.intent&&intentAt(u.intent,src)){
     u.intent={t:"wait"}; try{ rollIntents(true) }catch(e){} }
@@ -31536,6 +31571,7 @@ const GAME_VER="0.8";   /* 0.8 — 대체 막(고철의 무덤 · 광기의 투�
 /* 업데이트 기록 — 타이틀 오른쪽 패널. 새 줄은 배포 때 tools/changelog-add.py 가 맨 앞에 더한다 (메시지 앞에 ★ 를 두면 중요 표시).
    옛 기록은 pages 저장소의 배포 커밋에서 뽑았다 (2026-09-16). 판이 바뀐 첫 빌드는 저절로 중요 */
 const CHANGELOG=[
+ {"b": 546, "v": "0.8", "d": "2026-12-24", "t": "제안서 넷 반영: 벼림 46줄과 주둔지 벼림 다시 열기, 각인 범위와 저항력 각인, 적 강화 몫 0.004, 장신구 설명 낱말 아이콘", "big": 0},
  {"b": 545, "v": "0.8", "d": "2026-12-23", "t": "대원 처치 연출 교체: 근거리는 파고들어 베고 원거리는 대원 고정에 전장만 13px, 슬로 모션과 강한 암전 뺌", "big": 0},
  {"b": 544, "v": "0.8", "d": "2026-12-22", "t": "결정 페이지 답 넣기: 덤 칸 아무 부위, 함께 제련 중간마다 굴림, 주둔지 횟수 만든 수만큼, 완성 장신구, 원정 지도, 돌판 단추", "big": 0},
  {"b": 543, "v": "0.8", "d": "2026-12-22", "t": "전투 결과 경험치 막대 초록, 옆에 숫자", "big": 0},
@@ -33274,7 +33310,7 @@ const CHANGELOG=[
  {"b": 2, "v": "0.1", "d": "2026-09-07", "t": "필드 격자 맵, 시간/일차/오염도, 주둔지, 상점/미지의 구역 UI, 보상 36종, 디버프 시스템", "big": 0},
  {"b": 1, "v": "0.1", "d": "2026-09-07", "t": "균열 전투 프로토타입 첫 배포", "big": 1},
 ];
-const BUILD_NO=545;
+const BUILD_NO=546;
 const UI_TXT={
   title:"균 열",
   sub:"갈라진 세상을 닫으러 간다",
@@ -38731,7 +38767,7 @@ function gearTreeHtml(n){
   const into=ITEMS.filter(x=>x.rc&&x.rc.indexOf(n)>=0);
   return `<div class="gstree">${tree}</div>
     <div class="gsinfo"><div class="gsih"><b>${esc(n)}</b><span>${esc([itemKind(it),it.slot].filter(Boolean).join("  "))}</span></div>
-      <div class="gsid">${rich(itemLive(null,it,it.d))}</div>
+      <div class="gsid">${richItem(itemLive(null,it,it.d))}</div>
       ${into.length?`<div class="gsinto"><small>이것으로 만들 수 있는 것</small><div>${into.map(x=>gearNodeHtml(x.n)).join("")}</div></div>`:""}
       ${it.rc&&run.gearBack==="forge"?`<button type="button" class="gsgo">제련소에서 보기</button>`:""}</div>`;
 }
@@ -38839,8 +38875,8 @@ if(typeof document!=="undefined"&&!window.__gcmpOn){ window.__gcmpOn=1;
    화면(src/view/forge.js) · 연출(src/fx/forge-anim.js) · 유니티가 모두 `forgePlan()` 하나를 본다 — 보이는 값과 드는 값이 같다.
    ⚠️ 규칙이다 — 화면(DOM)을 만지지 않는다. 값을 치르는 것은 forge-run.js */
 
-/* 손질 재료는 열고 사치품과 주둔지 벼림만 따로 잠근다. */
-const FORGE_LOCK={luxury:true,harden:true}, FORGE_LOCK_WHY="개편에 맞추는 중이라 잠가 두었습니다.";
+/* 손질 재료는 열고 사치품만 잠근다. 주둔지 벼림은 새 벼림 표로 다시 열었다 (사용자 2026-12-23) */
+const FORGE_LOCK={luxury:true,harden:false}, FORGE_LOCK_WHY="개편에 맞추는 중이라 잠가 두었습니다.";
 const isCopyMold=it=>!!(it&&it.bt&&it.bt.copyMold);
 
 /* 만들 수 있는 것 — 일반 22, 완성 46. 표(item-table.js)에서 온다 */
@@ -41003,23 +41039,25 @@ function repMood(k){ const v=repGet(k); return v>=70?"hi":v>=50?"ok":v>=30?"lo":
    장신구 한 개(인스턴스)에 새겨진 좋은 · 나쁜 효과. it.eng = [{k:"깨짐",v:3}, …] — v 는 크기(늘 양수), 방향은 표가 정한다.
    ⚠️ 표의 장신구(ITEMS)는 여럿이 같이 쓴다 — 새기기 전에 반드시 제 몫으로 떼어 낸다 (engOwn).
    ⚠️ 능력치는 끼우고 뺄 때(equipAt · unequip) itemStats 한 곳에서 센다. 받는 피해는 engTaken 한 곳 (hurtAlly · 예고 hitOn).
-   범위 r 은 [파편, 일반, 희귀]. null 이면 그 등급에는 안 새겨진다.
-   base — 일반은 그 장신구에만, 희귀는 재료에 그 장신구가 든 것에만 (공격력 전투 검 · 마법력 전투 마법서 · 보호력 전투 방패, 사용자 2026-11-12) */
-const ENG={   /* 공격력 · 마법력 · 보호력 각인은 3배 눈금 (사용자 2026-12-22) */
+   범위 r 은 [파편, 일반, 완성]. null 이면 그 등급에는 안 새겨진다. 특수 · 전설은 완성 범위, 틀에는 안 새겨진다.
+   need — 그 능력치가 있는 장신구에만 (공격력 · 마법력 · 보호력 · 저항력, 사용자 2026-12-23. 전에는 재료에 전투 검 따위가 든 것에만) */
+const ENG={   /* 범위는 사용자 2026-12-23 (제안서 넷) */
  "깨짐":     {neg:1, st:"maxHp", r:[[1,4],[3,10],[5,15]]},
- "무딤":     {neg:1, st:"atk",   r:[null,[3,6],[6,9]], base:"전투 검"},
- "약한 기운":{neg:1, st:"mag",   r:[null,[3,6],[6,9]], base:"전투 마법서"},
- "찢어짐":   {neg:1, st:"def",   r:[null,[3,6],[6,9]], base:"전투 방패"},
+ "무딤":     {neg:1, st:"atk",   r:[null,[1,2],[2,3]], need:1},
+ "약한 기운":{neg:1, st:"mag",   r:[null,[1,2],[2,3]], need:1},
+ "찢어짐":   {neg:1, st:"def",   r:[null,[1,2],[2,3]], need:1},
  "더러움":   {neg:1, taint:1,    r:[[2,6],[4,12],[6,18]]},
  "조각남":   {neg:1, taken:1,    r:[[1,2],[2,4],[3,5]]},
+ "얇은 결":  {neg:1, st:"res",   r:[[1,3],[2,5],[4,8]], need:1},
  "단단함":   {st:"maxHp", r:[[1,4],[3,10],[5,15]]},
- "날카로움": {st:"atk",   r:[null,[3,6],[6,9]], base:"전투 검"},
- "강한 기운":{st:"mag",   r:[null,[3,6],[6,9]], base:"전투 마법서"},
- "질김":     {st:"def",   r:[null,[3,6],[6,9]], base:"전투 방패"},
+ "날카로움": {st:"atk",   r:[null,[1,2],[2,3]], need:1},
+ "강한 기운":{st:"mag",   r:[null,[1,2],[2,3]], need:1},
+ "질김":     {st:"def",   r:[null,[1,2],[2,3]], need:1},
  "깨끗함":   {taint:1,    r:[[2,6],[4,12],[6,18]]},
- "푹신함":   {taken:1,    r:[[1,2],[2,4],[3,5]]}
+ "푹신함":   {taken:1,    r:[[1,2],[2,4],[3,5]]},
+ "단단한 결":{st:"res",   r:[[1,3],[2,5],[4,8]], need:1}
 };
-const ENG_STAT={maxHp:"최대 체력",atk:"공격력",mag:"마법력",def:"보호력"};
+const ENG_STAT={maxHp:"최대 체력",atk:"공격력",mag:"마법력",def:"보호력",res:"저항력"};
 const engGi=it=>({"파편":0,"일반":1}[it&&it.g]!=null?{"파편":0,"일반":1}[it.g]:2);
 /* 그 각인이 주는 값 — 부호까지. 능력치는 나쁘면 빼고, 오염도 · 받는 피해는 나쁘면 더한다 */
 function engSigned(e){ const D=ENG[e.k]; if(!D) return 0; return D.st?(D.neg?-e.v:e.v):(D.neg?e.v:-e.v) }
@@ -41030,10 +41068,12 @@ function engLine(e){ const D=ENG[e.k]; if(!D) return "";
 /* 제 몫으로 — 표의 장신구를 같이 쓰고 있으면 떼어 낸다 (등롱 satanLanternKill 과 같은 꼴) */
 function engOwn(it){ if(!it) return it; const c=JSON.parse(JSON.stringify(it)); c.own=1; return c }
 function engPut(it,k,v){ if(!it||!ENG[k]||!(v>0)) return; const L=it.eng=it.eng||[]; const x=L.find(e=>e.k===k); if(x) x.v+=v; else L.push({k:k,v:v}) }
-/* 그 장신구에 새겨질 수 있는 각인 — 등급 · 바탕 장신구 조건 */
+/* 그 장신구에 새겨질 수 있는 각인 — 등급 · 능력치 조건. 틀에는 안 새겨진다 */
+const engHasSt=(it,st)=>((it&&it.st&&it.st[st])||0)>0;
 function engCan(it,neg){
-  const gi=engGi(it), on=b=>gi===1?it.n===b:gi===2?(it.rc||[]).indexOf(b)>=0:false;
-  return Object.keys(ENG).filter(k=>{ const D=ENG[k]; return !!D.neg===!!neg&&D.r[gi]&&(!D.base||on(D.base)) }) }
+  if(!it||it.g==="틀") return [];
+  const gi=engGi(it);
+  return Object.keys(ENG).filter(k=>{ const D=ENG[k]; return !!D.neg===!!neg&&D.r[gi]&&(!D.need||engHasSt(it,D.st)) }) }
 /* 무작위로 n 개 새긴다 — 새긴 이름들을 돌려준다 */
 function engRoll(it,neg,n){
   const out=[]; for(let i=0;i<n;i++){ const L=engCan(it,neg); if(!L.length) break;
@@ -44125,7 +44165,7 @@ function drawShop(app){
         <div class="shic">${rewardIcon(it)}</div>
         <span class="shp">${esc(it.g)} 장신구</span></div>`);
       c.onmouseenter=()=>shopTipShow(stage,c.querySelector(".shic"),
-        `<b>${esc(it.n)}</b><i>${esc(it.mold?"틀":itemKind(it)+" 장신구")}</i><p>${rich(it.d||"")}</p>${recipeHtml(it)}`);
+        `<b>${esc(it.n)}</b><i>${esc(it.mold?"틀":itemKind(it)+" 장신구")}</i><p>${richItem(it.d||"")}</p>${recipeHtml(it)}`);
       c.onmouseleave=shopTipHide;
       c.onclick=()=>{ shopTipHide(); run.pickBar=null;
         itemGained(it); pending={stage:"hero",list:[],item:it,hero:null,back:"shop"}; view="item"; render() };
@@ -44157,7 +44197,7 @@ function drawShop(app){
         <span class="shp">${resIcon("gold")} ${px}<i>${esc(x.bag?"가방":x.h.name)}</i></span>
         ${on?`<em>한 번 더 누르면 팝니다</em>`:""}</div>`);
       c.onmouseenter=()=>shopTipShow(stage,c.querySelector(".shic"),`<b>${esc(x.it.n)}</b><i>${esc(x.it.mold?"틀":itemKind(x.it)+" 장신구")}, ${esc(x.bag?"가방":x.h.name+" 착용")}</i>
-        <p>${rich(x.it.d||"")}</p>${recipeHtml(x.it)}<em>${resIcon("gold")} ${px} 에 팝니다. 되돌릴 수 없습니다.</em>`);
+        <p>${richItem(x.it.d||"")}</p>${recipeHtml(x.it)}<em>${resIcon("gold")} ${px} 에 팝니다. 되돌릴 수 없습니다.</em>`);
       c.onmouseleave=shopTipHide;
       c.onclick=()=>{ shopTipHide(); sellItem(i) };
       bl.appendChild(c);
@@ -47214,13 +47254,15 @@ function foeSet0(kind){
 }
 let B_ENC=null;   /* 방금 고른 조합 이름 — 전투 기록에 적는다 */
 /* 대원이 강해진 만큼 적도 따라온다 */
+/* 능력치 몫 — 3배 눈금으로 능력치가 커져 0.012 에서 0.004 로 (사용자 2026-12-23, 노트 「계수제」) */
+const PP_ST=0.004;
 function partyPower(){
   if(!run||!run.heroes.length) return 1;
   const n=run.heroes.length;
   const lv=run.heroes.reduce((a,h)=>a+h.lv,0)/n;
   const st=run.heroes.reduce((a,h)=>a+h.atk+h.mag+h.def,0)/n;
   const hp=run.heroes.reduce((a,h)=>a+h.maxHp,0)/n;
-  return 1+(lv-1)*0.11+st*0.012+Math.max(0,hp-22)*0.006;
+  return 1+(lv-1)*0.11+st*PP_ST+Math.max(0,hp-22)*0.006;
 }
 /* ── 난이도 배수 두 가지 ─────────────────────────────────────────────
    FIELD_MULT  구역이 바뀔 때 한 번 밟는 계단. 구역 안에서는 움직이지 않는다.
@@ -47277,8 +47319,8 @@ function topRewardN(){
 function topRewardMult(){ return 1+topRewardN()*TOP_RW_GAIN }
 function bossPower(f){
   const lv=BOSS_LV[Math.min(f,BOSS_LV.length-1)];
-  const st=(lv-1)*0.7, hp=22+2.3*(lv-1);
-  return 1+(lv-1)*0.11+st*0.012+Math.max(0,hp-22)*0.006;
+  const st=(lv-1)*2.1, hp=22+2.3*(lv-1);   /* 상상한 능력치도 3배 눈금 — 우두머리 세기는 그대로 */
+  return 1+(lv-1)*0.11+st*PP_ST+Math.max(0,hp-22)*0.006;
 }
 /* 강화를 덜 받는 적 — 1 이면 그대로, 0.7 이면 강화 몫의 70% 만 (사용자 2026-10-14).
    ⚠️ 소환으로 수가 불어나는 적에만 쓴다. 덩굴은 기생으로 저를 또 부른다 */
@@ -47802,7 +47844,7 @@ const ROUND_RESET={
      독서 중첩 · 축복 · 회피 · 산들바람 무료 · 탄알 · 비늘 조각 · 어둠 조각 · 음율란 · 순환의 선율 · 독소 침 */
   read:0, blessed:0, evade:0, evadeTmp:0, free:0, endCount:0, endMagN:0,
   /* 장신구의 셈 (item-abil.js) — 라운드마다 */
-  skillUsedR:0, atkTurn:0, edgeAcc:0, edgeOn:0, novaAcc:0, lythAcc:0, lythOn:0, hungryN:0, leftManaNext:0, negMagNext:0, moltLeft:0,
+  skillUsedR:0, atkTurn:0, edgeAcc:0, edgeOn:0, novaAcc:0, lythAcc:0, deathSaveR:0, lythOn:0, hungryN:0, leftManaNext:0, negMagNext:0, moltLeft:0,
   limBonus:{},   /* evadeTmp — 다음 턴에 사라지는 회피 몫 (라이티늄 지팡이 축복) */
   taunt:0, tauntDefOn:0, emptyDefOn:0,   /* 도발 — 특별한 말이 없으면 라운드가 바뀔 때 풀린다 · 탈피 — 해당 라운드 (사용자 2026-10-06) */ ammo:5, scale:0, scaleTurn:0, tunes:[], encore:0, venom:0,
   /* 레이 — 태세와 구체 셈은 라운드마다 (노트 : 「해당 라운드 동안」, 2026-10-21).
@@ -56424,7 +56466,8 @@ function dashPlan(h,mom){
   dashRuns(h).forEach(([mx,mu])=>{ const use=Math.min(mx,left); left-=use; out.push({use:use,v:use*mu}) });
   return {runs:out, use:out.reduce((a,x)=>a+x.use,0), v:out.reduce((a,x)=>a+x.v,0)};
 }
-const momNegUse=(h,mom)=>Math.min(itemBt(h,"momNeg"),Math.max(0,mom||0));
+const momNegUse=(h,mom)=>{ const u=Math.min(itemBt(h,"momNeg"),Math.max(0,mom||0)); return itemBt(h,"momNegPair")?u-u%2:u };
+const momNegGot=(h,use)=>itemBt(h,"momNegPair")?use/2:use;   /* 벼려진 바람소리 — 추진력 2 마다 부정 보호막 1 */
 function endShieldAhead(){
   /* 보호약화 — addShield 와 같게. 다만 **턴이 끝날 때 한 칸 먼저 준 뒤**(tickDebEnd) 보호막이 붙으므로
      지금 1 이면 붙을 때는 0 이라 반이 안 깎인다 (사용자 2026-10-09) */
@@ -60891,8 +60934,8 @@ function hurtAlly(f,t,raw,label,el,evMsg,pierce,ownFx){   /* evMsg — 회피했
     fx({side:"mine",slot:t.slot,ring:"#8f5fd0",txt:"불사",cls:"crit",glow:1,gap:80});
     say(`불사 — ${t.name}${jo(t.name,"ig")} 전장의 감염 ${burn}${jo(String(burn),"eul")} 태워 체력 ${t.hp}로 일어섭니다.`,"t1");
   }
-  else if(!t.deathSaveUsed&&itemBt(t,"deathSave")&&d>=t.hp){
-    t.deathSaveUsed=1; d=0; raw=0; itemFxAt("mine",t.slot,"rampart",420);
+  else if(!(itemBt(t,"deathSaveRnd")?t.deathSaveR:t.deathSaveUsed)&&itemBt(t,"deathSave")&&d>=t.hp){
+    if(itemBt(t,"deathSaveRnd")) t.deathSaveR=1; else t.deathSaveUsed=1;   /* 벼려진 보루 — 라운드당 */ d=0; raw=0; itemFxAt("mine",t.slot,"rampart",420);
     healUp(t,Math.round(t.maxHp*itemBt(t,"deathSave")/100));
     fx({side:"mine",slot:t.slot,ring:"#7fd39a",txt:"버팀",cls:"crit",gap:80});
     say(`${itemSay(t,"deathSave")} — ${t.name}${jo(t.name,"ig")} 쓰러지지 않습니다.`,"t1");
@@ -61296,7 +61339,7 @@ function heroEndOnce(h,bump){
     { const en=itemBt(h,"endNeg"); if(en){ negGain(h,en); bump(); itemPing(h,"endNeg");
         fx({side:"mine",slot:h.slot,s:"guard",ring:"#7fd39a",txt:"부정 보호막 "+h.negShield,cls:"shd",gap:150}) }
       const mn=itemBt(h,"momNeg");
-      if(mn&&h.mom>0){ const use=momNegUse(h,h.mom); h.mom-=use; negGain(h,use); bump(); itemPing(h,"momNeg");
+      if(mn&&h.mom>0&&momNegUse(h,h.mom)>0){ const use=momNegUse(h,h.mom); h.mom-=use; negGain(h,momNegGot(h,use)); bump(); itemPing(h,"momNeg");
         fx({side:"mine",slot:h.slot,s:"guard",ring:"#7fd39a",txt:"부정 보호막 "+h.negShield,cls:"shd",gap:150}) }
       const em=itemBt(h,"endMag");
       if(em){ h.endMagN=(h.endMagN||0)+1;
@@ -62489,7 +62532,7 @@ function incomingCard(it){
     <div class="ub-tag">${esc(it.g)} 장신구 획득</div>
     <div class="ub-i">${rewardIcon(it)}</div>
     <div class="ub-n">${esc(it.n)}</div>
-    <div class="ub-d">${rich(it.d)}</div>${engHtml(it)}</div>`);   /* 각인 · 각인서에 적힌 각인 (2026-11-17) */
+    <div class="ub-d">${richItem(it.d)}</div>${engHtml(it)}</div>`);   /* 각인 · 각인서에 적힌 각인 (2026-11-17) */
 }
 /* 가방으로 빨려 들어가는 연출 */
 function flyToBag(){
@@ -62518,7 +62561,7 @@ function drawItem(app){
     pending.list.forEach(it=>{
       const c=el(`<div class="rw${gcls(it.g)} kw" data-item="${esc(it.n)}"><div class="rwi">${rewardIcon(it)}</div>
         <div class="g">${esc(it.g)} 장신구</div>
-        <b>${esc(it.n)}</b><p>${rich(it.d)}</p>${recipeHtml(it)}</div>`);
+        <b>${esc(it.n)}</b><p>${richItem(it.d)}</p>${recipeHtml(it)}</div>`);
       c.onclick=()=>{ pending.item=it; pending.stage="hero"; render() };
       row.appendChild(c);
     });
@@ -62549,7 +62592,7 @@ function drawItem(app){
   const row=el(`<div class="rewards"></div>`);
   const can=itemSwaps(h,pending.item);   /* 빼면 자리가 나는 것만 — 부위가 정해진 것은 같은 부위와 */
   h.items.forEach((it,idx)=>{ if(can.indexOf(idx)<0) return;
-    const c=el(`<div class="rw kw" data-item="${esc(it.n)}"><div class="rwi">${rewardIcon(it)}</div><div class="g">${esc(itemKind(it))}</div><b>${esc(it.n)}</b><p>${rich(it.d)}</p>${recipeHtml(it)}</div>`);
+    const c=el(`<div class="rw kw" data-item="${esc(it.n)}"><div class="rwi">${rewardIcon(it)}</div><div class="g">${esc(itemKind(it))}</div><b>${esc(it.n)}</b><p>${richItem(it.d)}</p>${recipeHtml(it)}</div>`);
     c.onclick=()=>{ if(it.bind){ toast(`${it.n}${jo(it.n,"eun")} 벗을 수 없습니다.`); return }
       const old=unequip(h,idx); if(old) toBag(old);
       equip(h,pending.item); SFX.play("summon");
