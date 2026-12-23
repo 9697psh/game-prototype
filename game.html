@@ -4734,6 +4734,8 @@ body.vbattle .sk .skmore,body.vbattle .sk .fullx{display:none}
 .bfstage .field.kimp.kgold .slot.k-hero,.bfstage .field.kimp.kgold .slot.k-dead{transform:translateX(-50%)}
 .bfstage .field.kimp .slot:not(.k-hero):not(.k-dead){opacity:.91;filter:brightness(.73)}
 .bfstage .field.kimp::before{background:radial-gradient(ellipse 75% 65% at 50% 60%,rgba(0,0,0,0) 40%,rgba(0,0,0,.17));animation:kimpDim .16s ease-out both}
+/* 종족별 처치 소멸 (kill-race-v4, 2026-12-24) — 캔버스(.kdeath)가 그 몸을 대신 그리는 동안 원래 칸은 가린다 */
+#foeSide .slot.kgone .art,#foeSide .slot.kgone .no,#foeSide .slot.kgone .ublw,#foeSide .slot.kgone .intentbar,#foeSide .slot.kgone .st,#foeSide .slot.kgone .tier,#foeSide .slot.kgone .hitpv{visibility:hidden}
 .bfstage .field.kimp.kout::before{animation:kimpUndim .18s ease-in both}
 .bfstage .field.kimp.kout .slot:not(.k-hero):not(.k-dead){opacity:1;filter:none}
 @keyframes kimpUndim{from{opacity:1}to{opacity:0}}
@@ -11151,7 +11153,8 @@ function playFX(o){
   if(o.dieDone){ const f=o.dieDone, c=ctrOf("foe",o.slot);   /* 쓰러짐 — 흐려지며 칸에서 빠진다 */
     if(f&&f.name==="콜로서스") colDeathFX(f);   /* 머리가 떨어져 잔해로 (사용자 2026-10-07) */
     if(f&&/^폐기물 더미/.test(f.name)&&typeof resBossDeathFX==="function") resBossDeathFX(f,c);   /* 죽음 자세 · 핵 잔불 소멸 (2026-10-29) */
-    if(c&&c.e) c.e.classList.add(f&&f.obolShip?"obolscatter":"fall");   /* 오볼의 유령선 — 흩어지며 (2026-10-31) */
+    const kd=typeof kdOnDie==="function"&&kdOnDie(f,o.slot);   /* 종족별 소멸 (kill-race-v4) — 캔버스가 그 몸을 대신 그리면 옛 흐려짐은 걸지 않는다 */
+    if(c&&c.e&&!kd) c.e.classList.add(f&&f.obolShip?"obolscatter":"fall");   /* 오볼의 유령선 — 흩어지며 (2026-10-31) */
     /* 처치 임팩트(.field.kimp)가 도는 동안은 다시 그리지 않는다 — 판을 새로 그리면 임팩트가 중간에 끊긴다 (2026-10-03) */
     const tidy=(n)=>{ if((document.querySelector(".field.kimp")||f.dieWait)&&n<40){ setTimeout(()=>tidy(n+1),100); return }   /* dieWait — 제 마지막 연출이 끝날 때까지 칸에 남는다 (초월체, 2026-10-13) */
       if(f.dieHold){ f.dieHold=0; const a=foeViewActive(), v=a&&a.units.get(f); if(v) v.dieHold=0; f.hpShow=null; f.dash=0; if(B&&!B.over) render() } };
@@ -31527,6 +31530,7 @@ const GAME_VER="0.8";   /* 0.8 — 대체 막(고철의 무덤 · 광기의 투�
 /* 업데이트 기록 — 타이틀 오른쪽 패널. 새 줄은 배포 때 tools/changelog-add.py 가 맨 앞에 더한다 (메시지 앞에 ★ 를 두면 중요 표시).
    옛 기록은 pages 저장소의 배포 커밋에서 뽑았다 (2026-09-16). 판이 바뀐 첫 빌드는 저절로 중요 */
 const CHANGELOG=[
+ {"b": 548, "v": "0.8", "d": "2026-12-24", "t": "종족별 처치 소멸 (kill-race-v4): 악마 보랏빛 적붉은 잿불, 정령 사각 도트, 골렘 기계 분해, 초월체 별빛 궤도, 인간 야수 망자 망령 쓰러짐, 명중은 정지 후 감속", "big": 0},
  {"b": 547, "v": "0.8", "d": "2026-12-24", "t": "주둔지 개편: 건물 넷을 탭으로, 은화로 바로 강화, 강화 확인창, 주둔지 안 제련소와 공사 없앰", "big": 0},
  {"b": 546, "v": "0.8", "d": "2026-12-24", "t": "제안서 넷 반영: 벼림 46줄과 주둔지 벼림 다시 열기, 각인 범위와 저항력 각인, 적 강화 몫 0.004, 장신구 설명 낱말 아이콘", "big": 0},
  {"b": 545, "v": "0.8", "d": "2026-12-23", "t": "대원 처치 연출 교체: 근거리는 파고들어 베고 원거리는 대원 고정에 전장만 13px, 슬로 모션과 강한 암전 뺌", "big": 0},
@@ -33267,7 +33271,7 @@ const CHANGELOG=[
  {"b": 2, "v": "0.1", "d": "2026-09-07", "t": "필드 격자 맵, 시간/일차/오염도, 주둔지, 상점/미지의 구역 UI, 보상 36종, 디버프 시스템", "big": 0},
  {"b": 1, "v": "0.1", "d": "2026-09-07", "t": "균열 전투 프로토타입 첫 배포", "big": 1},
 ];
-const BUILD_NO=547;
+const BUILD_NO=548;
 const UI_TXT={
   title:"균 열",
   sub:"갈라진 세상을 닫으러 간다",
@@ -52406,7 +52410,10 @@ function bark(u,cat,force,quiet){
    · 반응(react) — 도트 · 반격 등 직접 동작이 어색한 처치 : 대상 반응만.
    · 그슨대 조명(only) — 처치가 아니다 : 옛 암전 그대로 (konly).
    · 다른 카메라(대원 기술 강조 tier≥1 · 적 행동 강조 · 클릭 확대)가 돌 때는 처치 카메라를 겹치지 않는다.
-   · 다시 그려져도(render) killSync 가 지난 시간에서 잇는다. 전투가 끝나거나 화면을 떠나면 다 걷는다(kfinClear) */
+   · 다시 그려져도(render) killSync 가 지난 시간에서 잇는다. 전투가 끝나거나 화면을 떠나면 다 걷는다(kfinClear)
+   ═══ kill-race-v4 (사용자 2026-12-24) — 명중은 「정지 후 감속」(kfinWarp), 대상은 종족별 소멸(src/fx/kill-race.js 캔버스).
+   · 근거리는 미세한 확대 · 충격(시안 shock) · 배경 암전 · 피격 강조 · 짧은 칼자국. 원거리 · 반응은 칼자국 없이.
+   · 종족이 없거나 제 쓰러짐이 있는 적은 v2 의 지움(kfinFoeKeys) 그대로 */
 /* 시간표(KFIN · kfinPlan)는 규칙 쪽 src/rules/hurt.js — 화면을 안 만지는 계산이라 (엔진 경계) */
 const KFIN_RM=typeof matchMedia==="function"&&matchMedia("(prefers-reduced-motion: reduce)").matches;
 let K_FIN=null;
@@ -52446,7 +52453,12 @@ function spotFX(slot,foeSlot,foeName,barkU,barkLine,kf){
   const kk=barkU&&!barkU.isFoe&&run&&run.heroes.indexOf(barkU)>=0&&skinOn(barkU.name), KL=kk&&kk.kill;   /* 외형 처치 연출 (집행관, 2026-10-03) */
   const T=o.only?KFIN_ONLY:o.T, sp=(typeof SPD==="number"&&SPD>0)?SPD:1, w=v=>Math.max(0,Math.round(v*sp));
   const cam=!o.only&&!KFIN_RM&&!kfinOtherCam()&&(o.mode==="melee"&&!o.near||o.mode==="ranged");
-  K_FIN={battle:B,at:Date.now(),hero:slot,o:o,T:T,sp:sp,KL:KL,cam:cam,anims:{},timers:[],paused:[],geo:null,ghosts:{}};
+  K_FIN={battle:B,at:Date.now(),hero:slot,o:o,T:T,sp:sp,KL:KL,cam:cam,anims:{},timers:[],paused:[],geo:null,ghosts:{},kd:[]};
+  /* 종족별 소멸 — 몸마다 제 맞는 때(dt · st)부터, 감속은 첫 명중의 시계를 함께 쓴다. 칼자국은 근거리 첫 대상에만 (외형 처치 그림이 있으면 빼고) */
+  if(!o.only&&typeof kdStart==="function"){ const at=K_FIN.at+Math.round(T.ti*sp), noKL=!(KL&&(KL.sheet||KL.mark||KL.bloom||KL.banner));
+    o.foes.forEach((x,i)=>{ const u=kfinUnitAt(x.slot,x.name); if(!u) return;
+      if(kdStart(u,{slot:x.slot,at,sp,S:KFIN_RM?-1:T.stop,off:(x.dt||0)+(x.st||0),cut:i===0&&o.mode==="melee"&&!KFIN_RM&&noKL,crit:o.crit,fixed:kfinFixed(x.name)}))
+        K_FIN.kd.push(x.slot) }) }
   kfinSync();
   const A=K_FIN, tm=(fn,ms)=>A.timers.push(setTimeout(()=>{ if(K_FIN===A) fn() },w(ms)));
   /* 근거리 — 136ms(명중 245 기준)에 공격 자세, 복귀가 끝날 때까지 */
@@ -52457,7 +52469,7 @@ function spotFX(slot,foeSlot,foeName,barkU,barkLine,kf){
     const f2=document.querySelector(".bfstage .field")||document.querySelector(".field");
     if(f2&&f2.getAnimations&&!KFIN_RM){ const L=f2.getAnimations({subtree:true}).filter(x=>!x._kf&&!x._act&&x.playState==="running");
       L.forEach(x=>{ try{ x.pause(); A.paused.push(x) }catch(e){} });
-      A.timers.push(setTimeout(()=>kfinResume(A),w(T.stop))) }
+      A.timers.push(setTimeout(()=>kfinSlow(A),w(T.stop))) }
     if(KL&&KL.pose) setPose("mine",slot,KL.pose,w(T.stop+T.col+300));
     const b=ctrOf("foe",o.foes[0].slot);
     if(KL&&b&&b.e){ const rr=b.e.getBoundingClientRect(), a=ctrOf("mine",slot);
@@ -52477,14 +52489,27 @@ function spotFX(slot,foeSlot,foeName,barkU,barkLine,kf){
 }
 /* 계획 없이 온 칸(줄 밖에서 바로 부른 것) — 반응만, 앞당김 없이 */
 function kfinPlanLate(K){
-  const kk=kfinKind(K), c=KFIN[kk], stop=c.rS+(K.crit?KFIN_CRIT:0), tc=stop, tr=tc+Math.round(c.col*.35);
+  const kk=kfinKind(K), c=KFIN[kk], stop=c.rS+(K.crit?KFIN_CRIT:0), tc=stop;
   K.mode=K.mode||"react"; K.foes.forEach(x=>{ x.dt=x.dt||0; x.st=x.st||0 });
-  K.T={kk,ti:0,stop,col:c.col,tc,tr,te:Math.max(tc+c.col+65,tr+205)};
+  K.T={kk,ti:0,stop,col:c.col,tc,tr:Math.round(kfinUnwarp(109,stop)),te:Math.max(Math.round(kfinUnwarp(332,stop)),tc+c.col+65)};
 }
-function kfinResume(A){ (A.paused||[]).forEach(x=>{ try{ if(x.playState==="paused") x.play() }catch(e){} }); A.paused=[] }
+function kfinResume(A){ (A.paused||[]).forEach(x=>{ try{ if(x.playState==="paused") x.play() }catch(e){} }); A.paused=[];
+  (A.slowed||[]).forEach(x=>{ try{ x.playbackRate=1 }catch(e){} }); A.slowed=[] }
+/* 정지가 풀리면 — 0.3배속 210ms, 100ms 에 걸쳐 제 속도 (kfinWarp 와 같은 꼴) */
+function kfinSlow(A){
+  const L=A.paused||[]; A.paused=[]; A.slowed=L;
+  L.forEach(x=>{ try{ x.playbackRate=.3; if(x.playState==="paused") x.play() }catch(e){} });
+  for(let r=25;r<=KFIN_RAMP;r+=25) A.timers.push(setTimeout(()=>L.forEach(x=>{ try{ x.playbackRate=Math.min(1,.3+.7*r/KFIN_RAMP) }catch(e){} }),Math.round((KFIN_SLOW+r)*A.sp)));
+}
+/* 죽은 그 몸 — 지금 그 칸에 보이는 것, 아니면 판의 죽은 적 (되살아났으면 없음) */
+function kfinUnitAt(sl,nm){
+  const v=typeof foeViewAt==="function"?foeViewAt("foe",sl):null; let u=v&&(v._viewReal||v);
+  if(!u||u.name!==nm) u=((B&&B.foes)||[]).find(q=>q.slot===sl&&q.name===nm&&!(q.alive&&q.hp>0))||null;
+  return u&&!(u.alive&&u.hp>0)?u:null;
+}
 const kfinDeadArt=n=>{ try{ const set=PNG_SPRITE[skinSprite(n)]; return !!(set&&set.dead) }catch(e){ return false } };
 /* 제 쓰러짐이 따로 있는 적 — 잔해 · 머리 떨어짐 · 흩어짐 : 그것을 우선한다 (밝기 정지만) */
-const kfinOwnDeath=n=>{ const D=(typeof FOE!=="undefined"&&FOE[n])||{}; return !!(D.wreck||n==="콜로서스"||/^폐기물 더미/.test(n||"")) };
+const kfinOwnDeath=n=>{ const D=(typeof FOE!=="undefined"&&FOE[n])||{}; return !!(D.wreck||n==="콜로서스"||n==="마력의 초월체"||/^폐기물 더미/.test(n||"")) };   /* 마력의 초월체 — 떨림 · 한마디 · 뻥까지 몸이 남는다 (hurt.js dieWait) */
 const kfinFixed=n=>{ const D=(typeof FOE!=="undefined"&&FOE[n])||{}; return !!(D.noMove||D.still) };
 /* 한 몸의 움직임 — 판이 다시 그려져도 지난 시간에서 (foeFocusPlay 와 같은 꼴) */
 function kfinPlay(key,el,keys,dur,origin,pseudo){
@@ -52498,14 +52523,14 @@ function kfinPlay(key,el,keys,dur,origin,pseudo){
 }
 /* 근거리 공격자 — 뒤로 무게 → 파고듦 → 명중 → +6px → 버팀 → 복귀 (1배속 ms 로 뽑고 길이에 SPD 를 곱한다) */
 function kfinHeroKeys(T,reach,sc,zoom){
-  const n=60, tot=T.te, d0=T.ti-KFIN_TI, back=13*sc, push=6*sc*Math.sign(reach||1), out=[];
-  for(let i=0;i<=n;i++){ const t=tot*i/n, u=t-d0; let x=0,y=0;
+  const n=90, tot=T.te, d0=T.ti-KFIN_TI, back=13*sc, push=4*sc*Math.sign(reach||1), out=[];
+  for(let i=0;i<=n;i++){ const t=tot*i/n, u=t-d0, a=kfinWarp(t-T.ti,T.stop), ret=t>T.ti?kfSm((a-109)/231):0; let x=0,y=0;
     if(u<=0) x=0;
     else if(u<=84) x=-back*Math.sign(reach||1)*kfSm(u/84);
     else if(t<=T.ti){ const v=(u-84)/(KFIN_TI-84), b0=-back*Math.sign(reach||1); x=b0+(reach-b0)*kfOut(v,1.6); y=-8*sc*Math.sin(Math.PI*v) }
-    else { x=reach+push*kfOut((t-T.tc)/105); if(t>T.tr) x*=1-kfSm((t-T.tr)/188) }
+    else { x=(reach+push*kfSm(a/55))*(1-ret); y=-4*sc*Math.sin(Math.PI*ret) }
     const k={offset:i/n,translate:`${x.toFixed(1)}px ${y.toFixed(1)}px`};
-    if(zoom){ let z=1+.095*kfSm((u-96)/139); if(t>T.tr) z=1+(z-1)*(1-kfSm((t-T.tr)/188)); k.scale=z.toFixed(4) }
+    if(zoom){ const z=1+.045*kfSm((u-96)/139)*(1-ret); k.scale=z.toFixed(4) }
     out.push(k) }
   return out;
 }
@@ -52535,11 +52560,12 @@ function kfinFoeKeys(A,x,W,H){
 }
 /* 전장 — 근거리 : 약한 확대(종류마다) + 치명타 수직 충격 / 원거리 : 적 쪽 수평 13px. 배경도 같은 좌표로 */
 function kfinFieldKeys(A,W){
-  const o=A.o, T=A.T, sc=A.sc, n=48, out=[], mel=o.mode==="melee", zmax=KFIN[T.kk].zoom, dir=A.dir||1;
-  const amp=o.crit?(T.kk==="last"?3:5)*sc:0, ps=Math.min(120,T.ti*.5);
+  const o=A.o, T=A.T, sc=A.sc, mel=o.mode==="melee", n=mel?120:48, out=[], zmax=KFIN[T.kk].zoom, dir=A.dir||1;
+  const amp=2.6*sc*1.16*(o.crit?1.5:1), ps=Math.min(120,T.ti*.5);
   for(let i=0;i<=n;i++){ const t=T.te*i/n; let z=1,x=0,y=0;
-    if(mel){ z=1+zmax*kfSm(t/145)*(1-kfSm((t-T.tr)/183));
-      const k=(t-T.tc)/155; if(amp&&k>=0&&k<=1) y=amp*Math.cos(k*3*Math.PI)*(1-k)*(1-k) }
+    if(mel){ const a=kfinWarp(t-T.ti,T.stop);
+      z=1+zmax*kfSm((t-T.ti+139)/139)*(1-kfSm((a-69)/289));
+      if(t>=T.ti){ const sh=amp*Math.cos(a*.079)*Math.exp(-a/57); x=dir*sh; y=-sh*.5 } }
     else { const b=t-T.tc; x=-dir*13*sc*kfSm((t-ps)/Math.max(1,T.ti-ps))*(1-kfSm((b-35)/Math.max(1,T.te-T.tc-35))) }
     out.push({offset:i/n,z,x,y}) }
   return out;
@@ -52551,9 +52577,10 @@ function kfinSync(){
   const o=A.o, T=A.T, sp=A.sp, w=v=>Math.max(1,Math.round(v*sp));
   fld.classList.add("kimp"); if(o.only) fld.classList.add("konly"); if(A.KL&&A.KL.tone) fld.classList.add("k"+A.KL.tone);
   const h=ctrOf("mine",A.hero); if(h&&h.e) h.e.classList.add("k-hero");
+  const kd=sl=>A.kd&&A.kd.indexOf(sl)>=0;
   o.foes.forEach(x=>{ const c=ctrOf("foe",x.slot); if(!c||!c.e) return; c.e.classList.add("k-dead");
-    /* 쓰러진 적이 이미 치워졌다 — 그 자리에 피격 자세로 다시 세운다 (빈 칸이면) */
-    if(!c.e.querySelector(".art")&&x.name){ const g=el(`<div class="art spotdead">${figure(x.name,kfinDeadArt(x.name)?"dead":"hurt")}</div>`); c.e.appendChild(g) } });
+    /* 쓰러진 적이 이미 치워졌다 — 그 자리에 피격 자세로 다시 세운다 (빈 칸이면. 종족 소멸은 캔버스가 이어 그린다) */
+    if(!kd(x.slot)&&!c.e.querySelector(".art")&&x.name){ const g=el(`<div class="art spotdead">${figure(x.name,kfinDeadArt(x.name)?"dead":"hurt")}</div>`); c.e.appendChild(g) } });
   if(o.only) return;
   const st=fld.closest(".bfstage"), W=st?st.clientWidth:1200;
   A.sc=W/KFIN_W;
@@ -52569,9 +52596,13 @@ function kfinSync(){
     kfinPlay("hero",art,kfinHeroKeys(T,A.reach,A.sc,zoom),w(T.te),"50% 100%");
   }
   /* 대상 */
-  o.foes.forEach((x,i)=>{ const c=ctrOf("foe",x.slot); if(!c||!c.e) return;
+  o.foes.forEach((x,i)=>{ const c=ctrOf("foe",x.slot); if(!c||!c.e||kd(x.slot)) return;
     const art=c.e.querySelector(".art"); if(!art) return;
     kfinPlay("foe"+i,art,kfinFoeKeys(A,x,art.offsetWidth||80,art.offsetHeight||100),w(T.te),"50% 100%") });
+  if(o.mode!=="react"){ const n=60, D=[];
+    for(let i=0;i<=n;i++){ const t=T.te*i/n, a=kfinWarp(t-T.ti,T.stop), d=.33*kfSm((t-T.ti+140)/140)*(1-kfSm((a-32)/300));
+      D.push({offset:i/n,boxShadow:`inset 0 0 0 9999px rgba(8,8,16,${d.toFixed(3)})`}) }
+    kfinPlay("dim",fld,D,w(T.te),null,"::before") }
   /* 전장 카메라 — 다른 카메라가 없을 때만 (spotFX 가 정한 A.cam) */
   if(A.cam&&st){
     const H=st.clientHeight||640;
@@ -52599,7 +52630,7 @@ function kfinClear(hard){
   document.querySelectorAll(".k-hero,.k-dead").forEach(e=>e.classList.remove("k-hero","k-dead"));
   setTimeout(()=>document.querySelectorAll(".art.spotdead").forEach(g=>{ if(!K_FIN) g.remove() }),Math.round(300*Math.max(.7,SPD||1)));
 }
-function killSync(){ if(K_FIN) kfinSync() }
+function killSync(){ if(K_FIN) kfinSync(); if(typeof kdSync==="function") kdSync() }
 /* 대사 한 줄 고르기 (띄우지는 않는다) — barkPick 과 같은 주머니 */
 function barkLine(u,cats){
   const T=(u&&skinTable(BARK,u.of||u.name))||{};   /* 외형 처치 대사 (2026-10-03) */
@@ -52628,6 +52659,532 @@ function barkShow(u,line,now,big,life){
    규격 검사기는 위 barkShow 에서 colsay(떨림)를 받는다 */
 function foeShout(f,line){ try{ barkShow(f,line,Date.now(),0,1500) }catch(e){} }
 /* 여러 갈래를 합쳐 하나 — cats 중 앞의 것이 '전용', 마지막이 '공용'. 전용이 하나라도 있으면 자주(rate 0.6) 뜬다 */
+/* ═══ 종족별 처치 소멸 (kill-race-v4 최종 시안, 사용자 2026-12-24) ═══
+   그리는 함수들은 previews/kill-race-v4/reference.js 의 최종 경로(draw → violetAshes · dotSpirit · quietAstral ·
+   broken(splitBody 1) · intact) 를 **그대로** 옮겼다 — 모양 · 색 · 박자를 바꾸지 않는다.
+   · 좌표는 시안의 단위(그림 한 칸 = 2) 그대로. 캔버스를 실제 적 그림의 한 칸 크기에 맞춰 늘려(pixelated) 전장 배율을 따른다.
+   · 캔버스는 전장(.field) 안에 둔다 — 처치 카메라(확대 · 충격 · 이동)를 그대로 받는다. 판이 다시 그려지면 새 전장에 다시 붙는다.
+   · 시계는 맞는 순간 0. 정지 후 감속(kfinWarp, 규칙 쪽 시간표)으로 흐른다. 연출 속도(SPD)는 한 번만.
+   · 칸이 먼저 치워져도 캔버스는 끝까지 그린다(잔향). 전투를 떠나면 바로 걷는다.
+   · 무작위는 시안의 고정 해시(rand) 뿐 — 전투 무작위 줄을 건드리지 않는다. */
+const KRACE=(()=>{
+const R=Math.round,pi=Math.PI,cl=x=>Math.max(0,Math.min(1,x)),lin=(a,b,t)=>cl((t-a)/(b-a)),ease=x=>x*x*(3-2*x),s=(a,b,t)=>ease(lin(a,b,t)),out=x=>1-(1-cl(x))**3;
+const TAU=pi*2;
+const sea=['#357e93','#68caba','#d8f5d8'],ice=['#4e598f','#8fabe5','#d5e3ff'],ochre=['#95623f','#e1b274','#fff1bf'];
+function rand(i){let n=Math.sin(i*385.457+172.37)*34972.437;return n-Math.floor(n)}
+function layer(w,h){let c=document.createElement('canvas');c.width=w;c.height=h;return c}
+function color(im,c){let f=layer(im.width,im.height),a=f.getContext('2d');a.drawImage(im,0,0);a.globalCompositeOperation='source-in';a.fillStyle=c;a.fillRect(0,0,f.width,f.height);return f}
+function op(a,fn){if(a<=0)return;ctx.save();ctx.globalAlpha*=cl(a);fn();ctx.restore()}
+function px(x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(R(x),R(y),R(w),R(h))}
+function oval(x,y,w,h,col,a){op(a,()=>{ctx.fillStyle=col;ctx.beginPath();ctx.ellipse(x,y,w,h,0,0,pi*2);ctx.fill()})}
+function actor(im,x,y,z=2,angle=0,a=1){
+ op(a,()=>{ctx.translate(R(x),R(y));ctx.rotate(angle);let w=R(im.width*z),h=R(im.height*z);ctx.drawImage(im,-R(w/2),-h,w,h)})
+}
+function shadow(x,w,a){oval(x,Y+1,w,6,'#08050a',.55*a);oval(x,Y,w*.8,4,'#050209',.78*a)}
+function splitBody(im,mode){
+ const w=im.width,h=im.height,src=layer(w,h).getContext('2d');
+ src.drawImage(im,0,0);
+ const pix=src.getImageData(0,0,w,h).data,ids=[],cells=[];
+ let n=4;
+ for(let i=0;i<n*n;i++){
+  let j=i%n,k=Math.floor(i/n);
+  cells.push({x:(j+.15+.72*rand(i+56))*w/n,y:(k+.12+.76*rand(i+158))*h/n,l:w,t:h,r:0,b:0,p:[],id:i});
+ }
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+  let p=y*w+x;if(pix[p*4+3]<24)continue;
+  let id=0;
+  if(mode){
+   let d=Infinity;
+   for(let q of cells){let v=(q.x-x)**2+(q.y-y)**2;
+    if(v<d){id=q.id;d=v}}
+  }
+  let c=cells[id];c.p.push(p);ids[p]=id;
+  c.l=Math.min(c.l,x);c.r=Math.max(c.r,x);c.t=Math.min(c.t,y);c.b=Math.max(c.b,y)
+ }
+ return cells.filter(q=>q.p.length).map(q=>{
+  let f=layer(q.r+1-q.l,q.b+1-q.t),a=f.getContext('2d'),data=a.createImageData(f.width,f.height);
+  let rim=layer(f.width,f.height),c=rim.getContext('2d'),bounds=[];
+  for(let p of q.p){
+   let x=p%w-q.l,y=Math.floor(p/w)-q.t;
+   data.data.set(pix.subarray(p*4,p*4+4),(y*f.width+x)*4);
+   let adjacent=[p+1,p-1,p+w,p-w];
+   if(adjacent.some(v=>ids[v]!==q.id))bounds.push([x*2+1-f.width,y*2+1-f.height]);
+   if([p-w,p-1].some(v=>ids[v]!=null&&ids[v]!==q.id)){c.fillStyle='#eac795';c.fillRect(x,y,1,1)}
+  }
+  a.putImageData(data,0,0);
+  return {f,rim,shade:color(f,'#160f14'),x:q.l+q.r+1-w,y:q.t+q.b+1-2*h,id:q.id,bounds}
+ })
+}
+function bottom(q,rot){
+ let edge=0,a=Math.sin(rot),b=Math.cos(rot);
+ for(let [x,y] of q.bounds)edge=Math.max(edge,x*a+y*b+1);
+ return edge
+}
+function broken(m,t,base){
+ let metal=true,list=KDU.pieces;
+ for(let q of list){
+  let i=q.id*8+31,u=rand(i),v=rand(i+1),w=rand(i+2);
+  let delay=u*26;
+  let age=Math.max(0,t-delay),sec=age*.001;
+  let spread=KDU.race==='기계'?.82:1;
+  let vx=(q.x*3.6+(v-.5)*99+42)*spread;
+  let vy=(q.y+48)*2.16-40-u*81;
+  let omega=(q.x*.056+(w-.38)*3.8)*(m===1?1.11:1.86);
+  let g=KDU.race==='기계'?1760:1490,ground=Y+2+R((w-.5)*6);
+  let landing=-vy+Math.sqrt(vy*vy+2*g*Math.max(0,ground-(Y+q.y+q.f.height)));
+  landing/=g;
+  for(let k=0;k<3;k++){
+   let d=ground-(Y+q.y+bottom(q,omega*landing));
+   landing=(-vy+Math.sqrt(vy*vy+2*g*Math.max(0,d)))/g
+  }
+  let dt=Math.min(landing,sec),post=sec-dt,up=Math.max(0,vy+g*landing)*(m===0?.055:metal?.215:.118);
+  let bounce=Math.min(post,2*up/g);
+  let slide=dt+.038*(1-Math.exp(-post*18));
+  let x=base+q.x+vx*slide,angle=omega*(dt+bounce*.65+.045*(1-Math.exp(-post*22)));
+  let y=Y+q.y+vy*dt+g*dt*dt/2;
+  if(post>0)y=ground-bottom(q,angle)-up*bounce+g*bounce*bounce/2;
+  if(q.y+q.f.height>=-5){
+   let kick=out(age/207);
+   x=base+q.x+kick*(q.x*.41+4);
+   angle=kick*(q.x>=0?.53:-.51);
+   y=Y-bottom(q,angle)+2*kick;
+  }
+  let fade=m===0?s(290,615,age):m===1?s(315+u*72,609+w*133,age):s(190+u*90,460+w*154,age);
+  if(fade>=1)continue;
+  let z=1-fade*(m===0?.08:m===1?.35:.65);
+  let dx=q.f.width*z,dy=q.f.height*z;
+  let tint=(m===0?.12:.045)*s(12,130,age)+fade*.67;
+  let opacityNow=1-fade;
+  if(sec>.06)oval(x,Y+3,dx*.78,2,'#07060a',opacityNow*.26*lin(83,14,ground-y));
+  ctx.save();ctx.translate(R(x),R(y));ctx.rotate(angle);
+  let paint=image=>ctx.drawImage(image,-dx,-dy,dx*2,dy*2);
+  op(opacityNow,()=>{
+   paint(q.f);op(tint,()=>paint(q.shade));
+   if(true)op((m===0?.54:.36)*s(0,40,age)*(1-s(61,182,age)),()=>paint(q.rim))
+  });
+  ctx.restore()
+ }
+}
+function aura(x,y,r,col,alpha,sy=1){
+ if(alpha<.008||r<=0)return;
+ ctx.save();ctx.translate(x,y);ctx.scale(1,sy);ctx.globalAlpha*=cl(alpha);
+ ctx.globalCompositeOperation='lighter';
+ const g=ctx.createRadialGradient(0,0,0,0,0,r);
+ g.addColorStop(0,col);g.addColorStop(.28,col+'81');g.addColorStop(1,col+'00');
+ ctx.fillStyle=g;ctx.fillRect(-r,-r,2*r,2*r);ctx.restore()
+}
+function initDissolve(u,raw,im){
+ const w=im.width,h=im.height;
+ let points=[],l=w,r=0,t=h,b=0;
+ for(let i=0;i<w*h;i++){
+  if(raw[4*i+3]<30)continue;
+  let x=i%w,y=Math.floor(i/w);
+  l=Math.min(l,x);r=Math.max(r,x);t=Math.min(t,y);b=Math.max(b,y);
+  points.push({i,x,y})
+ }
+ let max=0,min=1;
+ for(let pt of points){
+  let {x,y,i}=pt,dx=(x-(l+r)/2)/(r-l),dy=(y-(t+b)/2)/(b-t);
+  let wave=Math.sin(x*.45+y*.16)*.07+Math.sin(x*.84-y*.39)*.04+Math.sin(x*.21+y*.41)*.06;
+  let grain=rand(i+17)*.105+rand(Math.floor(x/3)+Math.floor(y/3)*113)*.09;
+  let field=(u.race==='정령'?.5-dy:1-Math.hypot(dx,dy)*1.53)+wave+grain;
+  pt.time=field;min=Math.min(min,field);max=Math.max(max,field)
+ }
+ for(let p of points){p.time=(p.time-min)/(max-min);p.x=2*p.x-w;p.y=2*(p.y-h)}
+ let tmp=layer(w,h),pen=tmp.getContext('2d');
+ u.fx={points,raw,tmp,pen,frame:pen.createImageData(w,h),cx:l+r-w,cy:t+b-2*h};
+}
+function snap(n){return R(n*.5)*2}
+function dot(x,y,c,w=1,h=1){px(snap(x),snap(y),w*2,h*2,c)}
+function haze(x,y,c,a){
+ op(a,()=>{
+  dot(x-6,y-2,c,7,3);dot(x-4,y-4,c,5,5);dot(x-2,y-6,c,3,7)
+ })
+}
+function fleck(x,y,pal,size){
+ const [shade,light,core]=pal;
+ if(size<.2)return;
+ if(size>=.59){
+  haze(x,y,light,.095*size);
+  dot(x-2,y,shade,3,1);dot(x,y-2,light,1,3);
+  if(size>.85){dot(x,y-4,shade);dot(x,y+4,shade);dot(x-2,y,light,3,1)}
+ }
+ dot(x,y,size>.5?core:light)
+}
+function pixelFade(u,a,x,star){
+ const {tmp,pen,raw,frame,points,cy,cx}=u.fx;
+ const q=lin(52,558,a),tint=s(5,190,a),arr=frame.data;
+ if(q>=1)return;
+ const dark=star?[46,45,100]:[25,85,98],edge=star?[170,165,233]:[117,219,201];
+ for(let p of points){
+  let j=p.i*4,k=p.time-q;
+  if(k<=0){arr[j+3]=0;continue}
+  let rim=k<.035?.96:k<.088?.53:0;
+  for(let ch=0;ch<3;ch++){
+   let base=raw[j+ch]*(1-.55*tint)+dark[ch]*.55*tint;
+   arr[j+ch]=base+(edge[ch]-base)*rim*tint
+  }
+  arr[j+3]=raw[j+3]
+ }
+ pen.putImageData(frame,0,0);
+ let z=star?1-.73*s(120,558,a):1;
+ let ww=2*R(tmp.width*z),hh=2*R(tmp.height*z);
+ ctx.drawImage(tmp,snap(x-ww/2+cx*(1-z)),snap(Y-hh+cy*(1-z)-(star?0:8*q)),ww,hh)
+}
+function quietAstral(u,a,x){
+ const cx=x+u.fx.cx,cy=Y+u.fx.cy,phase=lin(0,619,a),pull=1-s(207,616,a);
+ let r=(31+20*s(0,176,a))*pull;
+ shadow(cx,36,.57*pull);
+ function arc(near){
+  if(r<4||a<42)return;
+  for(let ring=0;ring<2;ring++){
+   let angle=ring?-.82:.56,co=Math.cos(angle),si=Math.sin(angle),d=ring?-1:1;
+   const pal=ring?ochre:ice;
+   for(let j=0;j<2;j++){
+    let start=d*phase*6.15+j*pi+ring;
+    for(let k=10;k>=0;k--){
+     let h=start-d*(k*.091),xx=r*Math.cos(h),yy=r*.36*Math.sin(h);
+     if((yy>=0)!==near)continue;
+     let tx=cx+xx*co-yy*si,ty=cy+yy*co+xx*si;
+     op(s(42,158,a)*(1-s(475,585,a)),()=>{
+      if(!k)fleck(tx,ty,pal,.79+.2*Math.sin(h));
+      else if(k!==7&&k!==9)dot(tx,ty,pal[k<4?1:0])
+     })
+    }
+   }
+  }
+ }
+ arc(false);pixelFade(u,a,x,true);arc(true);
+ for(let i=0;i<24;i++){
+  let h=TAU*rand(i*19),z=cl((a-65-rand(i+84)*219)/332);
+  if(z<=0||z>=1)continue;
+  let d=(24+rand(i+72)*39)*(1-z*z);
+  let xx=cx+Math.cos(h+z*1.9)*d,yy=cy+Math.sin(h+z*1.9)*d*.85;
+  op(Math.sin(pi*z),()=>dot(xx,yy,(i%4?ice:ochre)[z<.3?0:1]))
+ }
+ let core=s(235,566,a)*(1-s(601,765,a));
+ if(core>.07)op(core,()=>{
+  if(core>.68){
+   haze(cx,cy,ice[1],.17);
+   for(let side of [-1,1]){
+    dot(cx+side*6,cy,ice[0]);dot(cx,cy+side*8,ice[0]);
+    dot(cx+side*4,cy,ice[1]);dot(cx,cy+side*6,ice[1])
+   }
+   dot(cx-2,cy-2,ice[0],3,3)
+  }
+  fleck(cx,cy,ice,core)
+ });
+ for(let i=0;i<14;i++){
+  let f=lin(567,912+rand(i+91)*166,a),h=i*2.4,d=(19+rand(i+111)*35)*out(f);
+  if(f<=0||f>=1)continue;
+  let xx=cx+Math.sin(h)*d,yy=cy+Math.cos(h)*d*.69-15*f;
+  op((1-s(.29,1,f))*s(0,.08,f),()=>fleck(xx,yy,i%3?ice:ochre,(i%3===0?.96:.56)*(1-f*.7)))
+ }
+}
+function violetFade(u,age,x,type){
+ const {points,raw,tmp,pen,frame}=u.fx,arr=frame.data;
+ let q=lin(50,554,age),demon=type==='demon',astral=type==='astral';
+ let tint=s(0,130,age),start=demon?[22,9,32]:astral?[41,45,143]:[26,133,169];
+ if(q>=1)return;
+ let cxOffset=u.fx.cx;
+ for(let p of points){
+  let edge=demon?(p.x-cxOffset+Math.sin(p.y*.139)*12<0?[151,61,201]:[195,34,72]):astral?[196,188,255]:[186,255,250];
+  let j=p.i*4,k=p.time-q;
+  if(k<=0){arr[j+3]=0;continue}
+  let rim=tint*(1-s(.008,demon?.078:.121,k)),hot=(1-s(0,.032,k))*tint;
+  let dark=tint*(demon?.95:.66);
+  for(let a=0;a<3;a++){
+   let base=raw[j+a]*(1-dark)+dark*start[a];
+   arr[j+a]=base+(edge[a]-base)*rim+hot*(demon?37:82)
+  }
+  arr[j+3]=raw[j+3]*(.44+.56*cl(k*32))
+ }
+ pen.putImageData(frame,0,0);
+ let zoom=astral?2-1.6*s(78,562,age):2;
+ let dy=astral?u.fx.cy*(1-zoom/2):type==='spirit'?-8*q:0;
+ actor(tmp,x,Y+dy,zoom)
+}
+function violetAshes(u,a,x){
+ let {points,cx,cy}=u.fx;
+ shadow(x+cx,34,1-s(100,504,a));
+ aura(x+cx,Y+cy,48,'#5a135a',.22*Math.sin(pi*lin(0,540,a)));
+ violetFade(u,a,x,'demon');
+ for(let i=0;i<88;i++){
+  let p=points[Math.floor(rand(i+109)*points.length)],k=rand(i+30),n=rand(i+261);
+  let f=lin(0,230+275*k,a-47-504*p.time);
+  if(f<=0||f>=1)continue;
+  let d=x+p.x+(n-.46)*out(f)*26+Math.sin(f*5+i)*f*7;
+  let y=Y+p.y-(18+k*46)*f;
+  op((1-s(.46,1,f))*s(0,.12,f),()=>{
+    let c=i%4?'#25142e':(i%8?'#ba254c':'#9241bb'),w=1+R((1-f)*2*k);
+    if(i%4===0&&f<.56)aura(d,y,5,(i%8?'#dc4565':'#a45dc3'),.41*(1-f));
+    px(d,y,w,w+1,c);
+    if(f<.26)px(d,y,1,2,(i%8?'#ef5365':'#c083db'))
+  })
+ }
+}
+function dotSpirit(u,a,x){
+ const {points,raw,cx,tmp,pen,frame}=u.fx;
+ shadow(x+cx,29,.58*(1-s(0,600,a)));
+ if(!u.tiles){
+  let map=new Map(),w=tmp.width;
+  for(let p of points){
+   let y=Math.floor(p.i/w),xx=p.i%w,key=(y>>1)*w+(xx>>1);
+   if(!map.has(key))map.set(key,{key,texels:[],time:0});
+   let block=map.get(key);
+   block.texels.push(p);block.time+=p.time
+  }
+  let blocks=[...map.values()];
+  for(let block of blocks){
+   let k=block.key;
+   block.time=R((70+430*block.time/block.texels.length+rand(k+631)*48)/32)*32;
+   block.life=300+rand(50+k)*202;
+   block.drift=rand(k+144)*38-12;
+   block.lift=31+rand(k+217)*39;
+   block.tone=rand(k+78);
+   block.keep=rand(k+44)<Math.min(.27,39/blocks.length);
+  }
+  u.tiles=blocks
+ }
+ // A whole 2 x 2 patch exits once. Detached patches only lose brightness and size.
+ const arr=frame.data,phase=Math.floor(a/40)*40,off=snap(x),up=snap(6*lin(0,530,phase));
+ let freed=[];
+ for(let b of u.tiles){
+  let dt=phase-b.time;
+  for(let p of b.texels){
+   let j=p.i*4;
+   if(dt>=0){arr[j+3]=0;continue}
+   let n=dt>=-40?.30:dt>=-80?.16:0;
+   arr[j]=raw[j]*(1-n)+63*n;arr[j+1]=raw[j+1]*(1-n)+69*n;arr[j+2]=raw[j+2]*(1-n)+84*n;
+   arr[j+3]=raw[j+3]
+  }
+  if(dt>=0&&b.keep&&dt<b.life)freed.push(b)
+ }
+ pen.putImageData(frame,0,0);
+ ctx.drawImage(tmp,off-tmp.width,Y-tmp.height*2-up,tmp.width*2,tmp.height*2);
+ for(let b of freed){
+  let k=b.key,z=(phase-b.time)/b.life,p=b.texels[0];
+  let xx=off+p.x+snap(b.drift*z+Math.sin(z*4.5+k)*4*z);
+  let yy=Y+p.y-snap(6*lin(0,530,b.time)+b.lift*z);
+  let j=p.i*4;
+  const pal=raw[j]>raw[j+2]*1.3?['#743b35','#b65636','#d88544']:raw[j]>raw[j+1]*1.12?['#554769','#82709b','#a693bb']:['#33556b','#498499','#79b1be'];
+  const c=pal[b.tone>.55?2:1];
+  let size=b.tone<.23?1:b.tone>.90?3:2;
+  if(z>.54)size=Math.max(1,size-1);
+  if(z>.78)size=1;
+  op(z>.84?.35:z>.62?.62:.92,()=>{
+   dot(xx,yy,z>.72?pal[0]:c,size,size);
+   if(size>1)dot(xx,yy+2*(size-1),pal[0],size,1);
+   if(size===3)dot(xx,yy,pal[2],2,1)
+  })
+ }
+}
+function powder(a,x,y,amount){
+ if(a<=0||a>=320)return;
+ for(let k=0;k<amount;k++){
+  let p=rand(k+103),q=rand(k+39),f=cl((a-p*50)/250);
+  let d=(k%2?-1:1)*(5+q*36)*out(f);
+  let sz=(1-f)*(1+3*p);
+  op(.5*Math.sin(pi*f),()=>px(x+d,y-4*q-11*p*Math.sin(pi*f),sz*1.5,sz,k%2?'#ac9783':'#685950'))
+ }
+}
+function intact(u,a,x,kind){
+ let beast=kind==='beast',ghost=kind==='ghost';
+ let span=beast?257:ghost?330:355;
+ let f=lin(0,span,a),lean=f*f*(1.5-.5*f),land=a-span;
+ let angle=lean*(beast?.27:ghost?.56:1.48);
+ if(land>0)angle-=.043*Math.sin(lin(0,96,land)*pi);
+ let dx=out(a/310)*(beast?19:7)+lean*(beast?1:ghost?5:-4);
+ let pos=x+dx,foot=Y-Math.max(0,bottom(u,angle))+lean*2;
+ if(beast)foot-=6*Math.sin(f*pi);
+ let shade=s(60,span+60,a),alpha=1-s(span*.64,span+244,a);
+ let cx=pos+Math.sin(angle)*(Y-u.cy);
+ shadow(cx,35+lean*7,alpha);
+ if(ghost){
+  let k=lin(35,570,a);
+  actor(u.tint,x+6*k,Y-38*k,2,0,.31*Math.sin(k*pi))
+ }
+ op(alpha,()=>{
+  actor(KDU.im,pos,foot,2,angle);
+  actor(u.ink,pos,foot,2,angle,shade*.58)
+ });
+ if(!ghost)powder(land,cx,Y+1,10);
+}
+function cut(t,u,v,a){
+ if(!true||t< -32||a>100)return;
+ let tail=s(0,100,a),head=lin(-32,0,t),y=u.cy;
+ op((v===0?.72:.86)*(1-s(8,94,a)),()=>{
+  for(let i=0;i<2;i++)for(let b=tail;b<head;b+=.01){
+   let w=i?1:1+Math.sin(b*pi)*2;
+   px(X-42+b*83-w*.5,y-38+b*76,w+1,w+1,i?'#fff4cf':'#aa8258')
+  }
+ });
+ if(v&&t>=0&&a<54){
+  let f=1-s(0,54,a);
+  op(.9*f,()=>{
+   for(let i=0;i<4;i++){
+    let r=[-.58,.28,1.77,-2.95][i];
+    for(let p=0;p<1;p+=.05)px(X+Math.cos(r)*p*(i?12:19),y+Math.sin(r)*p*(i?12:19),1+(1-p)*2,1+(1-p)*2,p<.72?'#fff9df':'#d7ab67')
+   }
+  })
+ }
+}
+let ctx=null,X=0,Y=0,KDU=null;
+const KR_M=120,KR_MT=110,KR_MB=14;
+/* 한 그림의 준비 — 시안 init() 의 한 적 몫 (발 기준 좌표) */
+function prep(im,race,kind){
+  const u={im,race,kind,CW:im.width*2+KR_M*2,CH:im.height*2+KR_MT+KR_MB};
+  u.X=R(u.CW/2); u.Y=KR_MT+im.height*2;
+  X=u.X; Y=u.Y;
+  if(kind==='break') u.pieces=splitBody(im,1);
+  u.white=color(im,'#fff4d8'); u.ink=color(im,'#130f17');
+  u.tint=color(im,race==='망령'?'#c09e89':'#98bfd2');
+  const a=layer(im.width,im.height).getContext('2d'); a.drawImage(im,0,0);
+  const raw=a.getImageData(0,0,im.width,im.height).data;
+  if(kind==='demon'||kind==='spirit'||kind==='astral') initDissolve(u,raw,im);
+  u.bounds=[]; u.top=im.height*2;
+  for(let p=0;p<raw.length/4;p++)if(raw[p*4+3]>112){
+   let x=(p%im.width)*2+1-im.width,y=Math.floor(p/im.width)*2+1-im.height*2;
+   u.top=Math.min(u.top,y+im.height);
+   if(raw[(p+1)*4+3]<112||!raw[(p+im.width)*4+3])u.bounds.push([x,y])
+  }
+  u.top=Y-im.height+u.top;
+  u.cy=R((Y+u.top)/2-7);
+  return u;
+}
+/* 소멸이 끝나는 때 (b = 명중 뒤 35ms 부터의 동작 시계) */
+const END={break:800,demon:1060,spirit:1060,astral:1150,fall:690,beast:590,ghost:590};
+/* 한 장 — 시안 draw() 의 적 몫. t 는 실제 맞은 뒤(1배속 ms), a 는 정지 후 감속을 거친 동작 시계 */
+function paint(cv,u,t,a,o){
+  ctx=cv.getContext('2d'); ctx.imageSmoothingEnabled=false; ctx.clearRect(0,0,cv.width,cv.height);
+  KDU=u; X=u.X; Y=u.Y;
+  if(t>=0){
+    const k=u.kind, soft=k==='demon'||k==='spirit'||k==='astral';
+    const x=R(X+(o.fixed?0:(soft?3:11)*(o.crit?1.3:1))*out(lin(0,95,a))), b=Math.max(0,a-35);
+    if(a<35){shadow(x,40,1);actor(u.im,x,Y);actor(u.white,x,Y,2,0,.47*(1-s(0,33,a)))}
+    else if(k==='break'){shadow(x,40,1-s(26,389,b));broken(1,b,x)}
+    else if(k==='demon')violetAshes(u,b,x);
+    else if(k==='spirit')dotSpirit(u,b,x);
+    else if(k==='astral')quietAstral(u,b,x);
+    else intact(u,b,x,k);
+  }
+  if(o.cut)cut(t,u,2,a);
+  return a-35<=END[u.kind];
+}
+return {prep,paint,END};
+})();
+/* ── 처치 소멸 기록 — 적 한 몸에 하나. 칸이 아니라 그 몸(f)에 매인다 (같은 칸에 새 적이 와도 따라가지 않는다) ── */
+const KD_LIVE=new Set(), KD_GONE=new WeakSet(), KD_IMG=new Map();
+let KD_RAF=0;
+const KD_RACE_FIX={"간수장":"골렘","부서진 파수병":"기계"};   /* 시안 확정 — 종족 칸이 비었거나 다르게 적힌 둘 */
+const KD_KIND={"악마":"demon","정령":"spirit","초월체":"astral","골렘":"break","기계":"break","인간":"fall","야수":"beast","망자":"ghost","망령":"ghost"};
+function kdKind(f){
+  const nm=(f&&(f.of||f.name))||"", r=KD_RACE_FIX[nm]||(typeof foeRace==="function"?foeRace(f):"");
+  return KD_KIND[r]?{race:r,kind:KD_KIND[r]}:null;
+}
+/* 제 쓰러짐이 따로 있는 적 — 그것을 그대로 둔다 (공용 소멸을 겹치지 않는다) */
+function kdSkip(f){
+  const n=(f&&f.name)||"";
+  if(!f||f.isPhantom||f.obolShip||f.morphBack) return true;
+  if(typeof kfinOwnDeath==="function"&&kfinOwnDeath(n)) return true;   /* 잔해 · 콜로서스 · 폐기물 더미 · 마력의 초월체(제 마지막이 따로) */
+  if(typeof kfinDeadArt==="function"&&kfinDeadArt(n)) return true;     /* 죽음 그림 */
+  const d=typeof foePas==="function"&&foePas(f,"death"); if(d&&d.kind==="transcend") return true;   /* 탑의 주인 → 초월 */
+  return false;
+}
+function kdImg(url){ let r=KD_IMG.get(url); if(!r){ const im=new Image(); r={im,data:{}}; im.src=url; KD_IMG.set(url,r) } return r }
+function kdUrl(f){ const P=typeof poseOf==="function"&&poseOf(f.name,"hurt"); const u=P&&(P.u||P); return typeof u==="string"?u:null }
+function kdField(){ return document.querySelector(".bfstage > .field") }
+function kdHas(f){ for(const r of KD_LIVE) if(r.f===f) return r; return null }
+function kdShown(sl){ const v=typeof foeViewAt==="function"?foeViewAt("foe",sl):null; return v&&(v._viewReal||v) }
+/* 시작 — o:{slot, at(맞는 순간 Date.now), sp(SPD), S(정지 1배속 ms, -1 이면 감속 없음), off(이 몸이 맞는 때, 첫 명중 뒤 1배속 ms), cut, crit, fixed} */
+function kdStart(f,o){
+  if(!f||kdSkip(f)) return null;
+  const K=kdKind(f), url=K&&kdUrl(f); if(!url) return null;
+  const old=kdHas(f); if(old) return old;
+  const r={f,slot:o.slot,race:K.race,kind:K.kind,img:kdImg(url),at:o.at,sp:o.sp||1,S:o.S==null?-1:o.S,off:o.off||0,
+    cut:!!o.cut,crit:!!o.crit,fixed:!!o.fixed,battle:B,u:null,geo:null,cv:null,hid:false};
+  KD_LIVE.add(r); kdReady(r); kdLoop(); return r;
+}
+function kdData(r){
+  const I=r.img; if(!I.im.complete||!I.im.naturalWidth) return null;
+  const key=r.kind+"|"+r.race; return I.data[key]||(I.data[key]=KRACE.prep(I.im,r.race,r.kind));
+}
+/* 자리 — 지금 그 칸에 서 있는 그 몸의 그림 : 발 가운데(전장 안 좌표)와 그림 한 칸의 크기 */
+function kdGeo(r){
+  const c=ctrOf("foe",r.slot), fld=kdField(); if(!c||!c.e||!fld) return null;
+  const sh=kdShown(r.slot); if(sh&&sh!==r.f) return null;
+  const im=c.e.querySelector("img.pxs[data-nm]"); if(!im||!im.naturalWidth||(!sh&&im.dataset.nm!==r.f.name)) return null;
+  const R=im.getBoundingClientRect(), F=fld.getBoundingClientRect(), s=(F.width/(fld.offsetWidth||F.width))||1;
+  if(!R.width) return null;
+  return {lx:(R.left+R.width/2-F.left)/s, ly:(R.bottom-F.top)/s, k:R.width/im.naturalWidth/s/2};
+}
+function kdReady(r){ if(!r.u) r.u=kdData(r); if(r.u&&!r.geo) r.geo=kdGeo(r); return !!(r.u&&r.geo) }
+function kdClock(r,now){
+  const T=(now-r.at)/r.sp, t=T-r.off;
+  const a=r.S>=0&&typeof kfinWarp==="function"?kfinWarp(T,r.S)-kfinWarp(r.off,r.S):t;
+  return {t,a};
+}
+/* 그 몸의 칸을 가린다 — 캔버스가 그 몸을 대신 그리는 동안 (원래 그림이 한순간 되살아나지 않게) */
+function kdHide(r,on){
+  const c=ctrOf("foe",r.slot); if(!c||!c.e) return;
+  const sh=kdShown(r.slot); if(sh&&sh!==r.f) return;
+  c.e.classList.toggle("kgone",!!on);
+}
+function kdCanvas(r,fld){
+  const u=r.u, g=r.geo;
+  if(!r.cv){ const cv=document.createElement("canvas"); cv.className="kdeath"; cv.width=u.CW; cv.height=u.CH;
+    cv.style.cssText=`position:absolute;left:${(g.lx-u.X*g.k).toFixed(1)}px;top:${(g.ly-u.Y*g.k).toFixed(1)}px;`
+      +`width:${(u.CW*g.k).toFixed(1)}px;height:${(u.CH*g.k).toFixed(1)}px;image-rendering:pixelated;pointer-events:none;z-index:39`;
+    r.cv=cv }
+  if(r.cv.parentNode!==fld) fld.appendChild(r.cv);   /* 판이 다시 그려졌다 — 새 전장에 */
+}
+function kdEnd(r){
+  KD_LIVE.delete(r);
+  if(r.cv) r.cv.remove();
+  if(r.f&&!(r.f.alive&&r.f.hp>0)){ if(r.hid) KD_GONE.add(r.f) } else kdHide(r,false);   /* 되살아났다 — 다시 보인다 */
+}
+function kdLoop(){
+  if(KD_RAF||!KD_LIVE.size) return;
+  const step=()=>{ KD_RAF=0; const now=Date.now(), fld=kdField();
+    for(const r of [...KD_LIVE]){
+      if(!fld||(typeof view!=="undefined"&&view!=="battle")||B!==r.battle){ kdEnd(r); continue }   /* 전투를 떠났다 */
+      const {t,a}=kdClock(r,now);
+      if(!kdReady(r)){ if(t>300) kdEnd(r); continue }
+      kdCanvas(r,fld);
+      if(t>=0&&!r.hid){ r.hid=true }
+      if(r.hid) kdHide(r,true);
+      if(!KRACE.paint(r.cv,r.u,t,a,r)) kdEnd(r);
+    }
+    if(KD_LIVE.size) KD_RAF=requestAnimationFrame(step) };
+  KD_RAF=requestAnimationFrame(step);
+}
+/* 판을 다시 그린 뒤 (screen.js → killSync) — 가린 몸은 계속 가린다 */
+function kdSync(){
+  KD_LIVE.forEach(r=>{ if(r.hid) kdHide(r,true); if(r.cv){ const fld=kdField(); if(fld&&r.cv.parentNode!==fld) fld.appendChild(r.cv) } });
+  if(typeof B==="undefined"||!B||!B.foes) return;
+  for(let sl=1;sl<=((typeof SLOTS==="number")?SLOTS:6);sl++){ const c=ctrOf("foe",sl); if(!c||!c.e) continue;
+    const u=kdShown(sl); if(u&&KD_GONE.has(u)&&!(u.alive&&u.hp>0)) c.e.classList.add("kgone") }
+}
+/* 전부 걷기 — 전투 이탈 · 새 판 */
+function kdClear(){ [...KD_LIVE].forEach(kdEnd) }
+/* 쓰러짐(dieDone) — 처치 칸이 없던 죽음(적끼리 · 규칙이 바로 죽인 것)도 같은 종족 소멸. 이미 그리는 몸이면 그대로 */
+function kdOnDie(f,slot){
+  if(f) kdPreload(f);
+  if(typeof KIMP==="undefined"||!KIMP||!f) return false;
+  if(kdHas(f)) return true;
+  return !!kdStart(f,{slot,at:Date.now(),sp:(typeof SPD==="number"&&SPD>0)?SPD:1,S:-1});
+}
+/* 마력의 초월체 — 제 격파 흐름(떨림 · 한마디 · 뻥) 끝의 소멸 구간만 quietAstral. 몸이 치워지기 전에 불러야 자리를 잰다 */
+function kdAstralEnd(f,slot){
+  if(typeof KIMP==="undefined"||!KIMP||!f||!document.querySelector(".bfstage > .field")) return false;
+  const url=kdUrl(f); if(!url) return false;
+  const r={f,slot,race:"초월체",kind:"astral",img:kdImg(url),at:Date.now()-35*((typeof SPD==="number"&&SPD>0)?SPD:1),
+    sp:(typeof SPD==="number"&&SPD>0)?SPD:1,S:-1,off:0,cut:false,crit:false,fixed:true,battle:B,u:null,geo:null,cv:null,hid:true};
+  if(!kdReady(r)) return false;
+  KD_LIVE.add(r); kdHide(r,true); kdLoop(); return true;
+}
+/* 미리 불러 둔다 (마력의 초월체 — 끝에서 바로 잴 수 있게) */
+function kdPreload(f){ const u=f&&kdUrl(f); if(u) kdImg(u) }
 function barkPick(u,cats,force){
   if(!u||!B||B.over) return;
   const now=Date.now();
@@ -57271,9 +57828,10 @@ function hurt(f,amt,tag,art,pierce,crit,ownFx){
       setTimeout(()=>{ if(!B) return; poseShake("foe",sl,Math.round(800*K)) },Math.round(1800*K));
       setTimeout(()=>{ if(!B) return;                      /* ② 뻥 */
         quakeBurstFX("foe",sl,K);
+        const kq=typeof kdAstralEnd==="function"&&kdAstralEnd(who,sl);   /* 종족 소멸 — 마지막 구간만 초월체 소멸로 (kill-race-v4). 몸이 치워지기 전에 잰다 */
         who.dieWait=0; who.dieHold=0;                       /* 몸은 이 순간 사라지고 띠만 남는다 */
         if(B&&!B.over) render();
-        sheetFX("fx_tower_disintegrate","foe",sl,{cellW:192,cellH:192,frames:8,z:1.7,feet:1,
+        if(!kq) sheetFX("fx_tower_disintegrate","foe",sl,{cellW:192,cellH:192,frames:8,z:1.7,feet:1,
                 frameMs:[110,100,100,110,120,130,160,260]});
         try{ SFX.play("boom") }catch(e){}
       },Math.round(2500*K));
@@ -57545,8 +58103,25 @@ function killSpot(by,f,at,line){
   plan(e);
 }
 /* ── 처치 결정타 시간표 (Claude-kill-impact.md, 2026-12-23) — 연출(src/fx/bark.js spotFX)은 이 값으로만 그린다 ── */
-/* 1배속 — 정지 근거리 mS · 원거리 rS, 무너짐 col, 근거리 전장 확대 zoom */
-const KFIN={normal:{mS:80,rS:40,col:253,zoom:.035},elite:{mS:102,rS:58,col:298,zoom:.055},last:{mS:129,rS:88,col:385,zoom:.082},multi:{mS:94,rS:52,col:310,zoom:.05}};
+/* 1배속 — 정지 근거리 mS · 원거리 rS, 무너짐 col(종족 소멸이 없는 적의 옛 지움), 근거리 전장 확대 zoom
+   kill-race-v4 (2026-12-24) — 명중은 「정지 후 감속」: 일반 근거리 105ms 정지 → 210ms 0.3배속 → 100ms 에 걸쳐 제 속도.
+   정예 · 마지막 · 동시는 v2 의 차이만큼 더 멈춘다. 원거리는 v2 처럼 근거리 정지의 절반쯤 */
+const KFIN={normal:{mS:105,rS:53,col:253,zoom:.056},elite:{mS:127,rS:72,col:298,zoom:.066},last:{mS:154,rS:105,col:385,zoom:.082},multi:{mS:119,rS:66,col:310,zoom:.06}};
+const KFIN_SLOW=210, KFIN_RAMP=100;
+/* 동작 시계 — 맞은 뒤 실제 t(1배속 ms) → 연출이 흐른 a. 시안 motion(t,2) 그대로 (정지 S 만 종류마다) */
+function kfinWarp(t,S){
+  if(t<0) return t;
+  const u=Math.max(0,t-S), r=Math.min(KFIN_RAMP,Math.max(0,u-KFIN_SLOW));
+  return Math.min(u,KFIN_SLOW)*.3+.3*r+.35*r*r/KFIN_RAMP+Math.max(0,u-KFIN_SLOW-KFIN_RAMP);
+}
+/* 그 거꾸로 — 연출 시계 a 가 되는 실제 t */
+function kfinUnwarp(a,S){
+  if(a<=0) return a;
+  const s1=KFIN_SLOW*.3, s2=s1+.3*KFIN_RAMP+.35*KFIN_RAMP;
+  if(a<=s1) return S+a/.3;
+  if(a<=s2){ const k=.35/KFIN_RAMP, v=a-s1; return S+KFIN_SLOW+(-.3+Math.sqrt(.09+4*k*v))/(2*k) }
+  return S+KFIN_SLOW+KFIN_RAMP+(a-s2);
+}
 const KFIN_TI=245, KFIN_RLEAD=180, KFIN_CRIT=36, KFIN_W=1360, KFIN_STAG={melee:24,ranged:42,react:24}, KFIN_STAG_MAX=120;
 const kfinKind=K=>K.kind==="last"?"last":K.kind==="elite"?"elite":K.foes.length>1?"multi":"normal";
 /* 줄에 적는다 — 스팟 e 의 앞당김(근거리 245 · 원거리 180 이 모자랄 때만), 데린저 총알 비행, 마지막 처치 타격 뒤의 기다림.
@@ -57568,13 +58143,15 @@ function kfinPlan(e){
   let n0=0;
   K.foes.forEach((x,k)=>{ const hj=x.hit?FXQ.indexOf(x.hit):-1; x.dt=hj>j&&j>=0?sum(j,hj):0;
     x.st=(k>0&&!x.dt)?Math.min(KFIN_STAG_MAX,(++n0)*(KFIN_STAG[m]||24)):0 });
-  const kk=kfinKind(K), c=KFIN[kk], stop=(mel||(m==="melee")?c.mS:c.rS)+(K.crit?KFIN_CRIT:0), col=c.col;
-  const tc=ti+stop, tr=tc+Math.round(col*(m==="melee"?.68:.35)), far=Math.max(0,...K.foes.map(x=>x.dt+x.st));
-  const te=Math.max(tc+col+(K.foes.length>1?125:65)+far,tr+(m==="melee"?188:205));
+  const kk=kfinKind(K), c=KFIN[kk], stop=(m==="melee"?c.mS:c.rS)+(K.crit?KFIN_CRIT:0), col=c.col;
+  const far=Math.max(0,...K.foes.map(x=>x.dt+x.st));
+  /* tc 정지가 풀림 · tr 공격자 복귀 시작(동작 109) · te 카메라 · 암전이 다 풀림(근거리 358 · 원거리 332) */
+  const tc=ti+stop, tr=ti+Math.round(kfinUnwarp(109,stop));
+  const te=Math.max(ti+Math.round(kfinUnwarp(m==="melee"?358:332,stop)),tc+col+65)+far;
   K.T={kk,ti,stop,col,tc,tr,te};
-  /* 마지막 처치 타격 뒤 — 정지 + 무너짐의 대부분을 기다린다 (줄은 멈출 수 없다) */
+  /* 마지막 처치 타격 뒤 — 정지 + 0.3배속 구간만 기다린다. 소멸은 칸이 치워져도 캔버스에서 끝까지 (줄은 멈출 수 없다) */
   let lh=h0, li=j; K.foes.forEach(x=>{ const q=x.hit?FXQ.indexOf(x.hit):-1; if(q>li){ li=q; lh=x.hit } });
-  if(lh) add(lh,stop+Math.round(col*.7)+K.foes.reduce((a,x)=>Math.max(a,x.st),0));
+  if(lh) add(lh,stop+KFIN_SLOW+K.foes.reduce((a,x)=>Math.max(a,x.st),0));
 }
 function onKill(by,f,tag){
   if(!by||!by.name||!run||run.heroes.indexOf(by)<0||!by.tag) return;
