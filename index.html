@@ -4535,6 +4535,9 @@ body.vbattle #upg.intop .upbody{position:absolute;top:100%;left:0;width:230px;bo
 .bfstage .slot.foe .art.boss img.pxs{height:calc(190px * var(--ph,1));filter:drop-shadow(0 5px 0 rgba(0,0,0,.7)) drop-shadow(0 0 14px rgba(224,90,90,.45))} .bfstage .slot.foe .art.boss svg{height:180px;transform:none}
 .bfstage .slot.foe .art.lead::after{width:100px;height:14px} .bfstage .slot.foe .art.boss::after{width:120px;height:16px}
 .bfstage .slot .art::after{width:80px;height:12px;bottom:-4px}
+/* 대원 발밑의 둥근 그림자 (사용자 2026-12-26) — 새 배경의 어두운 바닥에서도 보이게 넓고 짙다. 고른 대원의 금빛(::after)은 이 위에 깔리고, 공중에 떠도(.lifted) 바닥에 남는다 */
+.bfstage #mySide .slot .art:not(.gsshadow)::before{content:"";position:absolute;left:50%;bottom:-8px;transform:translateX(-50%);width:116px;height:34px;z-index:-1;pointer-events:none;
+  background:radial-gradient(ellipse closest-side,rgba(0,0,0,.9) 0 46%,rgba(0,0,0,.7) 66%,rgba(0,0,0,.3) 86%,rgba(0,0,0,0))}
 /* 비용 — 고른 대원만 */
 .bfstage .slot .res{display:none;position:absolute;left:50%;transform:translateX(-50%);bottom:calc(100% - 40px);background:none;border:0;padding:1px 4px;filter:drop-shadow(0 1px 0 #000) drop-shadow(0 0 3px rgba(0,0,0,.85));text-shadow:0 1px 0 #000;white-space:nowrap;z-index:5;flex-wrap:nowrap}   /* 뒤 상자는 뺐다 — 그림자로만 (사용자 2026-10-30) */
 .bfstage .slot.selh .res{display:flex;position:static;left:auto;bottom:auto;transform:none;margin:0 auto 3px;width:max-content;max-width:100%}   /* 버프 줄에 가리지 않게 흐름 안으로 (사용자 2026-09-29) */
@@ -9192,9 +9195,12 @@ const SFX=(()=>{
 })();
 /* 누르는 소리 — 기술 카드(.sk)만 제 소리(skillclick)를 낸다. 나머지 버튼은 click.
    skillclick 녹음이 없으면 click 으로 내려간다 (sfxOr). */
+/* 제 녹음이 있는 전령의 물건 — 누르는 소리를 겹쳐 내지 않는다 (노트 systems-037) */
+const SND_OWN=".hg-eye,.hg-key,.ht-npc,.ht-orb,.ht-pack,.ht-good,.ht-ware:not(.keep),.ht-bagcap,.ho-handle";
 document.addEventListener("pointerdown",e=>{
   const b=e.target.closest && e.target.closest("button,.pick,.rw,.card,.sk,.choice,.cbtn,.cfac,.dtab,.cxh,.hcard");
   if(!b || b.classList.contains("off") || b.classList.contains("no")) return;
+  if(b.matches(SND_OWN)) return;
   /* 기술 카드 · 이벤트 선택지 · 주둔지 판(.cbtn)·시설(.cfac) 은 같은 소리 (사용자 2026-09-14) */
   const big=["sk","choice","cbtn","cfac"].some(c=>b.classList.contains(c));
   /* 메뉴 화면(시작·도감·훈련장·원정 기록·문구 고치기·대원 고르기)의 단추는 [버튼 철커덩] (사용자 2026-09-17) */
@@ -25513,13 +25519,17 @@ function hiLand(pair,from,ms){ pair.forEach((w,i)=>{ const t=hClamp((ms-110*i)/6
   const u=1-(1-t)**3; s.visibility=""; s.translate=`${(from.x-w.x)*(1-u)}px ${(from.y-w.y)*(1-u)-Math.sin(t*Math.PI)*72}px`; s.scale=String(.28+.72*u); s.opacity=hClamp(t*4); s.filter=`brightness(${1+1.1*(1-t)})`;
   if(t===1) ["translate","scale","opacity","filter"].forEach(k=>s[k]="") }) }
 
+/* 닿는 순간의 소리 — 재질마다 하나, 제물은 타는 소리 */
+const HI_SND={coal:"불티",mist:"연무",dust:"가루",rift:"균열",dew:"물빛"};
+const hiSnd=k=>htSnd(k==="sacrifice"?"전령 제물 연소":"전령 반응 "+HI_SND[(HI_LOOK[k]||["dust"])[0]]);
+
 function hiInfuse(k,o){ return new Promise(done=>{
   const [,col,,kind]=HI_LOOK[k]||["dust","ffe2a0","fff","dust"], split=kind==="split", x=o.at.x/2, y=o.at.y/2;
-  let hit=0, gone=0; const strike=()=>{ if(hit) return; hit=1; if(o.impact) try{ o.impact() }catch(e){ console.error(e) } };
+  let hit=0, gone=0; const strike=()=>{ if(hit) return; hit=1; hiSnd(k); if(o.impact) try{ o.impact() }catch(e){ console.error(e) } };
   const burnt=()=>{ if(gone) return; gone=1; if(o.fadeOld) try{ o.fadeOld() }catch(e){ console.error(e) } };
   const end=()=>{ strike(); if(split){ if(o.el) o.el.style.visibility="hidden"; burnt() } if(o.charge) o.charge(1); if(o.pair) hiLand(o.pair,o.at,9999); cv.remove(); hsTickOff("hiInfuse"); hsFree("infuse"); done() };
   const cv=document.createElement("canvas"); cv.className="hs-fx hi-fx"; cv.width=680; cv.height=371; cv.setAttribute("aria-hidden","true");
-  hsStage().appendChild(cv); hsLock("infuse");
+  hsStage().appendChild(cv); hsLock("infuse"); htSnd("전령 물품 흡수");
   if(hsReduce()){ end(); return }
   const g=cv.getContext("2d"); g.imageSmoothingEnabled=false; const t0=performance.now(), from=o.from||o.at;
   hsTick("hiInfuse",now=>{ const ms=now-t0; g.globalAlpha=1; g.clearRect(0,0,680,371);
@@ -25550,7 +25560,7 @@ const hgBusy=()=>!!HG_BUSY;
 /* ── 지도 판 ── */
 function hgBoard(board){
   document.body.classList.add("hgb"); board.classList.add("hgb"); board.style.backgroundImage=`url(${heraldPng("inner")})`;
-  if(!HB.wait) setTimeout(hgPrep,400);   /* 누르기 전에 판을 세워 둔다 */
+  if(!HB.wait) setTimeout(hgPrep,400); setTimeout(hgEars,500,0);   /* 누르기 전에 판을 세워 둔다 */
   if(view!=="map") return;               /* 주둔지 · 장소 화면에서는 새김만 보인다 */
   board.appendChild(hgEye());
   hgLook() }
@@ -25571,10 +25581,18 @@ function hgEye(){ if(HG_S.eye) return HG_S.eye;
   b.onkeydown=e=>{ if(e.key===" "||e.key==="Enter") e.stopPropagation() };
   b.onclick=e=>{ e.stopPropagation(); hgEnter() };
   return b }
+/* 소리 (노트 systems-037) — 불꽃은 눈이 타는 동안 되풀이하고, 눈이 사라지거나 문이 돌기 시작하면 저절로 그친다 */
+function hgHum(on){ if(!on){ hsTickOff("hgHum"); SFX.stop("전령 눈 불꽃"); return } if(typeof sfxHas!=="function"||!sfxHas("전령 눈 불꽃")) return;
+  SFX.loop("전령 눈 불꽃"); hsTick("hgHum",()=>{ if(HG_BUSY||!HG_S.st||view!=="map"||!HG_S.eye||!HG_S.eye.isConnected) hgHum(0) }) }
+/* 미리 받아 둔다 — 지도에서는 들어가는 길에 울릴 것만, 나머지는 탁자에 앉은 뒤 넷씩. 문이 도는 동안에는 아무것도 받지 않는다 (끊긴다) */
+let HG_EAR=0;
+function hgEars(all){ if(HG_EAR>all||typeof SND==="undefined") return; HG_EAR=all+1;
+  const L=all?Object.keys(SND).filter(k=>k.indexOf("전령 ")===0):["전령 눈 불꽃","전령 누름쇠","전령 탁자 도착","전령 물건 착지","전령 선반 진열","전령 구슬 충전"];
+  const go=()=>{ if(HG_BUSY){ setTimeout(go,300); return } L.splice(0,4).forEach(k=>SFX.prep(k)); if(L.length) setTimeout(go,140) }; go() }
 function hgHeat(s){ if(HG_BUSY) return; hgHeat0(s) }
 function hgHeat0(s){ if(s===HG_S.st||!HG_S.eye) return; const now=performance.now();
   if(s&&!HG_S.st) HG_S.at=now-HG_S.pow*175; if(!s){ HG_S.off=now; HG_S.peak=HG_S.pow }
-  HG_S.st=s; HG_S.eye.dataset.s=s; if(!hsReduce()) hsTick("hgEye",hgFire) }
+  HG_S.st=s; HG_S.eye.dataset.s=s; if(!HG_BUSY) hgHum(s); if(!hsReduce()) hsTick("hgEye",hgFire) }
 /* 눈의 불 — 시안 stage.js 의 paintEye. 26×22 칸, 떼면 240ms 에 걸쳐 꺼진다 */
 function hgFire(now){
   const c=HG_S.fire; c.clearRect(0,0,26,22);
@@ -25644,7 +25662,7 @@ function hgEnter(){
   hgRemember(); try{ mapTipHide() }catch(e){}
   const land=()=>{ if(view!=="herald") hgSwap("herald"); hgLand() };
   const tok=hgStart(land), t0=performance.now(), here=()=>HG_S.tok===tok&&HG_BUSY;
-  HG_S.flare=t0; hgHeat0(2);
+  HG_S.flare=t0; hgHeat0(2); hgHum(0); htSnd("전령 누름쇠");
   if(hsReduce()){ hgPrep().then(()=>{ if(here()) hgEnd() }); return }
   Promise.race([hgPrep(),new Promise(ok=>setTimeout(ok,2500,false))]).then(ok=>{ if(!here()) return;
     if(!ok){ hgDip("herald",tok); return }
@@ -25653,8 +25671,8 @@ function hgEnter(){
     hsTick("hgGate",now=>{ const q=hEase(hClamp((now-late-HG_T.PRESS)/HG_T.CLOSE)); hgPose(q,0,0,0,0,0);
       if(q<1) return; hsTickOff("hgGate"); hgSwap("herald"); hbLoad().then(()=>{ if(here()) hgArrive() }) }) }) }
 /* 닫힌 판이 눕고 천막 · 랜턴 · 전령이 드러난다 (시안 arrive) */
-function hgArrive(){ const t0=performance.now(); hgCold(); try{ htFade(0,0,0) }catch(e){ console.error(e) }
-  hsTick("hgGate",now=>{ const t=now-t0, f=(a,b)=>hEase(hClamp((t-a)/(b-a)));
+function hgArrive(){ const t0=performance.now(); let rang=0; hgCold(); try{ htFade(0,0,0) }catch(e){ console.error(e) }
+  hsTick("hgGate",now=>{ const t=now-t0, f=(a,b)=>hEase(hClamp((t-a)/(b-a))); if(!rang&&t>=110){ rang=1; htSnd("전령 탁자 도착") }   /* 1.05초 뒤의 큰 소리가 랜턴이 처음 깜빡이는 1190 에 맞는다 */
     const lamp=.85*f(1190,1270)*(1-f(1270,1390))+.87*f(1460,1550)*(1-f(1550,1630))+f(1660,1840), room=.19*lamp+.81*f(1660,2190);
     hgPose(1,f(60,1090),lamp,room,f(0,935),f(1120,1540)); htFade(0,f(700,1460),room);
     if(t>=HG_T.ARRIVE) hgEnd() }) }
@@ -25680,7 +25698,7 @@ function hgPush(to,light){ if(HG_BUSY||view!=="herald"||hsBusy()) return; const 
 function hgLeave(){
   if(HG_BUSY||view!=="herald"||hsBusy()||hoOpen()) return;
   const home=()=>{ if(view!=="map") hgSwap("map"); HG_BUSY=0; HB.push=0; HB.glow=1; heraldDrop(); hgCold(); hgLook() };
-  const tok=hgStart(home), here=()=>HG_S.tok===tok&&HG_BUSY; ["hgFade","hgPush"].forEach(hsTickOff);
+  const tok=hgStart(home), here=()=>HG_S.tok===tok&&HG_BUSY; ["hgFade","hgPush"].forEach(hsTickOff); htSnd("전령 판 펼치기");
   if(hsReduce()){ hgEnd(); return }
   if(HB.ok!==1||!HS.root){ hgDip("map",tok); return }
   HS.root.classList.add("hg-turn");
@@ -25725,14 +25743,15 @@ function htReset(){ Object.assign(HT,{on:0,el:{},packs:{},orbs:{},loot:{},hold:{
 htReset();
 const htSave=()=>{ try{ saveGame() }catch(e){ console.error(e) } };
 const htRnd=n=>(Math.random()*2-1)*n;
-const htSnd=k=>{ if(typeof sfxHas==="function"&&sfxHas(k)) SFX.play(k) };
+const htSnd=(k,o)=>{ if(typeof sfxHas==="function"&&sfxHas(k)) SFX.play(k,o) };
+const htSndIn=(ms,k,o)=>hsLater(()=>{ if(HT.on) htSnd(k,o) },ms), htTap=()=>SFX.play("click");      /* 끌 수 있는 것을 짧게 눌렀을 때 (audio.js 의 SND_OWN 이 누르는 소리를 비워 둔다) */
 function htImg(n){ if(!HT.img[n]){ const m=HT.img[n]=new Image(); m.src=heraldPng(n) } return HT.img[n] }
 /* 지금 손을 대도 되나 */
 const htFree=()=>HT.on&&!HT.busy&&!HT.rite&&!HT.drag&&!HT.hid&&HT.fadeA>=1&&!hsBusy()&&!hoOpen()&&!hgBusy();
 /* 붙어 있는 것의 눈금 자리 (fx·fy 는 그 안의 비율) */
 function htAt(e,fx,fy){ const r=e.getBoundingClientRect(), s=HS.box.getBoundingClientRect(); return {x:(r.left+r.width*(fx==null?.5:fx)-s.left)*HS_W/s.width,y:(r.top+r.height*(fy==null?.5:fy)-s.top)*HS_H/s.height} }
 
-function htBuild(){ if(HT.on&&HT.el.desk&&HT.el.desk.isConnected) return; htReset(); HT.on=1;
+function htBuild(){ if(HT.on&&HT.el.desk&&HT.el.desk.isConnected) return; htReset(); HT.on=1; hgEars(1);
   const E=HT.el, room=hsLayer("room"), things=hsLayer("things"), shop=hsLayer("shop"), add=(p,h)=>{ const e=el(h); p.appendChild(e); return e };
   E.wick=add(room,`<div class="ht-wick" aria-hidden="true"></div>`); E.out=add(room,`<div class="ht-out" aria-hidden="true"></div>`);
   E.npc=add(room,`<button class="ht-npc" aria-label="전령"><canvas width="96" height="96"></canvas></button>`); E.night=add(room,`<div class="ht-night" aria-hidden="true"></div>`);
@@ -25811,7 +25830,7 @@ function htPackBind(e){ const n=e.b, mine=ev=>{ const d=HT.drag; return d&&d.e==
   n.onpointerup=ev=>{ const d=mine(ev); if(d) htPackDrop(d,hsPoint(ev)) };
   n.onpointercancel=n.onlostpointercapture=ev=>{ const d=mine(ev); if(d) htPackDrop(d,null) };
   n.onclick=ev=>{ if(ev.detail===0&&htFree()){ if(HT.key) htKeyUse({bundle:e.id}); else htLift(e.id) } } }
-function htLift(id){ const b=bundleOf(id), e=HT.packs[id]; if(!b||!e) return; htGainEnd(); htFallStop(); htTipOff(); htBuyOff(); htSnd("가방아이콘클릭");
+function htLift(id){ const b=bundleOf(id), e=HT.packs[id]; if(!b||!e) return; htGainEnd(); htFallStop(); htTipOff(); htBuyOff(); htSnd("전령 묶음 들기");
   HT.lift=id;
   htNote(""); hoLift(id,{x:b.at.x,y:b.at.y,a:b.at.r||0,s:htScale(b.at.y)/.375});      /* s — 탁자 위 96×144 의 몇 배인가 */
   if(hoOpen()) e.b.classList.toggle("ht-gone",htHeld()===id); else HT.lift=null }
@@ -25822,7 +25841,7 @@ function htPlace(d,x,y,u){ const h=HT.el.hand, box=h.lastElementChild; if(!box) 
   box.style.transform=`translate3d(${x-680}px,${y-478}px,0) rotateX(${tilt}deg) rotateZ(${turn}deg) rotateY(${lean*.8}deg) scale3d(${size},${size},${size})`;
   const c=h.firstElementChild.style; c.transform=`translate(${x-674}px,${y-462+u*62}px) rotateX(51deg) rotateZ(-8deg) scale(${size*(.91+u*.25)})`; c.opacity=1-u*.78 }
 function htCarry(d){ if(d!==HT.drag||d.up) return; const b=bundleOf(d.id); if(!b) return; htGainEnd(); htFallStop(); htTipOff(); d.up=1; d.t0=performance.now(); d.a=d.a0;
-  htHandMake(b); d.e.b.classList.add("ht-mov"); htAsk("원하는 자리에 내려놓기");
+  htSnd("전령 묶음 들기"); htHandMake(b); d.e.b.classList.add("ht-mov"); htAsk("원하는 자리에 내려놓기");
   const step=now=>{ if(d!==HT.drag){ hsTickOff("htcarry"); return }
     d.u=hsReduce()?1:hOut(hClamp((now-d.t0)/205)); d.x=hMix(d.x0,hBound(d.point.x,285,1075),d.u); d.y=hMix(d.y0,hBound(d.point.y-18,151,434),d.u);
     const dt=hBound(now-(d.tick||now-16),5,55), a=1-Math.exp(-dt/78), lx=d.lx==null?d.point.x:d.lx, ly=d.ly==null?d.point.y:d.ly;
@@ -25838,14 +25857,16 @@ function htPackDrop(d,p){ if(HT.drag!==d) return; HT.drag=null; hsTickOff("htcar
       let a=hBound((b.at.x-690)*.022+hBound((p.x-d.from.x)/22,-6,6)+(b.at.y-500)*.02+htRnd(11),-21,21); if(Math.abs(a-d.a0)<6) a+=a<0?7:-7; b.at.r=Math.round(a*10)/10; htSave() } }
   htPackPut(d.e,b.at); hiMark(d.e.b,b.on,{a:b.at.r||0}); htLay(d,b.at,d.e.b) }
 /* 손에서 상판으로 눕는다 (시안 softLand) */
-function htLay(d,to,n){ const s={x:d.x,y:d.y,u:d.u,a:d.a,lean:d.lean||0,pitch:d.pitch||0}, dist=Math.hypot(to.x-s.x,to.y-s.y), hand=HT.el.hand; n.classList.remove("ht-mov"); n.style.opacity="0"; HT.busy=1;
+function htLay(d,to,n){ const s={x:d.x,y:d.y,u:d.u,a:d.a,lean:d.lean||0,pitch:d.pitch||0}, dist=Math.hypot(to.x-s.x,to.y-s.y), hand=HT.el.hand; n.classList.remove("ht-mov"); n.style.opacity="0"; HT.busy=1; let rang=0;
   return hsAnim("htlay",260+Math.min(205,dist*.42)+s.u*64,p=>{ const t=hEase(hClamp(p/.86)), down=hEase(hClamp((p-.07)/.82)), arc=Math.sin(Math.PI*t), k={a:hMix(s.a,to.r||0,t),lean:s.lean*(1-down),pitch:s.pitch*(1-down)};
     htPlace(k,hMix(s.x,to.x,t),hMix(s.y,to.y,t)-arc*Math.min(30,dist*.075)-1.6*Math.sin(hClamp((p-.86)/.14)*Math.PI),s.u*(1-down));
+    if(!rang&&p>=.76){ rang=1; htSnd("전령 묶음 내려놓기") }
     const f=hEase(hClamp((p-.77)/.21)); n.style.opacity=f; hand.style.opacity=1-f }).then(()=>{ n.style.opacity=""; hand.innerHTML=""; hand.style.opacity=""; HT.busy=0 }) }
 
 /* ── 떨어져 앉기 ── */
 function htFallStop(){ HT.falls.forEach(a=>{ try{ a.finish() }catch(e){} }); HT.falls=[] }
-function htDrop(L){ if(hsReduce()||!L.length) return Promise.resolve();
+function htDrop(L){ if(hsReduce()||!L.length) return Promise.resolve(); const m=L.length;
+  [0].concat(m>2?[m>>1]:[],m>1?[m-1]:[]).forEach((i,j)=>htSndIn(240+Math.min(22*i,330)+j*45,"전령 물건 착지",{v:j?.6:1}));      /* 많아도 셋까지만 — 처음, 가운데, 끝 */
   L=L.slice().sort((a,b)=>parseFloat(a.style.top)-parseFloat(b.style.top));
   return Promise.all(L.map((e,i)=>{ const orb=e.classList.contains("ht-orb"), h=orb?138:182, k=htRnd(10), mv=e.classList.contains("ht-pack")?(x,y)=>`${x}px ${y}px`:(x,y)=>`calc(-50% + ${x}px) calc(-50% + ${y}px)`;
     const a=e.animate([{translate:mv(-k,-h),rotate:k+"deg",opacity:0,offset:0,easing:"cubic-bezier(.32,0,.73,.28)"},{translate:mv(-k*.44,-h*.72),rotate:k*.66+"deg",opacity:.94,offset:.31,easing:"cubic-bezier(.26,.14,.61,.44)"},
@@ -25875,7 +25896,7 @@ function htReturn(){ if(!HS.box||!HT.on) return Promise.resolve(); const was=HT.
   [E.desk,E.orbs,E.shop,E.ask,E.night,E.out].forEach(e=>{ e.style.opacity="" }); E.wick.style.visibility="";
   const last=()=>{ if(HT.on&&!HT.rite&&!HT.hid) return htGain() };
   if(!was) return Promise.resolve(); if(hsReduce()) return Promise.resolve(last());
-  if(off>.2) [E.night,E.out].forEach(e=>e.animate([1,.68,.83,.04,.2,0,.065,0].map((v,i)=>({opacity:v*off,offset:[0,.2,.29,.55,.68,.85,.94,1][i]})),{duration:620}));
+  if(off>.2) htSnd("전령 랜턴 켜짐"); if(off>.2) [E.night,E.out].forEach(e=>e.animate([1,.68,.83,.04,.2,0,.065,0].map((v,i)=>({opacity:v*off,offset:[0,.2,.29,.55,.68,.85,.94,1][i]})),{duration:620}));
   [E.shop,E.ask].forEach(e=>e.animate([{opacity:0},{opacity:1}],{duration:280}));
   return htDrop(htAllThings()).then(last) }
 
@@ -25926,7 +25947,7 @@ const HT_POSE={
 const htPoseLen=k=>HT_POSE[k].ms.reduce((a,b)=>a+b,0);
 function htNpcBuild(){ const n=HT.el.npc, t=performance.now(); HT.npc={mode:"idle",at:t,base:t,a:1,g:0,act:"",actAt:0,turn:0,dx:0,dy:0,last:0,key:""}; HT.face=n.firstElementChild.getContext("2d"); HT.face.imageSmoothingEnabled=false;
   ["enter","idle","tilt","ponder","shrug","look","flame","nod","receive"].forEach(k=>htImg("npc-"+k));
-  n.onclick=()=>{ if(!htFree()) return; const N=HT.npc; N.act=["shrug","look","flame"][N.turn++%3]; N.actAt=performance.now() } }
+  n.onclick=()=>{ if(!htFree()) return; htSnd("전령 반응"); const N=HT.npc; N.act=["shrug","look","flame"][N.turn++%3]; N.actAt=performance.now() } }
 function htPose(k,i){ const m=htImg("npc-"+k), N=HT.npc; if(!m.naturalWidth) return; i=hBound(Math.round(i),0,m.naturalWidth/96-1); if(N.key===k+i) return; N.key=k+i; HT.face.clearRect(0,0,96,96); HT.face.drawImage(m,96*i,0,96,96,0,0,96,96) }
 function htPoseSeq(k,t){ const S=HT_POSE[k]; let i=0; t%=htPoseLen(k); while(i<S.ms.length-1&&t>=S.ms[i]) t-=S.ms[i++]; htPose(k,S.ord?S.ord[i]:i) }
 const HT_PICK=[[300,205,680],[370,300,855],[620,540,1010]];      /* 고른 카드의 등급마다 — 올림 · 머묾 · 내림 */
@@ -25997,12 +26018,12 @@ function htWater(o,now){ const c=o.ctx, base=o.base; if(!base||!base.naturalWidt
 /* ── 모이는 경험치 ── 아직 안 보인 몫만 (orbUnseen). 끝나면 orbShown 으로 적어 다시 들어와도 되풀이하지 않는다 */
 function htGain(){ htGainEnd(); const t=performance.now(), L=[];
   hrdHeroes().forEach(h=>{ const o=HT.orbs[h.name], q=orbOf(h); if(!o||!(orbUnseen(h)>0)) return; const from=htOrbPct(h.name,q.shown), to=htOrbPct(h.name,q.xp), n=Math.max(1,Math.min(50,Math.round(to-from)));
-    L.push({o,from,to,n,start:t+120+L.length*240,gap:Math.min(68,840/Math.max(1,n-1))}); o.fill=from });
+    L.push({o,from,to,n,snd:0,v:[1,.75,.6][Math.min(2,L.length)],start:t+120+L.length*240,gap:Math.min(68,840/Math.max(1,n-1))}); o.fill=from });
   if(!L.length) return Promise.resolve();
   return new Promise(ok=>{ HT.gain={L,ok}; if(hsReduce()) htGainEnd() }) }
-function htGainEnd(){ const G=HT.gain; if(!G) return; HT.gain=null; G.L.forEach(x=>{ x.o.fill=null; if(orbOf(x.o.name)) orbShown(x.o.name); if(orbOf(x.o.name)) htOrbText(x.o) }); htSave(); if(HT.el.ctx) HT.el.ctx.clearRect(0,0,680,371); G.ok() }
+function htGainEnd(full){ const G=HT.gain; if(!G) return; HT.gain=null; if(!full) SFX.stop("전령 구슬 충전"); G.L.forEach(x=>{ x.o.fill=null; if(orbOf(x.o.name)) orbShown(x.o.name); if(orbOf(x.o.name)) htOrbText(x.o) }); htSave(); if(HT.el.ctx) HT.el.ctx.clearRect(0,0,680,371); G.ok() }
 function htGainStep(now){ const G=HT.gain; if(!G) return; let done=1;
-  G.L.forEach(x=>{ const t=now-x.start; let f=0; for(let i=0;i<x.n;i++) f+=hEase(hClamp((t-i*x.gap-690)/210)); x.o.fill=hMix(x.from,x.to,f/x.n); htOrbText(x.o); if(t<690+(x.n-1)*x.gap+480) done=0 }); if(done) htGainEnd() }
+  G.L.forEach(x=>{ const t=now-x.start; if(t>=0&&!x.snd){ x.snd=1; htSnd("전령 구슬 충전",{v:x.v}) } let f=0; for(let i=0;i<x.n;i++) f+=hEase(hClamp((t-i*x.gap-690)/210)); x.o.fill=hMix(x.from,x.to,f/x.n); htOrbText(x.o); if(t<690+(x.n-1)*x.gap+480) done=0 }); if(done) htGainEnd(1) }
 function htGainInk(now){ const G=HT.gain, c=HT.el.ctx, S=Math.sin; if(!G) return; c.clearRect(0,0,680,371);
   G.L.forEach(({o,start,n,gap})=>{ const cx=o.x/2, cy=(o.y+37-(79-o.surface*1.5)*o.depth)/2;
     for(let i=0;i<n;i++){ const age=now-start-i*gap; if(age<0||age>1100) continue; const a=i*2.39996+o.phase, sx=hBound(cx+Math.cos(a)*(32+29*Math.cos(i*1.37)**2),5,675), sy=o.y/2-31-29*(1+S(a))*.5-9*S(i*3.7), tx=cx+S(i*2.36)*Math.min(7,Math.sqrt(Math.max(0,Math.min(o.fill,100-o.fill)))*1.8), arc=Math.cos(i*1.91)*13;
@@ -26020,7 +26041,7 @@ function htOrbBind(o){ const b=o.el, mine=ev=>{ const d=HT.drag; return d&&d.o==
   b.onfocus=()=>{ if(b.matches(":focus-visible")&&!HT.drag) htOrbTip(o) }; b.onblur=()=>htTipOff();
   b.onpointerdown=ev=>{ if(!htFree()||ev.button!==0) return; ev.preventDefault(); htGainEnd(); htFallStop(); htBuyOff(); htKeyOff(); const p=hsPoint(ev);
     const d=HT.drag={kind:"orb",o,ptr:ev.pointerId,from:p,point:p,up:0,cancel:()=>htOrbDrop(d,null)}; b.setPointerCapture(ev.pointerId) };
-  b.onpointermove=ev=>{ const d=mine(ev); if(!d) return; const p=d.point=hsPoint(ev), dx=p.x-d.from.x, dy=p.y-d.from.y; if(!d.up){ if(Math.hypot(dx,dy)<5) return; d.up=1; htTipOff(); b.classList.add("ht-mov") }
+  b.onpointermove=ev=>{ const d=mine(ev); if(!d) return; const p=d.point=hsPoint(ev), dx=p.x-d.from.x, dy=p.y-d.from.y; if(!d.up){ if(Math.hypot(dx,dy)<5) return; d.up=1; htSnd("전령 구슬 집기"); htTipOff(); b.classList.add("ht-mov") }
     const y=hBound(o.sy+dy,90,537), e=305-.39*(Math.max(y,400)-400), x=hBound(o.sx+dx,Math.min(e,o.sx),HS_W-e); o.speed+=hBound((x-o.x)*.065,-1,1); o.x=x; o.y=y; htOrbPut(o); b.style.zIndex=900; htAim(o,htNearNpc(p)) };
   b.onpointerup=ev=>{ const d=mine(ev); if(d) htOrbDrop(d,hsPoint(ev)) };
   b.onpointercancel=b.onlostpointercapture=ev=>{ const d=mine(ev); if(d) htOrbDrop(d,null) };
@@ -26028,11 +26049,11 @@ function htOrbBind(o){ const b=o.el, mine=ev=>{ const d=HT.drag; return d&&d.o==
   b.onclick=ev=>{ if(ev.detail||!htFree()) return; if(HT.key){ htKeyUse({orb:o.name}); return } if(o.el.classList.contains("ht-read")&&HT.askGive===o.name){ HT.askGive=null; htGive(o,{x:o.x,y:o.y}) } else { htOrbTip(o); HT.askGive=orbReady(o.name)?o.name:null } } }
 function htAim(o,near){ HS.box.classList.toggle("ht-aim",!!(o&&near&&orbReady(o.name))); htAsk(!o?"":!orbReady(o.name)?`운명 ${orbNeed(o.name)}%부터 건넬 수 있습니다.`:near?"놓아서 건네기":"전령에게 구슬 건네기") }
 function htOrbDrop(d,p){ if(HT.drag!==d) return; HT.drag=null; const o=d.o, b=o.el; try{ if(b.hasPointerCapture(d.ptr)) b.releasePointerCapture(d.ptr) }catch(e){} b.classList.remove("ht-mov"); htAim(null);
-  if(!d.up){ if(p) htOrbTip(o); return }
+  if(!d.up){ if(p){ htTap(); htOrbTip(o) } return }
   if(p&&htNearNpc(p)&&orbReady(o.name)){ const from={x:o.x,y:o.y-30}; if(htGive(o,from)) return }
   htOrbHome(o) }
-function htOrbHome(o){ const dx=o.x-o.sx, dy=o.y-o.sy, dist=Math.hypot(dx,dy); o.x=o.sx; o.y=o.sy; htOrbPut(o); if(dist<1||hsReduce()) return; const pos=(x,y)=>`calc(-50% + ${x}px) calc(-50% + ${y}px)`;
-  const a=o.el.animate([{translate:pos(dx,dy),transform:"scale(1.77)"},{translate:pos(dx*.33,dy*.33-Math.min(38,dist*.15)),offset:.43},{translate:"-50% -50%",transform:`scale(${o.depth})`}],{duration:270+Math.min(260,dist*.29),easing:"cubic-bezier(.25,.46,.28,1)"}); HT.falls.push(a); a.finished.catch(()=>{}).then(()=>{ HT.falls=HT.falls.filter(x=>x!==a) }) }
+function htOrbHome(o){ const dx=o.x-o.sx, dy=o.y-o.sy, dist=Math.hypot(dx,dy); o.x=o.sx; o.y=o.sy; htOrbPut(o); const ms=270+Math.min(260,dist*.29); if(dist<1||hsReduce()){ htSnd("전령 구슬 내려놓기"); return } htSndIn(ms-45,"전령 구슬 내려놓기"); const pos=(x,y)=>`calc(-50% + ${x}px) calc(-50% + ${y}px)`;
+  const a=o.el.animate([{translate:pos(dx,dy),transform:"scale(1.77)"},{translate:pos(dx*.33,dy*.33-Math.min(38,dist*.15)),offset:.43},{translate:"-50% -50%",transform:`scale(${o.depth})`}],{duration:ms,easing:"cubic-bezier(.25,.46,.28,1)"}); HT.falls.push(a); a.finished.catch(()=>{}).then(()=>{ HT.falls=HT.falls.filter(x=>x!==a) }) }
 
 /* 구슬 등급표 — 규칙의 orbTier 그대로 */
 function htOrbTip(o){ const h=hrdHero(o.name), T=h&&orbTier(h), q=h&&orbOf(h); if(!T||HT.hid||hoOpen()) return; for(const n in HT.orbs) HT.orbs[n].el.classList.toggle("ht-read",n===o.name);
@@ -26058,12 +26079,13 @@ function htGive(o,from){ if(HT.busy||HT.rite||!orbReady(o.name)) return false; h
   const end=()=>{ if(!HT.rite) return; hsTickOff("htrite"); HT.rite=null; HT.el.ctx.clearRect(0,0,680,371); HT.el.ink.classList.remove("front");
     R.made.forEach(b=>{ delete HT.hold[b.id]; const e=HT.packs[b.id]; if(e){ ["visibility","translate","opacity"].forEach(k=>e.b.style[k]=""); e.b.style.removeProperty("--contact"); e.f.style.transform=e.f.style.opacity="" } });
     hsFree("rite"); htAsk(); htNpc("idle"); HT.npc.key=""; htSync(); if(!hsReduce()) o.el.animate([{opacity:0},{opacity:1}],{duration:320}) };
-  if(hsReduce()){ end(); return true }
+  if(hsReduce()){ htSnd("전령 구슬 건네기"); end(); return true }
   const lv=R.lv, [drain,rad,cnt]=HT_WAVE[lv-1], reach=hBound(Math.hypot(671-from.x,308-from.y)*.78,241,490), crack=reach+330;
   const r={lv,src,from,reach,drain,rad,n:cnt,crack,throw:crack+drain+427,end:0,rays:Array.from({length:cnt},(_,i)=>{ const a=Math.PI*2*(i+.16*Math.sin(i*12))/cnt, p=(b,d)=>[Math.cos(b)*d,Math.sin(b)*d]; return [[0,0],p(a,17),p(a+.13,30),p(a,66)] })};
   r.items=R.made.map((b,i)=>{ const e=HT.packs[b.id], x=b.at.x, begin=r.throw+[i*72,i*115,Math.abs(x-680)*.52,i%2*145+i*51,Math.abs(x-680)*.78+i*24][lv-1], flight=460+Math.abs(x-680)*.29+22*lv; r.end=Math.max(r.end,begin+flight+310); return {e,x,y:b.at.y,a:b.at.r,begin,flight,arc:60+lv*15} });
   HT.el.ink.classList.add("front"); hsLock("rite"); const t0=performance.now();
-  hsTick("htrite",now=>{ const ms=now-t0; htRitePose(r,ms); HT.el.ctx.clearRect(0,0,680,371); if(ms<=r.throw+244) htShatter(r,ms);
+  hsTick("htrite",now=>{ const ms=now-t0; if(!r.s1&&ms>=r.crack-25){ r.s1=1; htSnd("전령 구슬 건네기") } if(!r.s2&&ms>=r.throw-25){ r.s2=1; htSnd("전령 보상 흩뿌리기") }
+    htRitePose(r,ms); HT.el.ctx.clearRect(0,0,680,371); if(ms<=r.throw+244) htShatter(r,ms);
     const t=ms-r.throw; if(t>-70) for(const s of [-1,1]){ const p=hClamp((t+222)/622); htBeam(677+s*(64+76*p),316-18*p,84,HT_METAL[lv-1],Math.sin(p*Math.PI)*.3) }
     r.items.forEach(it=>htFlyIn(it,ms)); if(ms>=r.end) end() });
   return true }
@@ -26124,7 +26146,7 @@ function htLootPut(q){ const s=q.b.style; s.left=q.x.at.x+"px"; s.top=q.x.at.y+"
 function htLootSeat(L,from){ const f=from||{x:680,y:480}; htFind(L.map(x=>Object.assign(htLootBox(x),{fx:x.k==="gold"?f.x-194:x.k==="item"?f.x:f.x+205,fy:490}))).forEach((p,i)=>{ L[i].at={x:p.x,y:p.y,z:htTopZ()} }) }
 
 /* 열린 묶음의 속을 상판으로 — 옮겨 적고 저장한 뒤 흩뿌린다 */
-function htScatter(list,from){ const H=run.hrd; if(!H||!HS.box) return Promise.resolve(); htBuild(); const L=(list||[]).filter(x=>x&&!x.got); if(H.open&&H.open.loot===list) H.open.loot=[]; if(!L.length) return Promise.resolve();
+function htScatter(list,from){ const H=run.hrd; if(!H||!HS.box) return Promise.resolve(); htBuild(); const L=(list||[]).filter(x=>x&&!x.got); if(H.open&&H.open.loot===list) H.open.loot=[]; if(!L.length) return Promise.resolve(); htSnd("전령 보상 흩뿌리기");
   L.forEach(x=>{ x.id=hrdId(); x.at=null }); htLootSeat(L,from); H.desk=(H.desk||[]).concat(L); htSave(); htLootSync(); HT.el.desk.style.opacity="";
   if(hsReduce()) return Promise.resolve(); const s={x:from?from.x:680,y:(from?from.y:478)-58}, Q=L.map((x,i)=>({q:HT.loot[x.id],i,x:x.at.x,y:x.at.y,begin:i*42,flight:482+Math.abs(x.at.x-680)*.29,arc:80})), all=Math.max(...Q.map(k=>k.begin+k.flight+310)); hsLock("scatter");
   return hsAnim("htscatter",all,p=>{ const ms=p*all; Q.forEach(k=>htLootFly(k,s,ms)) }).then(()=>{ Q.forEach(({q})=>{ q.b.style.visibility=q.b.style.translate=""; q.b.style.removeProperty("--contact"); q.bits.forEach(b=>{ b.m.style.transform=b.m.dataset.rest; b.m.style.opacity="" }); if(q.main) q.main.style.transform=q.main.style.opacity="" }); hsFree("scatter") }) }
@@ -26153,7 +26175,7 @@ function htShopBuild(layer){ const E=HT.el; E.shop=el(`<div class="ht-shop"><sec
   <section class="ht-bag"><button class="ht-bagcap" aria-controls="htbag"><b>보유 물품</b><span></span></button><div class="ht-bagwin"><div class="ht-slide" id="htbag"><nav aria-label="보유 물품"></nav><button class="ht-page" hidden></button></div></div></section></div>`); layer.appendChild(E.shop);
   const q=s=>E.shop.querySelector(s); E.goods=q("article"); E.time=q("time"); E.purse=q(".ht-purse"); E.bag=q(".ht-bag"); E.cap=q(".ht-bagcap"); E.slide=q(".ht-slide"); E.list=q("nav"); E.page=q(".ht-page");
   E.purse.onclick=()=>E.purse.classList.toggle("on"); E.purse.onpointerleave=()=>E.purse.classList.remove("on");
-  E.cap.onclick=()=>{ if(!htFree()) return; HT.shut=HT.shut?0:1; htBuyOff(); htTipOff(); htSnd("가방아이콘클릭"); htBagOpen() };
+  E.cap.onclick=()=>{ if(!htFree()) return; HT.shut=HT.shut?0:1; htBuyOff(); htTipOff(); htSnd("전령 보유함 여닫기"); htBagOpen() };
   E.page.onclick=()=>{ if(!htFree()) return; HT.page++; htBuyOff(); htTipOff(); htBagSync() } }
 function htBagOpen(){ const E=HT.el; E.cap.setAttribute("aria-expanded",HT.shut?"false":"true"); E.slide.inert=!!HT.shut }
 
@@ -26165,7 +26187,7 @@ function htShelfSync(){ const H=run.hrd, S=H.shelf, E=HT.el; if(!S||!E.goods) re
     S.goods.forEach((g,i)=>{ const n=htGoodName(g), b=el(`<button class="ht-good" data-i="${i}" data-k="${g.k}" aria-label="${esc(n)} ${g.sold?"판매 완료":"금화 "+g.cost}"${g.sold?" disabled":""}><img class="obj" src="${htGoodPng(g)}" alt="" draggable="false"><span>${g.sold?"판매 완료":`<img src="${heraldPng("coin")}" alt="">${g.half?`<s>${g.cost0}</s> `:""}${g.cost}`}</span></button>`); E.goods.appendChild(b); if(!g.sold) htGoodBind(b,i) }) }
   [...E.goods.children].forEach((b,i)=>b.classList.toggle("poor",!S.goods[i].sold&&S.goods[i].cost>(run.gold||0))) }
 /* 새 회차 — 145px 위에서 차례로 떨어진다. 한 번 보이면 fresh 를 지운다 */
-function htShelfDrop(wait){ const S=run.hrd.shelf; if(!S||!S.fresh) return; S.fresh=0; htSave(); if(hsReduce()) return;
+function htShelfDrop(wait){ const S=run.hrd.shelf; if(!S||!S.fresh) return; S.fresh=0; htSave(); if(hsReduce()) return; htSndIn((wait||0)+345,"전령 선반 진열");
   [...HT.el.goods.children].forEach((b,i)=>b.animate([{transform:"translateY(-145px)",opacity:0},{transform:"translateY(-91px)",opacity:1,offset:.4},{transform:"translateY(2px)",offset:.76},{transform:"translateY(-4px)",offset:.88},{transform:"translateY(0)"}],{duration:485,delay:(wait||0)+i*95,fill:"backwards"})) }
 /* 설명 — 이름, 방식, 효과, 대가 */
 function htWareText(k,g){ if(k==="stage") return htRow("head",esc(htGoodName(g)))+htRow("line",`${esc(g.hero)}의 운명 구슬을 ${g.lv}단계로 올립니다.`); const W=WARES[k];
@@ -26178,11 +26200,11 @@ function htGoodBind(b,i){ const mine=ev=>{ const d=HT.drag; return d&&d.b===b&&d
   b.onclick=ev=>{ if(ev.detail===0&&htFree()) htBuyAsk(i) } }
 const htOverBag=p=>{ const r=HT.el.bag, a=htAt(r,0,0), z=htAt(r,1,1); return p.x>a.x-26&&p.x<z.x+26&&p.y>a.y-20&&p.y<Math.max(z.y,300)+26 };
 function htGoodDrop(d,p){ if(HT.drag!==d) return; HT.drag=null; try{ if(d.b.hasPointerCapture(d.ptr)) d.b.releasePointerCapture(d.ptr) }catch(e){} HT.el.bag.classList.remove("ht-take");
-  if(!d.up){ if(p) htBuyAsk(d.i); return } htNote(""); if(p&&htOverBag(p)){ const w=shelfWhy(d.i); if(!w){ d.img.remove(); d.b.style.opacity=""; htBuy(d.i,p); return } htNote(w,"#ff9b81") } htCarryBack(d) }
+  if(!d.up){ if(p){ htTap(); htBuyAsk(d.i) } return } htNote(""); if(p&&htOverBag(p)){ const w=shelfWhy(d.i); if(!w){ d.img.remove(); d.b.style.opacity=""; htBuy(d.i,p); return } htNote(w,"#ff9b81") } htCarryBack(d) }
 /* 끌려다니는 그림 — 칸은 흐리게 남고 그림만 손을 따라온다 */
-function htCarryImg(d){ htTipOff(); htGainEnd(); d.img=el(`<img class="ht-fly" src="${d.png}" alt="">`); HT.el.top.appendChild(d.img); d.b.style.opacity=.34 }
+function htCarryImg(d){ htSnd("전령 물품 집기"); htTipOff(); htGainEnd(); d.img=el(`<img class="ht-fly" src="${d.png}" alt="">`); HT.el.top.appendChild(d.img); d.b.style.opacity=.34 }
 function htCarryAt(d,p){ d.p=p; d.img.style.left=p.x+"px"; d.img.style.top=p.y+"px" }
-function htCarryBack(d){ d.b.style.opacity=""; const m=d.img, p=d.p; if(!m) return; if(hsReduce()||!p){ m.remove(); return } m.animate([{transform:"translate(-50%,-50%)"},{transform:`translate(calc(-50% + ${d.home.x-p.x}px),calc(-50% + ${d.home.y-p.y}px)) scale(.9)`,opacity:.4}],{duration:260,easing:"ease-out",fill:"forwards"}); hsLater(()=>m.remove(),260) }
+function htCarryBack(d){ d.b.style.opacity=""; const m=d.img, p=d.p; if(!m) return; if(hsReduce()||!p){ htSnd("전령 물품 원위치"); m.remove(); return } htSndIn(215,"전령 물품 원위치"); m.animate([{transform:"translate(-50%,-50%)"},{transform:`translate(calc(-50% + ${d.home.x-p.x}px),calc(-50% + ${d.home.y-p.y}px)) scale(.9)`,opacity:.4}],{duration:260,easing:"ease-out",fill:"forwards"}); hsLater(()=>m.remove(),260) }
 
 /* 확인 판 — 금액과 구매 · 취소. 모자라면 까닭을 적고 단추를 막는다 */
 function htPane(html,at,yes,why,go){ htBuyOff(); htTipOff(); const v=el(`<div class="ht-buy" role="dialog"><div class="httip">${html}${why?htRow("bad",esc(why)):""}</div><footer><button class="yes"${why?" disabled":""}>${yes}</button><button class="no">취소</button></footer></div>`); HT.el.top.appendChild(v); HT.buy=v;
@@ -26208,7 +26230,7 @@ function htWareBind(b,x){ const W=WARES[x.k], mine=ev=>{ const d=HT.drag; return
   b.onpointerdown=ev=>{ if(!htFree()||ev.button!==0) return; ev.preventDefault(); htBuyOff(); htKeyOff(); const p=hsPoint(ev); const d=HT.drag={kind:"ware",b,k:x.k,id:x.id,png:warePng(x.k),ptr:ev.pointerId,from:p,home:htAt(b),up:0,cancel:()=>htWareDrop(d,null)}; b.setPointerCapture(ev.pointerId) };
   b.onpointermove=ev=>{ const d=mine(ev); if(!d) return; const p=hsPoint(ev); if(!d.up&&Math.hypot(p.x-d.from.x,p.y-d.from.y)<5) return; if(!d.up){ d.up=1; htCarryImg(d) } htCarryAt(d,p); htWareOver(d.k,p) };
   b.onpointerup=ev=>{ const d=mine(ev); if(d) htWareDrop(d,hsPoint(ev)) }; b.onpointercancel=b.onlostpointercapture=ev=>{ const d=mine(ev); if(d) htWareDrop(d,null) };
-  b.onclick=ev=>{ if(ev.detail||!htFree()) return; if(W.h==="now") htNowAsk(x,b); else { htTipOff(); HT.key={k:x.k,id:x.id,png:warePng(x.k),home:htAt(b),b}; htWareOver(x.k,null) } } }
+  b.onclick=ev=>{ if(ev.detail||!htFree()) return; if(W.h==="now") htNowAsk(x,b); else { htTipOff(); htSnd("전령 물품 집기"); HT.key={k:x.k,id:x.id,png:warePng(x.k),home:htAt(b),b}; htWareOver(x.k,null) } } }
 /* 놓을 수 있는 것들. 겹쳐 있으면 위에 보이는 것 */
 function htTargets(){ return Object.values(HT.orbs).map(o=>({t:{orb:o.name},el:o.el,at:htAt(o.el,.5,.46),r:[56,58],z:5000})).concat(Object.values(HT.packs).filter(e=>bundleOf(e.id)).map(e=>({t:{bundle:e.id},el:e.b,at:htAt(e.b,.5,.56),r:[53,48],z:bundleOf(e.id).at.z||1}))) }
 const htNearest=(p,L)=>L.filter(v=>Math.hypot((p.x-v.at.x)/v.r[0],(p.y-v.at.y)/v.r[1])<=1.15).sort((a,b)=>b.z-a.z)[0]||null;
@@ -26217,7 +26239,7 @@ function htWareOver(k,p){ const L=htTargets(), hit=p&&htNearest(p,L), now=WARES[
   const P=hit&&warePlan(k,hit.t); htNote(P?P.ok?`${WARES[k].n}　${P.say}`:P.why:`${WARES[k].n}　${WARE_HOW[WARES[k].h]}`,P&&!P.ok?"#ff9b81":hiTint(k),0) }
 function htWareClear(){ HS.box.classList.remove("ht-aim"); HS.box.querySelectorAll(".ht-fits,.ht-poised").forEach(e=>e.classList.remove("ht-fits","ht-poised")); htNote("") }
 function htWareDrop(d,p){ if(HT.drag!==d) return; HT.drag=null; try{ if(d.b.hasPointerCapture(d.ptr)) d.b.releasePointerCapture(d.ptr) }catch(e){}
-  if(!d.up){ if(p){ if(WARES[d.k].h==="now") htNowAsk(d,d.b); else htTip(htWareText(d.k),htAt(d.b),46) } return }
+  if(!d.up){ if(p){ htTap(); if(WARES[d.k].h==="now") htNowAsk(d,d.b); else htTip(htWareText(d.k),htAt(d.b),46) } return }
   const v=p&&htNearest(p,htTargets()); htWareClear();
   if(WARES[d.k].h==="now"&&p&&htNearNpc(p)){ const w=wareNowWhy(d.k); if(!w){ d.img.remove(); d.b.style.opacity=""; htNowUse(d.id,p); return } htNote(w,"#ff9b81") }
   else if(v){ const P=warePlan(d.k,v.t); if(P.ok){ d.img.remove(); d.b.style.opacity=""; htWareGo(d.id,v.t,p); return } htNote(P.why,"#ff9b81") }
@@ -26248,10 +26270,10 @@ function htNowAsk(x,b){ htPane(htWareText(x.k),htAt(b),"사용",wareNowWhy(x.k),
 function htNowUse(id,from){ const it=wareOf(id); if(!it) return; htGainEnd(); const R=wareUse(id); if(!R){ htNote(wareNowWhy(it.k),"#ff9b81"); return } htSave(); htNowShow(it.k,R,from,warePng(it.k)) }
 function htNowShow(k,R,from,png){ if(run.lost){ render(); return } const r=R.res||{}; HT.busy=1; if(k==="parcel"&&r.ware) htBagTo(r.ware);
   const done=()=>{ HT.busy=0; if(!HT.on) return; htSync(); let s=k==="stage"?"":wareDesc(k); if(k==="stage"){ s=`${R.hero} 구슬 ${r.lv}단계`; const o=HT.orbs[R.hero]; if(o&&!hsReduce()) o.el.animate([{filter:"brightness(1)"},{filter:"brightness(1.9)",offset:.3},{filter:"brightness(1)"}],{duration:620,easing:"ease-out"}) }
-    if(k==="parcel"&&r.ware) s=`${WARES[r.ware].n} 획득`; if(k==="map"&&!r.lair) s=""; htNote(s,"#ffdfa4",k==="stage"||k==="parcel"?1750:3000); if(k==="books") htGain() };
+    if(k==="parcel"&&r.ware) s=`${WARES[r.ware].n} 획득`; if(k==="map"&&!r.lair) s=""; htNote(s,"#ffdfa4",k==="stage"||k==="parcel"?1750:3000); if(k==="books"){ htSnd("전령 반응 물빛"); htGain() } };
   /* 구슬로 가는 것은 구슬로, 나머지는 전령에게로 스며 사라진다 */
   const o=k==="stage"&&HT.orbs[R.hero]; if(k==="parcel"&&r.ware){ htSync(); const to=HT.el.list.querySelector(`[data-k="${r.ware}"]`); htFlyTo(png,from,to&&htAt(to),to).then(done); return }
-  htShelfSync(); htBagSync(); if(k==="mirage"){ done(); return } htFlyTo(png,from,o?htAt(o.el,.5,.46):{x:684,y:232}).then(done) }
+  htShelfSync(); htBagSync(); if(k==="mirage"){ htSnd("전령 신기루"); done(); return } htSnd("전령 물품 흡수"); htFlyTo(png,from,o?htAt(o.el,.5,.46):{x:684,y:232}).then(done) }
 /* 전령의 탁자 — 묶음을 들어 열고 카드를 고른다 (갈래 다). 약속 :
      hoLift(id, from)  탁자의 묶음을 들어 올린다 (from {x,y,a,s} 탁자 위 자리). 내려놓으면 제자리로 (htSync), 열었으면 끝에 htReturn()
      hoResume()        run.hrd.open 이 남아 있다 (저장 뒤 다시 열었다) — 고르던 자리부터
@@ -26392,7 +26414,7 @@ function hoDraw(t){
   D.style.clipPath=R.felt&&t<end?`inset(0 0 ${790-y}px 0)`:"none";   /* 카드는 주머니 입구 위로만 보인다 */
   [...D.children].forEach((e,i)=>{ const c=HO.O.cards[i], dir=i-(n-1)/2, a0=st+i*T.gap[g], a=hClamp((t-a0)/T.fly[g]), go=.94*a+.06*a*a, b0=intro+i*T.each[g], c0=intro+T.turn[g]+i*84, face=t>=intro, rev=f(b0,b0+T.show[g]);
     const fl=R.turn[i]||(R.back&&!c.curse&&!c.got?0:f(c0,c0+435)), front=fl>=.5, seen=face?rev:f(a0-24,a0+24)*(1-f(a0+.7*T.fly[g],a0+T.fly[g]));
-    if(!R.calm){ if(a>0&&!R.snd["d"+i]){ R.snd["d"+i]=1; hoSnd("카드 드로우") } if(fl>0&&!R.snd["f"+i]){ R.snd["f"+i]=1; hoSnd("카드 뒤집기") } }
+    if(!R.calm){ if(a>0&&!R.snd["d"+i]){ R.snd["d"+i]=1; hoSnd("전령 카드 올라감") } if(fl>0&&!R.snd["f"+i]){ R.snd["f"+i]=1; hoSnd("전령 카드 뒤집기") } }
     if(front!==e.classList.contains("face")){ e.classList.toggle("face",front); e.setAttribute("aria-label",front?e.dataset.name:"뒷면 카드 "+(i+1)) }
     e.style.visibility=seen?"visible":"hidden"; e.style.opacity=seen; e.style.zIndex=n-i;
     const cx=face?dir*R.gapX:dir*92*go*go, cy=face?-10+14*(1-rev):y-427-617*go, z=face?.978+.022*rev:.625+.094*go;
@@ -26425,7 +26447,7 @@ async function hoPick(i){
   const tok=HO.tok, h=hrdHero(O.hero), r=hrdReward(h,c.key), had=r?tookN(h,r):0;
   if(!hrdTake(i)){ HO.st="cards"; return }
   const n=r?Math.max(1,tookN(h,r)-had):1, end=!hoLeft(O); hoSettle(O,end); if(O.mode==="buy") hoSnd("금화 쓰기");
-  if(HO.run.back){ if(!hsReduce()) hoSnd("카드 뒤집기"); await hsAnim("ho-turn",435,t=>{ if(HO.tok===tok){ HO.run.turn[i]=Math.max(.001,hEase(t)); hoDraw(HO.run.all) } }); if(HO.tok!==tok) return; await hoWait(hsReduce()?200:480); if(HO.tok!==tok) return }
+  if(HO.run.back){ if(!hsReduce()) hoSnd("전령 카드 뒤집기"); await hsAnim("ho-turn",435,t=>{ if(HO.tok===tok){ HO.run.turn[i]=Math.max(.001,hEase(t)); hoDraw(HO.run.all) } }); if(HO.tok!==tok) return; await hoWait(hsReduce()?200:480); if(HO.tok!==tok) return }
   if(O.mode==="pick") htNpc("pick",{g:c.g});
   hoTook(O,i,n,O.mode==="pick");
   if(O.b.on.some(x=>x.k==="duplicate"&&x.back)&&!HO.told){ HO.told=1; hoSay("복제 카드가 물품함으로 돌아왔습니다.") }
@@ -26550,7 +26572,10 @@ function hoInfo(){
 /* ── 버클 ── 113 을 다 당긴 것으로 치고 절반(56.5)을 넘겨 놓으면 열린다. hsPoint 가 화면 배율을 거둔다 */
 const HO_PULL=113;
 function hoTugOn(e){ if(HO.st!=="wait"||HO.tug||e.button!==0||hoWhy()) return; e.preventDefault(); hsTickOff("ho-lid"); HO.tug={id:e.pointerId,y:hsPoint(e).y,p:0}; try{ e.currentTarget.setPointerCapture(e.pointerId) }catch(_){} }
-function hoTugMove(e){ const T=HO.tug; if(!T||T.id!==e.pointerId) return; T.p=hClamp((T.y-hsPoint(e).y)/HO_PULL); hoFold(T.p); hoSay(T.p>=.5?"놓아서 개봉":T.p>.19?"덮개를 조금 더 젖히세요":"버클을 위로 당기세요") }
+function hoTugMove(e){ const T=HO.tug; if(!T||T.id!==e.pointerId) return; T.p=hClamp((T.y-hsPoint(e).y)/HO_PULL); hoFold(T.p);
+  if(!T.s&&T.p>.03){ T.s=1; hoSnd("전령 버클 당기기") }
+  if(T.p>.19&&!T.k){ T.k=1; SFX.stop("전령 버클 당기기"); hoSnd("전령 버클 단독") } else if(T.p<.1) T.k=0;      /* 버클이 빠지는 순간 — 도로 채웠다 다시 당기면 또 */
+  hoSay(T.p>=.5?"놓아서 개봉":T.p>.19?"덮개를 조금 더 젖히세요":"버클을 위로 당기세요") }
 function hoTugOff(e,cancel){ const T=HO.tug; if(!T||(e&&T.id!==e.pointerId)) return; HO.tug=null;
   if(!cancel&&T.p>=.5){ hoRelease(T.p); return }
   hsAnim("ho-lid",205,t=>{ if(HO.st==="wait") hoFold(T.p*(1-hEase(t))) }); hoReady() }
@@ -26571,7 +26596,7 @@ async function hoDown(){
   await hsAnim("ho-move",324+Math.min(205,dist*.42),t=>{ if(HO.tok!==tok) return;
     const tr=hEase(hClamp(t/.86)), dn=hEase(hClamp((t-.07)/.82)), hit=hClamp((t-.86)/.14);
     hoPlace(hMix(680,F.x,tr),hMix(478,F.y,tr)-Math.sin(Math.PI*tr)*Math.min(30,dist*.075)-1.6*Math.sin(hit*Math.PI),1-dn);
-    if(t>=.77&&HO.st!=="land"){ HO.st="land"; hoMouth(false); htSync() }
+    if(t>=.77&&HO.st!=="land"){ HO.st="land"; hoSnd("전령 묶음 내려놓기"); hoMouth(false); htSync() }
     hoQ(".ho-felt").style.opacity=1-hEase(hClamp((t-.77)/.21)) });
   if(HO.tok!==tok) return;
   hoTidy(); htSync() }
@@ -26583,7 +26608,7 @@ async function hoRelease(p){
   hoSave(); HO.O=O; HO.st="open"; hoLock(); hoStrip();
   const loot=O.stage==="loot", fx=hoQ(".ho-fx").getContext("2d"); let lit=b.cursed;
   if(!loot){ htHide(390); htNpc("open") } HS.box.classList.remove("ho-dim","ho-deep");
-  hoSnd("카드 집기"); if(b.cursed) hoRift(fx);
+  ["전령 버클 당기기","전령 버클 단독"].forEach(k=>SFX.stop(k)); hoSnd("전령 묶음 열림 "+(b.cursed?"저주":HRD_G[b.g])); if(b.cursed) hoRift(fx);
   await hsAnim("ho-lid",[460,540,655][b.g]*(1-p),t=>{ if(HO.tok!==tok) return; const u=hMix(p,1,hOut(t)); hoFold(u); if(u>.45&&!lit){ lit=1; hoSeal(fx,b.g) } });
   if(HO.tok!==tok) return;
   if(loot) return hoLoot();
@@ -26620,7 +26645,7 @@ async function hoResume(){
   if(O.stage==="loot"||(!hoLeft(O)&&O.cards.some(c=>c.got&&!c.curse))) return hoLoot();   /* 흩어진 재화, 또는 다 고른 뒤 */
   hoScene(O.b,0); htHide(0); htNpc("open");
   if(O.stage==="gone"){ hoQ(".ho-night").style.opacity=1; hoCoin(O); return }
-  hoDeal(O,1) }
+  hoSnd("전령 덮개와 카드 단독"); hoDeal(O,1) }      /* 버클은 벌써 풀려 있다 */
 
 /* ── 끝 ── 고른 카드가 제자리에서 사라지고, 남은 물건이 다시 내려앉는다 */
 async function hoEnd(pause){
@@ -34447,6 +34472,7 @@ const GAME_VER="0.8";   /* 0.8 — 대체 막(고철의 무덤 · 광기의 투�
 /* 업데이트 기록 — 타이틀 오른쪽 패널. 새 줄은 배포 때 tools/changelog-add.py 가 맨 앞에 더한다 (메시지 앞에 ★ 를 두면 중요 표시).
    옛 기록은 pages 저장소의 배포 커밋에서 뽑았다 (2026-09-16). 판이 바뀐 첫 빌드는 저절로 중요 */
 const CHANGELOG=[
+ {"b": 551, "v": "0.8", "d": "2026-12-26", "t": "전령의 탁자 효과음: 구슬, 묶음, 카드, 물품마다 제 소리가 난다. 전투에서 대원 발밑에 그림자가 진다", "big": 0},
  {"b": 550, "v": "0.8", "d": "2026-12-26", "t": "전투 기술 숙련 새 강화표: 단계마다 계수와 묶음을 얻는다. 기술을 숙련해 얻은 묶음은 그 기술의 강화 카드가 더 잘 나온다", "big": 0},
  {"b": 549, "v": "0.8", "d": "2026-12-26", "t": "전령의 탁자: 묶음을 열어 카드를 고르고 물품과 운명 구슬로 바꾼다. 전투 배경 25곳: 구역마다 돌아가며 나오고 우두머리, 탑의 층, 시련은 저마다의 전장에서 싸운다", "big": 1},
  {"b": 548, "v": "0.8", "d": "2026-12-24", "t": "종족별 처치 소멸 (kill-race-v4): 악마 보랏빛 적붉은 잿불, 정령 사각 도트, 골렘 기계 분해, 초월체 별빛 궤도, 인간 야수 망자 망령 쓰러짐, 명중은 정지 후 감속", "big": 0},
@@ -36190,7 +36216,7 @@ const CHANGELOG=[
  {"b": 2, "v": "0.1", "d": "2026-09-07", "t": "필드 격자 맵, 시간/일차/오염도, 주둔지, 상점/미지의 구역 UI, 보상 36종, 디버프 시스템", "big": 0},
  {"b": 1, "v": "0.1", "d": "2026-09-07", "t": "균열 전투 프로토타입 첫 배포", "big": 1},
 ];
-const BUILD_NO=550;
+const BUILD_NO=551;
 const UI_TXT={
   title:"균 열",
   sub:"갈라진 세상을 닫으러 간다",
