@@ -6796,6 +6796,7 @@ body.cheerin .hand{visibility:hidden}   /* 입장 글과 겹치지 않게 — �
 .dchip{font-size:10.5px;line-height:1.3;padding:0;border:0;background:none;font-weight:700;text-shadow:0 1px 0 #000}   /* 테두리 · 바탕 없이 글자만 (사용자 2026-11-12) */
 .dchip.dgood:hover,.dchip.dbad:hover{transform:none!important;box-shadow:none!important;border-color:transparent!important}   /* 상점 물건 .good:hover 가 번져 위로 떠올랐다 */
 .dchip{transition:none!important}
+.dchip.cmark{color:#ff737e;white-space:nowrap} .dchip.cmark img{width:1.35em;height:1.35em;image-rendering:pixelated;vertical-align:-.3em;margin-right:2px}
 .ub-d+.engl{margin-top:8px;font-size:12.5px} .engbk{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 12px} .engbk .kw{cursor:help} .rw.stele .rwd{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:6px} .rw.stele .rwd .dchip{font-size:15px}   /* 비석 카드 (2026-11-17) */
 .pkdesc .pkdw2{margin-top:6px;font-size:12px;opacity:.7}   /* 모닥불의 위로 — 덤인 까닭 (2026-11-17) */
 .pkdisp .dchip{font-size:14px}
@@ -7086,7 +7087,7 @@ body.vbattle .passes .pass{background:none!important;border:0!important;border-i
 
 /* 지도 대원란 — 사용자 시안 (2026-11-11) : 성향 글자만 · 초상 테두리 · 붉은 피로도 막대 */
 .ledger .mcards .mcard{grid-template-areas:"disp disp" "face gear" "face hp" "face ex" "name ft";row-gap:6px}
-.ledger .mcards .mcard>.dispchips.mcdisp{position:static;transform:none;grid-area:disp;justify-self:start;max-width:none;gap:0 .7em;margin:0 0 2px 4px}
+.ledger .mcards .mcard>.dispchips.mcdisp{position:static;transform:none;grid-area:disp;justify-self:start;max-width:none;justify-content:flex-start;gap:0 .7em;margin:0 48px 2px 4px}
 .ledger .mcards .mcard .dchip{border:0;background:none;padding:0;font-size:14px;font-weight:700;text-shadow:0 1px 0 #000}
 .ledger .mcards .mcard .dchip.dgood{color:#3fcf6a} .ledger .mcards .mcard .dchip.dbad{color:#ff4a3c}
 .ledger .mcards .mcard>.fatchip.mcfat{display:none}
@@ -7130,7 +7131,7 @@ body.vbattle .passes .pass{background:none!important;border:0!important;border-i
 .hpanel .hp-mast{display:inline-flex;align-items:center;gap:4px}
 .hpanel .hp-mast img,.lvg small img{width:16px;height:16px;image-rendering:pixelated;vertical-align:-3px;margin-right:3px}
 .hpanel .hp-disp{display:flex;flex-wrap:wrap;align-items:center;gap:0 .7em;margin-top:4px}
-.hpanel .hp-disp .dispchips{gap:0 .6em}
+.hpanel .hp-disp .dispchips{justify-content:flex-start;gap:0 .6em}
 .hpanel .hp-disp .dchip{border:0;background:none;padding:0;font-size:13px;font-weight:700;text-shadow:0 1px 0 #000}
 .hpanel .hp-disp .fatchip.hpfat{border:0;background:none;box-shadow:none;padding:0;color:#e8dcc0;font-size:13px;display:inline-flex;align-items:center;gap:3px}
 .hpanel .hp-disp .fatchip.hpfat img{width:15px;height:15px}
@@ -8333,7 +8334,7 @@ body:has(#hstage.on) :is(.bagbtn,.herobtn){display:none}
 .httip .how{color:#bda787;font-size:.94em;margin-bottom:.3em}
 .httip .line{min-height:1.8em}
 .httip .bad{margin-top:.3em;color:#e59a86;font-size:.94em}
-.httip .grade i{font-style:normal;margin-right:.8em}
+.httip .grade i{font-style:normal;margin:0 .4em}
 .httip .grade .g0{color:#d3a476}.httip .grade .g1{color:#d5dce6}.httip .grade .g2{color:#ffd45e}
 .httip .ware{align-items:flex-start;margin-top:.6em;font-size:.94em}
 .httip .ware em{display:block;font-style:normal;color:#ffe7b7}
@@ -18313,7 +18314,7 @@ const CORE_GIFT={
     const k=rnd(["gold","stone","grade","hp","item"]);
     if(k==="gold"){ const v=rr(T.gold); run.gold+=v; return `금화 +${v}` }
     if(k==="stone"){ const v=rr(T.stone); run.stone=(run.stone||0)+v; return `제련석 +${v}` }
-    if(k==="grade"){ (run.after=run.after||[]).push({grade:T.grade}); return `${T.grade} 보상 하나` }
+    if(k==="grade"){ (run.after=run.after||[]).push({grade:T.grade}); return `${packName(T.grade)} 하나` }
     if(k==="hp"){ const v=rr(T.hp); run.heroes.forEach(h=>{ if(!h.down||1) addMaxHp(h,v,"세계핵") });
       return `모든 대원 최대 체력 +${v}` }
     const L=ITEMS.filter(i=>i.g===T.item), n=rr(T.itemN||[1,1]);
@@ -19458,7 +19459,7 @@ const HERO_REWARDS={
     h=>h.tag.invUndying=1,0.5),
   R("과시","상급","다른 아군에게 카드를 내면, 인비디아도 동일한 효과를 얻습니다.\n*획득시 보상에서 다시 등장하지 않음",
     h=>h.tag.invShowOff=1,0.5),
-  R("시샘","상급","퀘스트: 다른 대원이 상급 보상을 얻어야 합니다.\n보상: 인비디아가 상급 보상을 둘 얻습니다.",
+  R("시샘","상급","퀘스트: 다른 대원이 상급 보상을 얻어야 합니다.\n보상: 인비디아가 상급 강화 묶음을 둘 얻습니다.",
     h=>{ if(!questHas("시샘")) questAccept("시샘",h.name) }),
   R("접촉","상급","적이 아군에게 피해를 준 후, 그 적이 감염됩니다.",
     h=>h.tag.invTouch=(h.tag.invTouch||0)+1),
@@ -19829,7 +19830,7 @@ const HERO_REWARDS={
     h=>h.tag.goldPlus=(h.tag.goldPlus||0)+1),
   R("빠른 장전","하급","내 턴 시작 시, 탄알이 0개면 탄알 1개를 장전합니다.",
     h=>h.tag.fastLoad=(h.tag.fastLoad||0)+1),
-  R("전리품 수집","하급","하급 보상을 1개 얻습니다. 금화를 4개 얻습니다.",
+  R("전리품 수집","하급","하급 강화 묶음을 1개 얻습니다. 금화를 4개 얻습니다.",
     h=>{ (run.after=run.after||[]).push({grade:"하급"}); run.gold=(run.gold||0)+4 }),
   R("부착: 조준경","하급","거리가 4 이상 떨어진 적에게 주는 데린저의 무기 피해량이 1 증가합니다.",
     h=>h.tag.gunFar=(h.tag.gunFar||0)+1),
@@ -19843,7 +19844,7 @@ const HERO_REWARDS={
     h=>h.tag.smokeEsh=(h.tag.smokeEsh||0)+6),
   R("부착: 방탄판","하급","조준 상태에서 받는 피해량이 2 감소합니다.\n*[정확 조준] 기술이 없을 때 등장하지 않음",
     h=>h.tag.aimGuard=(h.tag.aimGuard||0)+2),
-  R("뒷골목 거래","하급","다음 1회의 상점에 50% 할인된 하급 보상 품목을 2개 추가합니다.",
+  R("뒷골목 거래","하급","다음 1회의 상점에 50% 할인된 하급 강화 묶음 품목을 2개 추가합니다.",
     h=>{ run.backAlley=(run.backAlley||0)+1 }),
   R("부착: 반동 패드","하급","데린저가 무기를 사용한 후, 보호막을 1 얻습니다.",
     h=>h.tag.shotShield=(h.tag.shotShield||0)+1,0.5),
@@ -19888,11 +19889,11 @@ const HERO_REWARDS={
     h=>h.tag.placeShot=(h.tag.placeShot||0)+1),
   R("섬광탄","중급","정확 조준을 사용한 후, 조준한 대상에게 공격약화, 마법약화를 2 부여합니다.\n*[정확 조준] 기술이 없을 때 등장하지 않음",
     h=>h.tag.aimFlash=(h.tag.aimFlash||0)+2),
-  Object.assign(R("강탈","중급","금화를 모두 소모합니다. 소모한 금화 15개당 하급 보상을 1개 얻습니다.",
+  Object.assign(R("강탈","중급","금화를 모두 소모합니다. 소모한 금화 15개당 하급 강화 묶음을 1개 얻습니다.",
     h=>{ const g=run.gold||0, n=Math.floor(g/15);
       run.gold=0;
       for(let i=0;i<n;i++) (run.after=run.after||[]).push({grade:"하급"});
-      toast(`강탈 — 금화 ${g}를 털어 하급 보상 ${n}개`) }),{okf:()=>(run&&run.gold||0)>=15}),
+      toast(`강탈 — 금화 ${g}를 털어 하급 강화 묶음 ${n}개`) }),{okf:()=>(run&&run.gold||0)>=15}),
   Object.assign(R("부착: 기계식 조준기","중급","저격소총의 거리 당 증가하는 피해량이 1 증가합니다.\n*변형: 저격소총 선택 후에만 등장",
     h=>h.tag.farAddPlus=(h.tag.farAddPlus||0)+1),{okf:()=>derrGun()==="저격소총"}),
   Object.assign(R("부착: 흡혈총검","상급","흡수 +15%를 얻습니다.\n*변형: 산탄총, 리볼버 선택 후에만 등장",   /* 중급 10% → 상급 15% (사용자 2026-11-08) */
@@ -20989,7 +20990,7 @@ const WARES={
   parcel:{n:"봉인된 물품",h:"now",g:[10,30,50],d:()=>`무작위 ${hrdAct()+1}막 물품을 얻습니다.`},
   moon:{n:"운명의 동전",h:"bundle",g:[15,30,50],up:1,way:1,d:()=>"강화 카드 묶음을 개봉할 때 동전을 던집니다. 앞면이면 모두 가집니다.",c:"뒷면이면 그 묶음이 사라집니다."},
   gift:{n:"저주받은 선물",h:"bundle",g:[5,10,20],up:1,way:1,d:()=>"강화 카드 묶음에 저주를 내립니다. 제시되는 모든 카드를 얻습니다.",c:"묶음이 저주 묶음이 되어, 저주 카드와 저주받은 카드도 함께 받습니다."},
-  glove:{n:"비밀 많은 자의 장갑",h:"bundle",g:[0,0,0],v:[10,20,30],up:1,way:1,d:v=>`금화를 ${v}개 얻습니다. 강화 카드가 뒷면으로 제시됩니다.`,c:"강화 카드를 뒷면으로 보고 골라야 합니다."},
+  glove:{n:"비밀 많은 자의 장갑",h:"bundle",g:[0,0,0],v:[10,20,30],up:1,d:v=>`금화를 ${v}개 얻습니다. 강화 카드가 뒷면으로 제시됩니다.`,c:"강화 카드를 뒷면으로 보고 골라야 합니다."},
   powder:{n:"라이터늄 가루",h:"orb",g:[15,30,45],d:()=>"구슬 주인의 무작위 저주 하나를 제거합니다."},
   sacrifice:{n:"제물",h:"bundle",g:[10,30,50],v:[2,2,2],d:v=>`묶음 하나를 태우고, 같은 등급의 무작위 종류 묶음 ${v}개를 얻습니다.`}};
 const WARE_KEYS=Object.keys(WARES);
@@ -21075,7 +21076,9 @@ function hrdEnsure(){
     if(h0) H.orbs[h0.name]=hrdOrbNew(HRD_ORB.start) }
   const D={seq:1,orbs:{},bundles:[],open:null,bag:[],keep:{},shelf:null,pile:[],desk:[],jobs:[],crack:{},base:0,expDay:null};
   for(const k in D) if(H[k]===undefined) H[k]=D[k];
-  hrdHeroes().forEach(h=>{ if(!H.orbs[h.name]) H.orbs[h.name]=hrdOrbNew(0) });
+  hrdHeroes().forEach(h=>{ const o=H.orbs[h.name]||(H.orbs[h.name]=hrdOrbNew(0));
+    /* 효과가 끝난 「금 간 구슬」의 흔적 — 예전 저장에 남은 것을 걷는다 (2026-12-26) */
+    if(o.on&&!H.crack[h.name]&&o.on.some(x=>x.k==="crack")) o.on=o.on.filter(x=>x.k!=="crack") });
   return H }
 function hrdOrbNew(p){ const x=Math.round(HRD_ORB.max[0]*(p||0)); return {lv:1,xp:x,shown:x,got:0} }
 const hrdId=()=>{ const H=run.hrd; return H.seq++ };
@@ -21135,7 +21138,7 @@ function orbGive(h){ if(!heraldOn()) return null; h=typeof h==="string"?hrdHero(
   const lv=o.lv, more=H.crack[h.name]||0, made=[];
   T.cards.forEach((n,i)=>made.push(bundleNew({kind:T.sure&&i===0&&hrdOwnAny(h)?"own":"upgrade",g:hrdRoll(T.grade),hero:h.name,n,own:T.own,lvUp:1,more,from:"orb"})));
   if(T.coin) made.push(bundleNew({kind:"currency",g:hrdCoinG(lv),hero:h.name,from:"orb",coin:{lv,p:T.p,mul:T.mul}}));
-  delete H.crack[h.name];
+  delete H.crack[h.name]; o.on=[];      /* 깨진 구슬에 놓았던 물품은 거기서 끝난다 — 새 구슬에는 흔적도 설명도 없다 */
   const over=Math.max(0,o.xp-orbMax(o)); o.xp=o.shown=Math.min(over,Math.floor(orbMax(o)*HRD_ORB.carry)); o.got++;
   return {hero:h.name,lv,p:T.p,made} }
 /* 구슬에서 나온 재화 묶음의 겉 등급 — 단계 1~2 하급 · 3~4 중급 · 5 상급 (속은 단계표가 정한다) */
@@ -21405,7 +21408,7 @@ function wareUse(id,t){ const H=hrdEnsure(), it=wareOf(id); if(!it||!heraldOn())
     (o.on=o.on||[]).push({id,k,v:P.v,at:hrdNow()});                       /* 적용 이력 — 구슬을 건네면 비운다 */
     if(k==="powder"){ R.curse=rnd(curseList(h)); curseDrop(h,R.curse) }
     else if(k==="heart") R.moved=hrdShare(h,P.v);
-    else { R.got=orbAddPct(h,P.v); if(k==="crack") H.crack[h.name]=(H.crack[h.name]||0)+W.odds }
+    else { if(k==="crack") H.crack[h.name]=(H.crack[h.name]||0)+W.odds; R.got=orbAddPct(h,P.v) }
     return R }
   const b=bundleOf(t.bundle);
   if(k==="sacrifice"){ H.bundles=H.bundles.filter(x=>x!==b); R.burnt=b;
@@ -21822,11 +21825,11 @@ IT("벌목도","특수",null,0,null,{echoCut:1},
    "라운드 시작 후 무작위 소멸성 상점 카드를 얻습니다."),
  /* 남은 횟수는 그 장신구 한 개에 붙는다(it.left) — 줄 때 사본을 준다 (evItem) */
  IT("고대의 펜던트","특수",null,0,null,{pendant:2},
-   "정예 전투에서 승리하면, 이 장신구를 장착한 대원이 상급 보상을 1개 얻습니다. (남은 횟수 2/2)")
+   "정예 전투에서 승리하면, 이 장신구를 장착한 대원이 상급 강화 묶음을 1개 얻습니다. (남은 횟수 2/2)")
 ];
 /* 이벤트에서 주는 장신구 — 사본으로 (남은 횟수처럼 한 개에 붙는 값이 다른 것과 섞이지 않게) */
 function evItem(n){ const d=itemDef(n); return d?Object.assign({},d):null }
-const PENDANT_D=n=>`정예 전투에서 승리하면, 이 장신구를 장착한 대원이 상급 보상을 1개 얻습니다. (남은 횟수 ${n}/2)`;
+const PENDANT_D=n=>`정예 전투에서 승리하면, 이 장신구를 장착한 대원이 상급 강화 묶음을 1개 얻습니다. (남은 횟수 ${n}/2)`;
 function recipeLines(it){
   const L=[];
   if(it.mold) L.push("조합법 없음 : 상점과 보상 상자에서 얻습니다");
@@ -22213,23 +22216,23 @@ const GIM_DEX=[
   t:"중심 첨탑을 상하좌우 울타리가 두릅니다. 판 끝에 걸린 울타리는 빠집니다.",
   o:[{t:"울타리 부수기",d:"공격하지 않는 울타리를 처치하면 그 울타리 한 칸이 걷힙니다. 3턴 안에 못 부수면 4턴째에 감옥 경비병 둘이 출동합니다. 첨탑은 관리자를 쓰러뜨려야 무너집니다."},
      {t:"조심히 지나가기",d:"첨탑을 제외한 주변 1칸 이내 구역으로 밀려납니다."},
-     {t:"첨탑",d:"첨탑 관리자(정예)와 전투. 두 턴마다 [감시] 카드를 손패에 끼워 넣고 기술 하나를 2턴 잠급니다. 이기면 정예 상자 + 중급 보상 2 + 일반 장신구 1."}],
+     {t:"첨탑",d:"첨탑 관리자(정예)와 전투. 두 턴마다 [감시] 카드를 손패에 끼워 넣고 기술 하나를 2턴 잠급니다. 이기면 정예 상자 + 중급 강화 묶음 2 + 일반 장신구 1."}],
   fight:"첨탑 관리자, 감옥 경비병, 울타리"},
  {n:"고문실과 사형장",icon:"ink11_map_torture_chamber",icons:["ink11_map_execution_ground"],field:"핏빛 감옥",odds:"60%",cells:"고문실 1, 사형장 1 (5칸 이상 떨어짐)",refresh:"새로고침 가능 (둘 다 부서지면 새 날에 50% 로 다시)",camp:0,
   t:"여러 번 들를 수 있고, 고른 스택은 이 구역 내내 남습니다. 1번을 고른 뒤에는 같은 화면으로 돌아옵니다.",
   o:[{t:"고문당하기",d:"무작위 대원이 피해를 3 받고 금화 2. 고를 때마다 3, 2씩 늘어납니다."},
-     {t:"고문장 부수기",d:"사형장에서 1번 이상 고른 뒤에만. 고문실을 부수고 중급 보상."},
-     {t:"사형대 올라가기",d:"무작위 대원이 20% 확률로 최대 체력이 영구적으로 절반 감소합니다. 하급 보상. 고를 때마다 5%씩 오릅니다."},
+     {t:"고문장 부수기",d:"사형장에서 1번 이상 고른 뒤에만. 고문실을 부수고 중급 강화 묶음."},
+     {t:"사형대 올라가기",d:"무작위 대원이 20% 확률로 최대 체력이 영구적으로 절반 감소합니다. 하급 강화 묶음. 고를 때마다 5%씩 오릅니다."},
      {t:"사형장 부수기",d:"고문실에서 1번 이상 고른 뒤에만. 사형장을 부수고 모든 대원 체력 회복."}]},
  {n:"간수 초소",icon:"ink11_map_guard_post",field:"핏빛 감옥",odds:"50%",cells:"1",refresh:"새로고침 가능 (없으면 새 날에 40% 로 다시)",camp:0,
   t:"초소 둘레 2칸은 빈 칸이 아니어도 낮에 습격 25% — 원정 지도에서 붉게 비칩니다. 낮 습격은 감옥 경비병입니다.",
   o:[{t:"뇌물 주기",d:"금화를 3~5개 줍니다. 이틀 동안 주변 습격이 일어나지 않습니다."},
-     {t:"초소 부수기",d:"감옥 경비병 셋과 싸웁니다. 이기면 초소가 사라지고 하급 보상 2 + 금화 4~8."}],
+     {t:"초소 부수기",d:"감옥 경비병 셋과 싸웁니다. 이기면 초소가 사라지고 하급 강화 묶음 2 + 금화 4~8."}],
   fight:"감옥 경비병 ×3"},
  {n:"죄수 호송 마차",icon:"ink11_map_prison_wagon",field:"핏빛 감옥",odds:"40%",cells:"1 (우두머리에서 2~5칸)",refresh:"낮은 확률로 새로고침 (재편성 때 75% 로 자리 유지)",camp:0,
   t:"날마다 두 칸씩 우두머리 쪽으로 갑니다(빈 칸으로만, 막히면 둘러 갑니다). 우두머리 칸에 닿으면 호송이 끝나 사라집니다.",
   o:[{t:"전투",d:"억울한 죄수 + 감옥 경비병 2~3. 짝수 턴마다 경비병이 죄수를 앞세워 도발합니다. 죄수를 죽이면 보상이 없습니다 — 경비병만 처치."},
-     {t:"죄수를 살리면",d:"중급 보상 1 (상자 없음). 실패하면 보통 전투 상자."}],
+     {t:"죄수를 살리면",d:"중급 강화 묶음 1 (상자 없음). 실패하면 보통 전투 상자."}],
   fight:"억울한 죄수, 감옥 경비병"},
  {n:"땅굴",icon:"ink11_map_tunnel",field:"핏빛 감옥",odds:"50%",cells:"2 (4칸 이상 떨어짐)",refresh:"새로고침 가능 (없으면 새 날에 40% 로 다시)",camp:1,
   t:"죄수들이 파 둔 길. 한 쪽에서 다른 쪽으로 곧장 갑니다.",
@@ -22247,7 +22250,7 @@ const GIM_DEX=[
   t:"중심 수목을 덩굴 수풀이 상하좌우로 막습니다. 판 끝에 걸린 수풀은 빠집니다.",
   o:[{t:"수풀 헤치기",d:"'벌목도' 장신구를 지니고 있을 때 선택 가능. 선택 후 벌목도 장신구를 잃고 덩굴 수풀 구역을 지웁니다."},
      {t:"조심히 지나가기",d:"주변 무작위 수목을 제외한 1칸 이내 구역으로 밀려납니다."},
-     {t:"울창한 수목",d:"[뿌리모체] 조합과 정예 전투. 이기면 중급 보상 2 + 특수 장신구 '뿌리모체의 심장', 수목과 수풀이 걷힙니다."}],
+     {t:"울창한 수목",d:"[뿌리모체] 조합과 정예 전투. 이기면 중급 강화 묶음 2 + 특수 장신구 '뿌리모체의 심장', 수목과 수풀이 걷힙니다."}],
   fight:"살아있는 덩굴, 뿌리모체, 살아있는 덩굴"},
  {n:"반딧불 둥지",icon:"ink_sp_nest",field:"정령숲",odds:"50%",cells:"1",refresh:"낮은 확률로 새로고침 (없으면 새 날에 20%)",camp:0,
   t:"둥지 반경 2칸은 밤에도 습격이 일어나지 않습니다 — 원정 지도에서 노랗게 빛납니다.",
@@ -22255,7 +22258,7 @@ const GIM_DEX=[
      {t:"조심히 지나가기",d:"주변 무작위 둥지를 제외한 1칸 이내 구역으로 밀려납니다."}],
   fight:"빛무리 ×3"},
  {n:"마른숲 상점",icon:"ink_sp_dryshop",field:"정령숲",odds:"상점과 같게",cells:"1 (상점 수만큼)",refresh:"상점과 같게",camp:1,
-  t:"정령 상인이 금화 대신 오염도를 받습니다. 값은 그 상점의 파편 값을 환율로 셉니다 — 금화 값 × (30 ÷ 파편 값) + 3~6. 대신 물건마다 수량은 1~2개이고, 상급 보상은 없습니다.",
+  t:"정령 상인이 금화 대신 오염도를 받습니다. 값은 그 상점의 파편 값을 환율로 셉니다 — 금화 값 × (30 ÷ 파편 값) + 3~6. 대신 물건마다 수량은 1~2개이고, 상급 강화 묶음은 없습니다.",
   o:[{t:"푸른 수정 파편",d:"푸른 수정 충전 1 (쓰면 오염도 -30) — 금화 10~15, 수량 1~2."}]},
  {n:"고독의 동굴",icon:"ink_sp_cave",field:"정령숲",odds:"40%",cells:"1",refresh:"낮은 확률로 새로고침 (없으면 새 날에 20%)",camp:1,
   t:"2, 3번 선택지를 고르면 동굴이 없어집니다. 수련 중인 대원이 있으면 데려오기만 할 수 있습니다.",
@@ -22264,14 +22267,14 @@ const GIM_DEX=[
      {t:"수정 채굴",d:"푸른 수정을 1회 충전합니다."}]},
  {n:"균열 군체",icon:"ink_sp_colony",icons:["ink_sp_croot"],field:"정령숲",odds:"35%",cells:"1 (+ 퍼지는 오염된 뿌리)",refresh:"새로고침 불가",camp:0,
   t:"하루가 지나면 반경 1칸 빈 칸에 오염된 뿌리 1~4 (1회만, 뿌리가 하나도 남지 않으면 다시). 그 뒤 하루마다 뿌리가 반경 1칸 빈 칸에 1~2씩 퍼집니다(뿌리 한 칸은 한 번만).",
-  o:[{t:"군체 파괴",d:"균열 군체와 전투(정예). 이기면 군체와 뿌리 모두 제거, 상급 보상 1개, 푸른 수정 충전 2회."},
-     {t:"저주를 받아들이기",d:"오염도가 60 증가합니다. 균열 군체와 오염된 뿌리를 모두 제거하고 중급 보상을 3개 받습니다."},
+  o:[{t:"군체 파괴",d:"균열 군체와 전투(정예). 이기면 군체와 뿌리 모두 제거, 상급 강화 묶음 1개, 푸른 수정 충전 2회."},
+     {t:"저주를 받아들이기",d:"오염도가 60 증가합니다. 균열 군체와 오염된 뿌리를 모두 제거하고 중급 강화 묶음을 3개 받습니다."},
      {t:"군체 억제",d:"모든 대원이 최대 체력 20%의 피해를 받습니다. 오염된 뿌리가 2일 동안 퍼지지 않습니다."},
      {t:"오염된 뿌리",d:"뿌리에 감긴 다리 — 오염도 +15, 뿌리 제거. 벌목 — (벌목도가 있을 때) 뿌리 제거, 최대 3번."}],
   fight:"균열 군체 (악마 차원문, 굶주린 자를 부른다)"},
  {n:"거대한 기계의 잔해",icon:"ink_sp_mw11",mw:1,field:"정령숲",odds:"40%",cells:"2×2",refresh:"낮은 확률로 새로고침 (없으면 새 날에 20%)",camp:0,
   t:"선택지를 고르면 네 칸이 모두 없어집니다.",
-  o:[{t:"잔해 파헤치기",d:"무작위 보상(금화, 하급 또는 중급 보상, 제련석, 푸른 수정). 30% 확률로 부서진 기계들과 1~2라운드 전투."},
+  o:[{t:"잔해 파헤치기",d:"무작위 보상(금화, 하급 또는 중급 강화 묶음, 제련석, 푸른 수정). 30% 확률로 부서진 기계들과 1~2라운드 전투."},
      {t:"해킹",d:"(기계 종족 대원이 있을 때) 아군 기계 종족 대원들이 영구히 마법력 +1."},
      {t:"중심핵",d:"푸른 수정을 1회 충전합니다."}],
   fight:"부서진 파수병, 고장난 수호기, 수리 드론"},
@@ -22347,7 +22350,7 @@ const GIM_DEX=[
  {n:"귀빈석",from:"arvip",icon:"ink_ar_vip",field:"광기의 투기장",odds:"45%",cells:"1",refresh:"고르면 부서집니다",camp:0,
   t:"투기장의 귀빈을 위한 자리입니다.",
   o:[{t:"입장",d:"관중의 환호가 60 이상일때 입장할 수 있습니다."},{t:"나가기",d:"1칸 이내의 무작위 위치로 이동"},
-     {t:"극적인 검투",d:"모든 추가 능력치를 3 얻은 상태로 2라운드 정예 전투를 진행합니다. 전투에서 승리하면 상급 보상이 주어집니다."},{t:"은퇴 발표",d:"관중의 환호를 0으로 만듭니다."}]},
+     {t:"극적인 검투",d:"모든 추가 능력치를 3 얻은 상태로 2라운드 정예 전투를 진행합니다. 전투에서 승리하면 상급 강화 묶음이 주어집니다."},{t:"은퇴 발표",d:"관중의 환호를 0으로 만듭니다."}]},
  {n:"관중석",from:"crowd",icon:"ink_ar_stands",field:"광기의 투기장",odds:"75% (뭉치마다)",cells:"4~6 이어진 빈 칸, 최대 두 뭉치",refresh:"",camp:0,
   t:"지나갈 때마다 관중의 환호가 5 상승합니다.",o:[]},
  {n:"역병 격리소",from:"arplague",icon:"ink_ar_plague",field:"광기의 투기장",odds:"50%",cells:"1",refresh:"부서지지 않습니다. 하루에 한 번 고를 수 있습니다",camp:0,
@@ -22702,7 +22705,7 @@ function evDexPlay(card,op,e,oi){
   if(st.t==="game"){ evDexGame(card,box,sb,r.b0,op,null); return }   /* 이벤트 안의 작은 놀이 — 도감에서도 그대로 (연습 판) */
   if(st.t==="trial"){   /* 시련의 문 — 세 단의 상대와 보상 */
     const T=evDexIn(sb,()=>[1,2,3].map(s=>{ const x=trialEnc(s); return x?encLayout(x.enc).map(a=>a[0]):[] }));
-    fill(r.msg||"차원문 안으로 들어섭니다.",r.got,T.map((L,i)=>`<div class="evdx-ask">${i+1}단 — 이기면 ${["하급 보상","중급 보상","[고대의 펜던트]와 상급 보상"][i]}</div>${foesHtml(L)}`).join(""));
+    fill(r.msg||"차원문 안으로 들어섭니다.",r.got,T.map((L,i)=>`<div class="evdx-ask">${i+1}단 — 이기면 ${["하급 강화 묶음","중급 강화 묶음","[고대의 펜던트]와 상급 강화 묶음"][i]}</div>${foesHtml(L)}`).join(""));
     return }
   const pickRow=(list,fig,on)=>{ const row=el(`<div class="evdx-subs"></div>`);
     list.forEach(n=>{ const c=el(`<div class="evdx-sub"><span class="evdx-fig">${figure(n)}</span><b>${esc(n)}</b></div>`);
@@ -25977,7 +25980,7 @@ function htArrive(drop){ HT.landed=1; const H=run.hrd; H.bundles.forEach(b=>{ b.
   if(H.shelf&&H.shelf.fresh) htShelfDrop(drop?275:0);
   return (drop?htDrop(htAllThings()):Promise.resolve()).then(()=>new Promise(ok=>hsLater(ok,hsReduce()?0:160))).then(()=>{ if(HT.on&&!HT.rite&&!HT.hid) return htGain() }) }
 function htLanded(){ if(!HS.box) return Promise.resolve(); htSync(); if(!HT.on||HT.landed) return Promise.resolve(); htFade(1,1,1); return htArrive(1) }
-function htFade(a,npc,light){ if(!HS.box||!run.hrd) return; htBuild(); const E=HT.el; [E.desk,E.orbs,E.ink,E.shop,E.ask].forEach(e=>{ if(e) e.style.opacity=a>=1?"":a });
+function htFade(a,npc,light){ if(!HS.box||!run.hrd) return; htBuild(); const E=HT.el; [E.desk,E.orbs,E.ink,E.shop,E.ask,E.res].forEach(e=>{ if(e) e.style.opacity=a>=1?"":a });
   HS.box.classList.toggle("ht-off",a<1||!!HT.hid); if(a<HT.fadeA){ htTipOff(); htBuyOff(); htKeyOff(); htGainEnd() } HT.fadeA=a;
   E.wick.classList.toggle("on",light>=1); htNpcFade(npc,light) }
 
@@ -26012,12 +26015,13 @@ const htRow=(cls,t,img)=>`<section class="${cls}">${img?`<img src="${img}" alt="
 /* 놓인 물품 — 같은 것은 ×횟수로 */
 function htOnRows(L){ const M={}; wareLive(L).forEach(x=>{ (M[x.k]=M[x.k]||{n:0,v:x.v}).n++ });
   return Object.keys(M).map(k=>htRow("ware",`<em>${esc(WARES[k].n)}${M[k].n>1?" ×"+M[k].n:""}</em>${esc(M[k].v==null?wareDesc(k):WARES[k].d(M[k].v))}`,warePng(k))).join("") }
-const htGradeRow=g=>htRow("grade",g.map((p,i)=>p>0?`<i class="g${i}">${HRD_G[i]} ${p}%</i>`:"").join(""));
+/* 등급 확률 한 줄 — 무엇의 등급인지 앞에 적는다 (수형님 2026-12-26) */
+const htGradeRow=(g,what)=>htRow("grade",what+": "+g.map((p,i)=>p>0?`<i class="g${i}">${HRD_G[i]} ${p}%</i>`:"").join(""));
 function htPackTip(id){ const b=bundleOf(id), e=HT.packs[id]; if(!b||!e||HT.hid||hoOpen()) return; let s=htRow("head",esc(bundleName(b)),e.png);
   if(b.hero) s+=`<section class="who">${faceArt(b.hero)}<span>${esc(b.hero)}</span></section>`;
   s+=htRow("sub","획득 가능한 보상");
   if(bundleIsUp(b)){ const on=k=>b.on.filter(x=>x.k===k&&!x.off), n=b.n+on("choice").reduce((a,x)=>a+x.v,0);
-    s+=htRow("line",on("moon").length||on("gift").length||on("gavel").length?`강화 카드 ${n}장`:`${n}장 중 1장 선택`)+htGradeRow(hrdCardG(b.g)) }
+    s+=htRow("line",on("moon").length||on("gift").length||on("gavel").length?`강화 카드 ${n}장`:`${n}장 중 1장 선택`)+htGradeRow(hrdCardG(b.g),"카드 등급") }
   else s+=b.kind==="trinket"?htRow("line",`${HRD_TRINKET_G[b.g]} 장신구`):htRow("line","금화",heraldPng("coin"))+htRow("line","제련석",heraldPng("ore"));
   { const sk=bundleSk(b); if(sk) s+=`<section class="ware">${faceArt(b.hero)}<span><em>${esc(sk)}</em>기술 강화 카드 확률 증가</span></section>` }
   htTip(s+htOnRows(b.on),b.at,73) }
@@ -26162,9 +26166,9 @@ function htOrbHome(o){ const dx=o.x-o.sx, dy=o.y-o.sy, dist=Math.hypot(dx,dy); o
 function htOrbTip(o){ const h=hrdHero(o.name), T=h&&orbTier(h), q=h&&orbOf(h); if(!T||HT.hid||hoOpen()) return; for(const n in HT.orbs) HT.orbs[n].el.classList.toggle("ht-read",n===o.name);
   let s=htRow("head",esc(o.name),HERO_MARK[o.name]?heraldPng("mark-"+HERO_MARK[o.name]):"")+htRow("orb",`${q.lv}단계 운명 구슬　${T.p}/100`);
   if(!T.ok) s+=htRow("line",`운명 ${orbNeed(h)}%부터 건넬 수 있습니다.`);
-  else { s+=htRow("sub","획득 가능한 보상"); const M={}; T.cards.forEach((n,i)=>{ const k=(T.sure&&i===0&&hrdOwnAny(h)?"전용":"강화")+"|"+n; M[k]=(M[k]||0)+1 });
-    for(const k in M){ const [t,n]=k.split("|"); s+=htRow("line",`${t} 묶음${M[k]>1?" ×"+M[k]:""}　${n}장 중 1장`,heraldPng(t==="전용"&&HERO_MARK[o.name]?`pack-${HERO_MARK[o.name]}-mid`:"pack-upgrade-mid")) }
-    s+=htGradeRow(T.grade); if(T.coin) s+=htRow("line",`재화 묶음${T.mul>1?`　금화 ×${T.mul}`:""}`,packPng({kind:"currency",g:hrdCoinG(q.lv)}));
+  else { s+=htRow("sub","획득 가능한 보상"); const M={}, one=T.grade.findIndex(p=>p>=100), G=one<0?"":HRD_G[one]+" ", art=HG[one<0?1:one];   /* 등급이 하나로 정해졌으면 이름에 붙인다 */ T.cards.forEach((n,i)=>{ const k=(T.sure&&i===0&&hrdOwnAny(h)?"전용":"강화")+"|"+n; M[k]=(M[k]||0)+1 });
+    for(const k in M){ const [t,n]=k.split("|"); s+=htRow("line",`${G}${t} 묶음${M[k]>1?" ×"+M[k]:""}　${n}장 중 1장`,heraldPng(t==="전용"&&HERO_MARK[o.name]?`pack-${HERO_MARK[o.name]}-${art}`:"pack-upgrade-"+art)) }
+    if(one<0) s+=htGradeRow(T.grade,"묶음 등급"); if(T.coin) s+=htRow("line",`재화 묶음${T.mul>1?`　금화 ×${T.mul}`:""}`,packPng({kind:"currency",g:hrdCoinG(q.lv)}));
     if(T.own>0) s+=htRow("orb",`${esc(o.name)} 전용 강화 등장 확률 +${T.own}%`) }
   const c=run.hrd.crack[o.name]; if(c) s+=htRow("bad",`다음 저주받은 묶음 확률 +${c}%`);
   htTip(s+htOnRows(q.on),{x:o.sx,y:o.sy},83); o.el.classList.add("ht-read") }
@@ -26283,7 +26287,7 @@ function htBagOpen(){ const E=HT.el; E.cap.setAttribute("aria-expanded",HT.shut?
 
 /* ── 위쪽 줄 ── 금화 · 제련석 · 활동량 · 오염도(현재/상한)와 설정. 지도의 머리줄과 같은 그림 · 같은 값 (수형님 2026-12-26, r49) */
 function htResBuild(shop){ const E=HT.el, one=(k,n)=>`<span data-r="${k}" aria-label="${n}">${resIcon(k)}<b></b></span>`;
-  E.res=el(`<div class="ht-res">${one("gold","금화")}${one("stone","제련석")}${one("act","활동량")}${one("taint","오염도")}</div>`); shop.appendChild(E.res); HT.resSig="";
+  E.res=el(`<div class="ht-res">${one("gold","금화")}${one("stone","제련석")}${one("act","활동량")}${one("taint","오염도")}</div>`); E.top.appendChild(E.res); HT.resSig="";      /* 묶음을 여는 어둠보다 위 — 여는 동안에도 보인다 (수형님 2026-12-26) */
   const s=el(`<button class="ht-set">설정</button>`); let was=0; shop.appendChild(s);
   s.onpointerdown=()=>{ was=!!document.getElementById("volbox") }; s.onclick=()=>{ if(!was){ htBuyOff(); htTipOff(); setPanel(s) } was=0 }; htResSync() }      /* 열린 채 다시 누르면 닫히기만 */
 function htResSync(){ const E=HT.el; if(!E.res||!run) return; const v={gold:run.gold||0,stone:run.stone||0,act:Math.max(0,run.act||0),taint:`${run.taint||0}<i>/${taintMax()}</i>`}, sig=Object.values(v).join(); if(sig===HT.resSig) return; HT.resSig=sig;
@@ -26578,6 +26582,10 @@ function hoTook(O,i,n,solo,quiet){
 async function hoAll(){
   const O=hoGrab(); if(!O) return; const tok=HO.tok, had=O.cards.map(c=>!!(c.got||c.curse)); hrdTakeAll(); hoSettle(O,1);
   const L=O.cards.map((c,i)=>i).filter(i=>!had[i]&&O.cards[i].got), top=L.reduce((a,i)=>Math.max(a,O.cards[i].g),0); let loud=0;
+  /* 뒷면으로 제시된 카드(비밀 많은 자의 장갑)는 왼쪽부터 뒤집어 보인 뒤에 받는다 */
+  if(HO.run.back&&L.length){ const W=435+90*(L.length-1); if(!hsReduce()) hoSnd("전령 카드 뒤집기");
+    await hsAnim("ho-turn",W,t=>{ if(HO.tok!==tok) return; L.forEach((i,k)=>{ HO.run.turn[i]=Math.max(.001,hEase(hClamp((t*W-90*k)/435))) }); hoDraw(HO.run.all) }); if(HO.tok!==tok) return;
+    await hoWait(hsReduce()?200:480); if(HO.tok!==tok) return }
   if(L.length) htNpc("pick",{g:top});
   for(const i of L){ const g=O.cards[i].g; hoTook(O,i,1,0,g!==top||loud); if(g===top) loud=1; if(!hsReduce()){ await hoWait(150); if(HO.tok!==tok) return } }
   hoPouch(); return hoEnd(HO_T.hold[top]) }
@@ -29552,7 +29560,7 @@ const MAP_TIP={
  tunnel:"<b>{종류}</b>\n다른 땅굴로 이어집니다. 1시간, 활동량 1. 세 번 쓰면 무너집니다.",
  wall:"<b>{종류}</b>\n지나갈 수 없습니다. 돌아가야 합니다.",
  well:"<b>{종류}</b>\n둘레 2칸의 전투 금화가 절반 더 나옵니다. 물을 마시거나 소원을 빌면 그 칸은 사라집니다.",
- grove:"<b>{종류}</b>\n뿌리모체가 지키고 있습니다. 정예 전투 — 이기면 중급 보상 2, 뿌리모체의 심장을 얻고, 수목과 덩굴 수풀이 걷힙니다.",
+ grove:"<b>{종류}</b>\n뿌리모체가 지키고 있습니다. 정예 전투 — 이기면 중급 강화 묶음 2, 뿌리모체의 심장을 얻고, 수목과 덩굴 수풀이 걷힙니다.",
  thicket:"<b>{종류}</b>\n울창한 수목을 두른 덩굴입니다. 벌목도로 헤치거나, 조심히 지나갈 수 있습니다.",
  nest:"<b>{종류}</b>\n둘레 2칸은 밤에도 습격이 일어나지 않습니다. 둥지를 부수면 빛무리 셋과 싸웁니다.",
  dryshop:"<b>{종류}</b>\n정령 상인이 금화 대신 오염도를 받고 물건을 팝니다. 푸른 수정 파편만은 금화로.",
@@ -31168,7 +31176,7 @@ const PACKS=[
   fx:r=>{ equip(r.heroes[0],rnd(ITEMS.filter(x=>x.g==="파편"))) }},
  {n:"버려진 방패",d:"소형 방패 카드를 4장 얻습니다.",i:"card",
   fx:r=>{ addCard(r,"소형 방패",4) }},
- {n:"금속 펜던트",d:"가장 처음 중급 보상을 얻을 때, 하나 더 얻습니다.",i:"charm",
+ {n:"금속 펜던트",d:"가장 처음 중급 강화 묶음을 열 때, 하나 더 얻습니다.",i:"charm",
   fx:r=>{ r.pendant=1 }},
  {n:"버려진 시계",d:"레벨을 2 얻습니다.",i:"clock",   /* 3 → 2 (사용자 2026-11-21) */
   fx:r=>{ const h=r.heroes[0], q=[];
@@ -31827,7 +31835,7 @@ function nextField(){
     run.after=[]; for(let i=0;i<sb.n;i++) run.after.push({grade:sb.grade});
     run.afterList=null; run.afterUsed=0;
     const st=soloStatGive(sb.stat||0);   /* 능력치는 바로 — 보상은 화면에서 고른다 (2026-10-23) */
-    toast(`홀로 떠난 값 — ${sb.grade} 보상 ${sb.n}개를 받습니다.${st?` ${st}.`:""}`);
+    toast(`홀로 떠난 값 — ${packName(sb.grade)} ${sb.n}개를 받습니다.${st?` ${st}.`:""}`);
     view="map"; afterChest(); return }
   view="map"; render();
 }
@@ -34595,6 +34603,7 @@ const GAME_VER="0.8";   /* 0.8 — 대체 막(고철의 무덤 · 광기의 투�
 /* 업데이트 기록 — 타이틀 오른쪽 패널. 새 줄은 배포 때 tools/changelog-add.py 가 맨 앞에 더한다 (메시지 앞에 ★ 를 두면 중요 표시).
    옛 기록은 pages 저장소의 배포 커밋에서 뽑았다 (2026-09-16). 판이 바뀐 첫 빌드는 저절로 중요 */
 const CHANGELOG=[
+ {"b": 555, "v": "0.8", "d": "2026-12-26", "t": "저주를 대원 칸에 표시, 비밀 많은 자의 장갑을 다른 물품과 같이 놓기, 이벤트 보상 글을 묶음 이름으로, 금 간 구슬이 깨진 뒤에도 남던 것 고침, 묶음을 여는 동안 재화 줄 보이기", "big": 0},
  {"b": 554, "v": "0.8", "d": "2026-12-26", "t": "전투 상단과 기록 창과 적 상세, 전령의 탁자 손질, 보상 묶음 통일, 이어하기 새 화면", "big": 0},
  {"b": 553, "v": "0.8", "d": "2026-12-26", "t": "적이 취약에 걸릴 때, 대원이 피로에 빠질 때 새 소리가 난다", "big": 0},
  {"b": 552, "v": "0.8", "d": "2026-12-26", "t": "전투에서 적 발밑에도 그림자가 진다", "big": 0},
@@ -36342,7 +36351,7 @@ const CHANGELOG=[
  {"b": 2, "v": "0.1", "d": "2026-09-07", "t": "필드 격자 맵, 시간/일차/오염도, 주둔지, 상점/미지의 구역 UI, 보상 36종, 디버프 시스템", "big": 0},
  {"b": 1, "v": "0.1", "d": "2026-09-07", "t": "균열 전투 프로토타입 첫 배포", "big": 1},
 ];
-const BUILD_NO=554;
+const BUILD_NO=555;
 const UI_TXT={
   title:"균 열",
   sub:"갈라진 세상을 닫으러 간다",
@@ -36518,7 +36527,7 @@ const TXT_FIX={
  "ev:야행성 짐승 무리:o1:d": "무엇인지는 모르겠지만, 그냥 지나칠 수는 없습니다. 싸우고 좋은 보상을 얻습니다. (밤에만 고를 수 있습니다.)",
  "ev:정화의 샘:t": "바위 틈에서 <wave>맑은 물</wave>이 솟습니다. 균열의 영향이 닿지 않은 것처럼 보입니다.",
  "ev:균열의 목소리:t": "갈라진 틈 속에서 부정적인 기운이 느껴집니다. 누군가의 이름을 부르는 것 같습니다...어디선가 들어본 것 같기도 합니다.",
- "ev:균열의 목소리:o0:d": "궁금함을 참지 못하고 귀를 기울입니다. 오염도가 40 증가하지만 중급 보상을 1개 얻습니다.",
+ "ev:균열의 목소리:o0:d": "궁금함을 참지 못하고 귀를 기울입니다. 오염도가 40 증가하지만 중급 강화 묶음을 1개 얻습니다.",
  "ev:균열의 목소리:o1:d": "모두 귀를 막지만, 바닥의 <shake>진동</shake> 때문에 넘어집니다. 모든 대원이 체력 "+evScaleText("voiceHp")+"를 잃습니다.",
  "ev:버려진 사원:t": "버려진 사원에 도착하여, 무너진 기둥 사이에 낯선 석상이 서 있는 것을 발견합니다. 예물함도 함께 놓여있습니다.",
  "ev:버려진 사원:o0:d": "앞으로의 여정을 위하여 석상을 기립니다. 금화를 전부 바치고 대원 하나가 완전히 회복합니다.",
@@ -37079,7 +37088,7 @@ const TXT_STALE={
  "ev:수상한 구멍:o1:d": ["금화를 얻습니다."],
  "ev:떠돌이 감정사:o1:d": ["뒤통수를 치고 감정사의 배낭에서 파편 하나를 훔칩니다. 오염도가 5 증가합니다.", "파편 하나를 훔칩니다. 오염도 5."],
  "ev:희생의 제단:o1:d": ["모두 합심하여 돌판을 부숴봅니다. 모든 대원이 체력 5를 회복합니다.", "모든 대원이 체력 5를 회복합니다."],
- "ev:균열의 목소리:o0:d": ["오염도 20을 받고 중급 보상 하나.", "궁금함을 참지 못하고 귀를 기울입니다. 오염도가 20 증가하지만 중급 보상을 1개 얻습니다."],
+ "ev:균열의 목소리:o0:d": ["오염도 20을 받고 중급 보상 하나.", "궁금함을 참지 못하고 귀를 기울입니다. 오염도가 40 증가하지만 중급 보상을 1개 얻습니다.", "궁금함을 참지 못하고 귀를 기울입니다. 오염도가 20 증가하지만 중급 보상을 1개 얻습니다."],
  "ev:균열의 목소리:o1:d": ["모든 대원이 체력 5를 잃습니다.", "모두 귀를 막지만, 바닥의 <shake>진동</shake> 때문에 넘어집니다. 모든 대원이 체력 5를 잃습니다."],
  "ev:녹슨 상자:o0:d": ["제련석 10개 소모. 희귀 20%, 일반 30%, 파편 50%.", "제련석 10개로 열쇠를 만듭니다. 어떤 장신구가 나올까요?"],
  "ev:세상의 시작:o1:d": ["특수 장신구 [창조의 시침]을 얻습니다. (라이티늄 관련 장신구를 6개 이상 가지고 있다면 선택할 수 있습니다.)"],
@@ -38721,6 +38730,11 @@ function dispChips(h,name,cls){
   const D=h?h.disp:dispPre(name); if(!D) return "";
   const one=(n,good)=>`<span class="dchip ${good?"dgood":"dbad"} kw" data-kw="${esc(n)}" data-tip="${esc(dispDesc(n)+(h?` 발동 확률 ${Math.round(dispChance(h,n)*100)}%.`:""))}">${esc(n)}</span>`;
   return `<span class="dispchips ${cls||""}">${D.good.map(n=>one(n,1)).join("")}${D.bad.map(n=>one(n,0)).join("")}</span>` }
+/* 걸린 저주와 다음 전투에 남은 대가 (수형님 2026-12-26) — 옛 성향 표가 있던 자리. 대가의 모양은 저주받은 카드와 같다 (붉은 보석 + 짧은 글) */
+function curseChips(h,cls){ if(!h||!heraldOn()) return "";
+  const C=curseList(h).map(n=>`<span class="dchip dbad kw" data-own="1" data-kw="${esc(n)}" data-tip="${esc(curseDesc(n))}">${esc(n)}</span>`),
+    M=(h.marks||[]).map(m=>`<span class="dchip cmark kw" data-own="1" data-kw="${esc(m.n)}" data-tip="${esc(markDesc(m))}"><img src="${heraldPng("curse-jewel")}" alt="" draggable="false">${esc(markShort(m))}</span>`);
+  return C.length+M.length?`<span class="dispchips ${cls||""}">${C.concat(M).join("")}</span>`:"" }
 /* 피로도 표 — 지도 대원란(얼굴 위) · 전투(고른 대원의 체력바 밑) (사용자 2026-11-10 · 피로도 개편 2026-11-30).
    전투 안의 게이지다 — 한도는 대원마다 다르고(목욕), 라운드마다 0 에서 다시 차오른다 */
 function fatChip(h,cls){
@@ -38732,7 +38746,7 @@ let MAP_QTAB="q";   /* 퀘스트 판의 탭 — q 퀘스트 · e 지속 효과 *
 function heroCardM(h,i){
   const hp=Math.max(0,Math.min(100,h.hp/h.maxHp*100)), ex=Math.max(0,Math.min(100,h.exp/needExp(h.lv)*100));
   const c=el(`<div class="mcard kw ${h.down?"down":""} ${run.showHero===i?"on":""}" data-kw="${esc(h.name)}" data-tip="눌러서 자세히 봅니다.">
-    <div class="mca">${faceArt(h.name)}</div><span class="mcm kw" data-kw="숙련도" data-tip="숙련도 ${h.mastery||0}. 주둔지 훈련소에서 기술을 강화하는 데 씁니다.">${iconImg("currency_mastery")}${h.mastery||0}</span>${dispChips(h,null,"mcdisp")}
+    <div class="mca">${faceArt(h.name)}</div><span class="mcm kw" data-kw="숙련도" data-tip="숙련도 ${h.mastery||0}. 주둔지 훈련소에서 기술을 강화하는 데 씁니다.">${iconImg("currency_mastery")}${h.mastery||0}</span>${heraldOn()?curseChips(h,"mcdisp"):dispChips(h,null,"mcdisp")}
     <div class="mcn">${esc(h.name)}<i>Lv.${h.lv}</i></div>
     ${h.down?`<div class="mcs">쓰러짐</div>`:""}
     <div class="mcb hp kw" data-kw="체력" data-tip="${h.hp}/${h.maxHp}. 0 이 되면 쓰러집니다."><u style="width:${hp}%"></u><span>${ic("hp")}${h.hp}/${h.maxHp}</span></div>
@@ -40424,7 +40438,7 @@ function mwApply(w,extra){
   if(w.k==="gold"){ run.gold+=w.v; extra&&extra.push({t:"금화",label:`금화 ${w.v}`}); return `금화 ${w.v}개` }
   if(w.k==="stone"){ run.stone=(run.stone||0)+w.v; extra&&extra.push({t:"제련석",label:`제련석 ${w.v}`}); return `제련석 ${w.v}개` }
   if(w.k==="crystal"){ const n=spiritOn()?crystalUp(1):0; extra&&extra.push({t:"회복",label:n?"푸른 수정 +1":"푸른 수정 (가득)"}); return n?"푸른 수정 1 충전":"푸른 수정 조각 (이미 가득)" }
-  (run.after=run.after||[]).push({grade:w.k}); return `${w.k} 보상` }
+  (run.after=run.after||[]).push({grade:w.k}); return packName(w.k) }
 const MW_FOES=["부서진 파수병","고장난 수호기","수리 드론"];
 /* ═══ 마력의 탑 열쇠방 (사용자 2026-10-10) — 시험 다섯 중 셋이 무작위로 선다. 보상은 늘 「계단 열쇠」 ═══
    퀘스트(q)는 세계핵 반복 퀘스트처럼 입장 수를 세고(keyQuestTick), 채우면 열쇠를 준다. 금화 · 피의 시험은 그 자리에서 열쇠 */
@@ -40721,7 +40735,7 @@ const GIM_EV={
     o:[{t:"종 울리기",d:"이 층의 빈 자리를 무작위 구역으로 가득 채웁니다. 종탑이 부서집니다.",end:1,
         f:()=>{ const n=bellFill(towerFloor(r)); run.grid[r][c]={t:"empty"}; SFX.play("danger");
           return `종이 크게 울립니다. 이 층의 빈 자리 ${n}곳에 구역들이 솟아납니다. 종탑이 무너져 내립니다.` }},
-       {t:"태엽 감기",d:"과거의 강력한 우두머리 영혼들과 싸웁니다. 승리하면 상급 보상을 2개 얻습니다.",
+       {t:"태엽 감기",d:"과거의 강력한 우두머리 영혼들과 싸웁니다. 승리하면 상급 강화 묶음을 2개 얻습니다.",
         f:()=>{ run.gimBattle={r:r,c:c,gears:1}; return "" }},
        {t:"나가기",d:"원정 지도로 돌아갑니다.",leave:1,f:()=>""}]}),
   mana_pillar:(cell,r,c)=>{ const st=pillarState(towerFloor(r)), L=pillarLeft(cell);
@@ -40762,7 +40776,7 @@ const GIM_EV={
         f:()=>{ const b=caveReturn(); if(!b) return "";
           if(!b.done) return `${b.h.name}${jo(b.h.name,"ig")} 아직 다 읽지 못한 채 돌아옵니다.`;
           cell.books=bookPick(3); return `${b.h.name}${jo(b.h.name,"ig")} 책을 덮고 일어섭니다. 마법력 +3. 선반에서 마법서 몇 권이 눈에 띕니다.` }},
-       {t:"선반 엎기",d:"원정 지도의 모든 전투로 마도서가 도망갑니다. 상급 보상을 얻습니다. 이 구역을 부숩니다.",end:1,
+       {t:"선반 엎기",d:"원정 지도의 모든 전투로 마도서가 도망갑니다. 상급 강화 묶음을 얻습니다. 이 구역을 부숩니다.",end:1,
         when:()=>!mine,
         f:()=>{ const n=tomePlant(0,999); (run.after=run.after||[]).push({grade:"상급"}); run.grid[r][c]={t:"empty"}; SFX.play("danger");
           return `선반이 쓰러지며 마도서들이 사방으로 뛰쳐나갑니다. 원정 지도의 전투 ${n}곳에 마도서가 도망쳤습니다. 선반 뒤에서 보상이 나옵니다.` }},
@@ -40800,9 +40814,9 @@ const GIM_EV={
        {t:"나가기",d:"원정 지도로 돌아갑니다.",leave:1,f:()=>""}]}),
   colony:(cell,r,c)=>({n:"균열 군체",art:"ink_sp_colony",face:"균열 군체",gim:1,
     t:"균열에서 자라난 바위 군체가 검붉게 맥동합니다. 둘레의 땅으로 오염된 뿌리가 뻗어 나가고 있습니다.",
-    o:[{t:"군체 파괴",d:"균열 군체와 전투를 시작합니다. (정예 — 이기면 군체와 뿌리 모두 제거, 상급 보상 1, 푸른 수정 충전 2회)",
+    o:[{t:"군체 파괴",d:"균열 군체와 전투를 시작합니다. (정예 — 이기면 군체와 뿌리 모두 제거, 상급 강화 묶음 1, 푸른 수정 충전 2회)",
         f:()=>{ run.gimBattle={r:r,c:c,colony:1}; return "" }},
-       {t:"저주를 받아들이기",d:"오염도가 60 증가합니다. 균열 군체와 오염된 뿌리를 모두 제거하고 중급 보상을 3개 받습니다.",end:1,
+       {t:"저주를 받아들이기",d:"오염도가 60 증가합니다. 균열 군체와 오염된 뿌리를 모두 제거하고 중급 강화 묶음을 3개 받습니다.",end:1,
         f:()=>{ addTaint(60); if(run.lost) return ""; colonyClear(); (run.after=run.after||[]).push({grade:"중급"},{grade:"중급"},{grade:"중급"});
           return "검붉은 기운을 들이마십니다. 군체가 잦아들고 뿌리가 말라 버립니다. 오염도 +60." }},
        {t:"군체 억제",d:"모든 대원이 최대 체력 20%의 피해를 받습니다. 오염된 뿌리가 2일 동안 퍼지지 않습니다.",end:1,
@@ -40819,7 +40833,7 @@ const GIM_EV={
           return `벌목도로 뿌리를 쳐 냅니다. (벌목 ${run.gim.rootCut}/3)` }}]} },
   mwreck:(cell,r,c)=>({n:"거대한 기계의 잔해",art:"ink_sp_mw11",face:"고장난 수호기",gim:1,
     t:"숲에 반쯤 묻힌 거대한 기계의 잔해입니다. 녹슨 장갑 틈으로 무언가 반짝이고, 가슴 한가운데 중심핵이 희미하게 빛납니다.",
-    o:[{t:"잔해 파헤치기",d:"잔해를 파헤쳐 무작위 보상을 얻습니다(금화, 하급 또는 중급 보상, 제련석, 푸른 수정 등). 30% 확률로 부서진 기계들과 전투합니다(1~2라운드).",end:1,
+    o:[{t:"잔해 파헤치기",d:"잔해를 파헤쳐 무작위 보상을 얻습니다(금화, 하급 또는 중급 강화 묶음, 제련석, 푸른 수정 등). 30% 확률로 부서진 기계들과 전투합니다(1~2라운드).",end:1,
         f:()=>{ const w=mwRoll(); mwreckClear();
           if(Math.random()<0.30){ run.gimBattle={r:r,c:c,mwreck:1,mwReward:w}; return "" }
           const got=mwApply(w,null); if(sfxHas("금화 얻기")&&w.k==="gold") SFX.play("금화 얻기");
@@ -40853,7 +40867,7 @@ const GIM_EV={
         f:()=>{ gimPush(r,c,["nest"]); return "빛을 건드리지 않게 둥지를 비켜 갑니다." }}]}),
   parade:(cell,r,c)=>({n:"모형 열병식",art:"ink_tw_model_parade",face:"모형 기사단장",gim:1,
     t:"모형 병사들이 일렬로 서 열병식을 진행하고 있습니다.\n나무와 쇠로 깎은 병사들이 한 치도 어긋나지 않게 발을 맞춥니다.",
-    o:[{t:"대형 망치기",d:"열병식 한가운데로 뛰어듭니다. 모형 전략가가 이끄는 정예 전투입니다. 이기면 상급 보상 1개와 다른 보상을 얻고, 모형 열병식 칸이 모두 사라집니다.",
+    o:[{t:"대형 망치기",d:"열병식 한가운데로 뛰어듭니다. 모형 전략가가 이끄는 정예 전투입니다. 이기면 상급 강화 묶음 1개와 다른 보상을 얻고, 모형 열병식 칸이 모두 사라집니다.",
         f:()=>{ run.gimBattle={r:r,c:c,parade:1}; return "" }},
        {t:"모형 토벌",d:"퀘스트 — 모형 병사를 10회 처치합니다. (보상: 특수 장신구 「모형 창」) 모형 열병식 칸이 모두 사라집니다.",end:1,
         when:()=>!(run.keyQ||[]).some(q=>q.id==="parade"),
@@ -40902,13 +40916,13 @@ const GIM_EV={
           if(!h) return "물을 마실 사람이 없습니다.";
           const n=rr([2,4]); restRecord(()=>healUp(h,n),"well"); run.restRes.who=h.name;   /* 회복 결과 판으로 (drawRestRes) */
           return `${h.name}${jo(h.name,"ig")} 물을 마셨습니다.` }},
-       {t:"소원 빌기",d:"금화를 3~6개 던져 소원을 빕니다. 하급 보상 15%, 제련석 12%, 파편 장신구 10%, 중급 보상 3%, 꽝 60%.",end:1,
+       {t:"소원 빌기",d:"금화를 3~6개 던져 소원을 빕니다. 하급 강화 묶음 15%, 제련석 12%, 파편 장신구 10%, 중급 강화 묶음 3%, 꽝 60%.",end:1,
         when:()=>run.gold>=3,
         f:()=>{ const g=Math.min(run.gold,rr([3,6])); run.gold-=g; run.grid[r][c]={t:"empty"}; if(sfxHas("금화 쓰기")) SFX.play("금화 쓰기");
           const x=Math.random();
           /* 보상이 너무 좋았다 (사용자 2026-10-03) — 꽝 50→60%, 중급 5→3%, 일반 장신구 6% 빼고, 제련석 2~4 → 2~3 */
-          if(x<0.03){ (run.after=run.after||[]).push({grade:"중급"}); return `금화가 ${g} 물에 잠깁니다… 우물이 환히 빛납니다. 중급 보상!` }
-          if(x<0.18){ (run.after=run.after||[]).push({grade:"하급"}); return `금화가 ${g} 물에 잠깁니다. 하급 보상이 떠오릅니다.` }
+          if(x<0.03){ (run.after=run.after||[]).push({grade:"중급"}); return `금화가 ${g} 물에 잠깁니다… 우물이 환히 빛납니다. 중급 강화 묶음!` }
+          if(x<0.18){ (run.after=run.after||[]).push({grade:"하급"}); return `금화가 ${g} 물에 잠깁니다. 하급 강화 묶음이 떠오릅니다.` }
           if(x<0.28){ (run.after=run.after||[]).push({item:rnd(ITEMS.filter(i=>i.g==="파편"))}); return `금화가 ${g} 물에 잠깁니다. 파편 장신구가 떠오릅니다.` }
           if(x<0.40){ const st=rr([2,3]); run.stone=(run.stone||0)+st; return `금화가 ${g} 물에 잠깁니다. 제련석 ${st}개가 떠오릅니다.` }
           return `금화가 ${g} 물에 잠깁니다… 꽝. 아무 일도 일어나지 않습니다.` }},
@@ -40931,13 +40945,13 @@ const GIM_EV={
           if(h){ h.hp=Math.max(1,h.hp-dmg) }
           run.gold+=gold; run.gim.tort=n+1; if(sfxHas("금화 얻기")) SFX.play("금화 얻기");
           return `${h?h.name+jo(h.name,"ig")+" 고문을 견뎠습니다. 피해 "+dmg+". ":""}금화를 ${gold} 얻었습니다. (다음은 피해 ${3*(n+2)} 금화 ${2*(n+2)})` }},
-       {t:"고문장 부수기",d:"고문실을 부수고 중급 보상을 얻습니다. (사형장에서 /선택지를 1번 이상 고른 경우에만 /선택이 가능합니다.)",end:1,
+       {t:"고문장 부수기",d:"고문실을 부수고 중급 강화 묶음을 얻습니다. (사형장에서 /선택지를 1번 이상 고른 경우에만 /선택이 가능합니다.)",end:1,
         when:()=>(run.gim&&run.gim.gal)>=1,
         f:()=>{ run.grid[r][c]={t:"empty"}; (run.after=run.after||[]).push({grade:"중급"}); if(sfxHas("건물 파괴")) SFX.play("건물 파괴"); return "고문 기구를 모조리 부쉈습니다." }},   /* 건물 파괴 녹음 (사용자 2026-10-06) */
        {t:"나가기",d:"원정 지도로 돌아갑니다.",leave:1,f:()=>""}]} },
   gallows:(cell,r,c)=>{ const n0=(run.gim&&run.gim.gal)||0, p0=Math.round((0.20+0.05*n0)*100); return {n:"사형장",art:"ink11_map_execution_ground_colored",face:"부서진 파수병",gim:1,
     t:"높은 단 위에 밧줄이 늘어져 있습니다. 올라서는 자에게 무언가를 준다고 합니다.",
-    o:[{t:"사형대 올라가기",d:`(무작위로 /선택된 대원)의 최대 체력이 ${p0}% 확률로 영구적으로 절반 감소합니다. 하급 보상을 얻습니다. (고를 때마다 5%씩 올라갑니다)`,again:1,
+    o:[{t:"사형대 올라가기",d:`(무작위로 /선택된 대원)의 최대 체력이 ${p0}% 확률로 영구적으로 절반 감소합니다. 하급 강화 묶음을 얻습니다. (고를 때마다 5%씩 올라갑니다)`,again:1,
         f:()=>{ const n=run.gim.gal||0, p=0.20+0.05*n;
           const up=run.heroes.filter(h=>!h.down), h=up.length?rnd(up):null;
           run.gim.gal=n+1; (run.after=run.after||[]).push({grade:"하급"});
@@ -41294,7 +41308,7 @@ function gimBattleWon(d){
   }
   else if(d.cell.gears){
     (run.after=run.after||[]).push({grade:"상급"},{grade:"상급"});
-    title="종탑"; sub="우두머리의 영혼들을 물리쳤습니다"; msg="종이 멎고 종탑이 무너집니다. 톱니 사이에서 상급 보상 둘이 굴러 나옵니다." }
+    title="종탑"; sub="우두머리의 영혼들을 물리쳤습니다"; msg="종이 멎고 종탑이 무너집니다. 톱니 사이에서 상급 강화 묶음 둘이 굴러 나옵니다." }
   else if(d.cell.grove){   /* 울창한 수목 — 수목과 덩굴 수풀이 모두 걷힌다 */
     run.grid.forEach((row,r)=>row.forEach((x,c)=>{ if(x.t==="grove"||x.t==="thicket") run.grid[r][c]={t:"empty"} }));
     const heart=ITEMS.find(i=>i.n==="뿌리모체의 심장");
@@ -42501,7 +42515,7 @@ function dungeonCleared(){
   if(d.kind==="elite"&&(!d.trial||d.trial===3)) run.heroes.forEach(h=>(h.items||[]).forEach(it=>{
     if(!it||!it.bt||!it.bt.pendant) return; const left=it.left==null?2:it.left; if(left<=0) return;
     it.left=left-1; it.d=it.x=PENDANT_D(it.left); (run.after=run.after||[]).push({grade:"상급",hero:h.name,ancient:it.left});   /* 글은 x 에서 다시 만들어진다 — 둘 다 고친다 (사용자 2026-11-05 : 다 받아도 2/2) */
-    toast(`고대의 펜던트 — ${h.name}${jo(h.name,"ig")} 상급 보상을 얻습니다. (${it.left}/2)`) }));
+    toast(`고대의 펜던트 — ${h.name}${jo(h.name,"ig")} 상급 강화 묶음을 얻습니다. (${it.left}/2)`) }));
   if(d.winItem){ const it=evItem(d.winItem); if(it) (run.after=run.after||[]).push({item:it}) }   /* 미믹의 이빨 */
   if(d.trial){ trialWon(d.trial); return }                          /* 시련의 문 — 상자 대신 그 화면으로 */
   if(d.kind==="boss"){ run.bossDone=1;
@@ -42549,11 +42563,11 @@ const ZM_ENT={
  ruins:  {n:"유적 입구",  ic:"dungeon_entrance_ruins",     t:[1,3], w:[6,6,6], d:"제련석 및 장신구 관련 보상 획득량이 증가합니다.",
           b:{stone:[1,2],"파편":.10,"각인서":.05}, b3:{"일반":.06},   /* 제련석 1 → 1~2 */ up:["제련석 획득량 증가","장신구 보상 확률 증가"]},
  cursed: {n:"오염된 입구",ic:"dungeon_entrance_corrupted", t:[1,2], w:[4,6,7], d:"오염도가 증가하지만, 희귀한 보상을 얻을 수 있습니다.",
-          b:{"하급":.25,"중급":.18,"상급":.04}, taint:6,   /* 오염도 대가만큼 — .12 · .07 · .01 → .25 · .18 · .04 */ up:["중급 보상 확률 증가","상급 보상 확률 증가"]},
+          b:{"하급":.25,"중급":.18,"상급":.04}, taint:6,   /* 오염도 대가만큼 — .12 · .07 · .01 → .25 · .18 · .04 */ up:["중급 강화 묶음 확률 증가","상급 강화 묶음 확률 증가"]},
  ancient:{n:"고대의 입구",ic:"dungeon_entrance_ancient",   t:[1,3], w:[6,6,6], d:"경험치 획득량이 증가합니다.",
           b:{exp:[6,8],"하급":.04}, up:["경험치 획득량 증가"]},   /* 3~4 → 6~8 */
  danger: {n:"위험한 입구",ic:"dungeon_entrance_dangerous", t:[2,4], w:[4,4,7], d:"함정을 헤쳐나가 시간이 들고 피해를 받을 수 있지만, 희귀한 보상을 얻을 수 있습니다.",
-          b:{gold:[1,2],"중급":.16,"상급":.04,"일반":.06}, trap:[2,5],   /* 함정 · 긴 시간 대가만큼 — 중급 .10 → .16 · 상급 .02 → .04 · 일반 .04 → .06 */ trapP:.5, up:["중급 보상 확률 증가","상급 보상 확률 증가"]}
+          b:{gold:[1,2],"중급":.16,"상급":.04,"일반":.06}, trap:[2,5],   /* 함정 · 긴 시간 대가만큼 — 중급 .10 → .16 · 상급 .02 → .04 · 일반 .04 → .06 */ trapP:.5, up:["중급 강화 묶음 확률 증가","상급 강화 묶음 확률 증가"]}
 };
 /* 입구마다 보상 목록도 다르게 (사용자 2026-11-22 「목록이 항상 고정 — 어떨 때는 금화 · 경험치만 있거나」).
    core — 그 입구의 얼굴이라 늘 남는 갈래. 나머지는 40% 로 빠진다 (min 줄은 남긴다).
@@ -42755,7 +42769,7 @@ function zmTakeN(n,k){ for(let j=0;j<k;j++){ const x=zmItems().find(y=>y.it&&y.i
 function zmHurt(list,v){ list.forEach(h=>{ if(!h.down&&h.hp>0) h.hp=Math.max(1,h.hp-v) }) }   /* 지도에서는 대원이 죽지 않는다 — 함정과 같은 길 */
 const zmUp=()=>run.heroes.filter(h=>!h.down&&h.hp>0);
 function zmLoot(t,n){ for(let i=0;i<(n||1);i++) zmPut(run.dun.zloot,{t:t}) }   /* 최종 상자에 — 상급 · 중급 보상 */
-const zmLootLine=(g,n)=>({ic:{"하급":"chest_bronze","중급":"chest_silver","상급":"chest_gold"}[g],txt:`${g} 보상${n>1?` ${n}개를`:"을"} 얻었습니다.`});
+const zmLootLine=(g,n)=>({pk:g,txt:`${packName(g)}${n>1?` ${n}개를`:"을"} 얻었습니다.`});
 /* ── 셋째 묶음의 손 (2026-11-20) ── */
 const ZM_GOLD_S=[[1,5],[4,12],[10,30]];   /* 「금화 조금」 — 버려진 상자와 같은 값 */
 const zmRS=A=>{ const r=A[zmAct()]; return r[0]===r[1]?""+r[0]:r[0]+"~"+r[1] };   /* 막 값을 글로 */
@@ -42840,9 +42854,9 @@ const ZM_RELIC={
  "잠긴 상자":{ic:"blood_prison_relic_locked_chest",tier:"하",aw:[0,.4,1],   /* 2막은 드물게 */
    tip:"특이한 자물쇠로 잠겨있는 상자입니다.", d:"특이한 자물쇠로 잠겨있는 상자입니다.",
    kinds:["battle2","battle3"], acts:[1,2],
-   o:[{t:"열기",d:"석재 열쇠를 사용합니다. 상급 보상을 얻습니다.",why:"(석재 열쇠를 보유할 때만 선택할 수 있습니다.)",ok:()=>zmHasN("석재 열쇠")>0,
+   o:[{t:"열기",d:"석재 열쇠를 사용합니다. 상급 강화 묶음을 얻습니다.",why:"(석재 열쇠를 보유할 때만 선택할 수 있습니다.)",ok:()=>zmHasN("석재 열쇠")>0,
         f:()=>{ zmTakeN("석재 열쇠",1); zmLoot("상급"); return {lines:[zmLootLine("상급",1)]} }},
-      {t:"부수기",d:"{clock}30분 소요됩니다. 모든 대원이 피해를 받고 중급 보상을 얻습니다.",f:()=>{ zmSpend(.5);
+      {t:"부수기",d:"{clock}30분 소요됩니다. 모든 대원이 피해를 받고 중급 강화 묶음을 얻습니다.",f:()=>{ zmSpend(.5);
         const v=zmRR(zmAct()>=2?[4,8]:[2,6]), n=zmAct()>=2?2:1; zmHurt(zmUp(),v); zmLoot("중급",n);
         return {lines:[{txt:`모든 대원이 피해를 ${v} 받았습니다.`,bad:1},zmLootLine("중급",n)]} }},
       {t:"지나가기",d:"지나갑니다.",f:()=>({pass:1})}]},
@@ -42896,7 +42910,7 @@ const ZM_RELIC={
    tip:"끈이 끊어진 배낭입니다.", d:"끈이 끊어진 배낭입니다.",
    kinds:["battle1","battle2","battle3"], acts:[0,1,2],
    o:[{t:"뒤지기",d:"{clock}15분 소요됩니다. 배낭 속을 뒤집니다.",
-        r:()=>[{t:"45% 하급 보상"},{t:`35% 금화 ${zmRS(ZM_GOLD_S)}`},{t:"20% 없음"}],
+        r:()=>[{t:"45% 하급 강화 묶음"},{t:`35% 금화 ${zmRS(ZM_GOLD_S)}`},{t:"20% 없음"}],
         f:()=>{ zmSpend(.25); const r=Math.random();
           if(r<.45){ zmLoot("하급"); return {lines:[zmLootLine("하급",1)]} }
           if(r<.8) return {lines:[zmGold(zmRR(ZM_GOLD_S[zmAct()]))]};
@@ -42973,7 +42987,7 @@ const ZM_RELIC={
    tip:"...방금 움직이지 않았어요?", d:"...방금 움직이지 않았어요?",
    kinds:["battle1","battle2","battle3","elite"], acts:[0,1,2],
    o:[{t:"열기",d:"",
-        r:()=>[{t:"65% 중급 보상"},{t:"35% 미믹이 깨어나 기습 (이기면 중급 보상 2개)",bad:1}],
+        r:()=>[{t:"65% 중급 강화 묶음"},{t:"35% 미믹이 깨어나 기습 (이기면 중급 강화 묶음 2개)",bad:1}],
         f:()=>{ if(Math.random()<.65){ zmLoot("중급"); return {icDone:"rift_relic_mysterious_chest_open",lines:[zmLootLine("중급",1)]} }
           return {icDone:"rift_relic_mysterious_chest_mimic",lines:[{txt:"상자가 이빨을 드러냅니다! 미믹입니다.",bad:1}],
             ambush:{force:[["미믹",1]],noLoot:1,win:["중급","중급"]}} }},
@@ -42986,13 +43000,13 @@ const ZM_RELIC={
         f:()=>{ if(Math.random()<.85) return {icDone:"rift_relic_sleeping_monster",lines:[{txt:"무사히 지나갔습니다."}]};
           return {lines:[{txt:"괴물이 깨어났습니다!",bad:1}],ambush:{force:[["비늘 돋힌 야수",1]],noLoot:1}} }},
       {t:"깨우기",d:"괴물을 깨웁니다!",
-        r:()=>[{t:"이기면 중급 보상 2개"}],
+        r:()=>[{t:"이기면 중급 강화 묶음 2개"}],
         f:()=>({lines:[{txt:"괴물이 깨어났습니다!",bad:1}],ambush:{force:[["비늘 돋힌 야수",1]],noLoot:1,win:["중급","중급"]}})}]},   /* 비늘 돋힌 야수 (2026-11-21) */
  "피의 제단":{ic:"rift_relic_blood_altar",tier:"하",zones:["forest","arena"],
    tip:"그대의 피로 번성하고, 그대의 피로 몰락하리", d:"그대의 피로 번성하고, 그대의 피로 몰락하리",
    kinds:["battle2","battle3","elite"], acts:[0,1,2],
    o:[{t:"피 바치기",d:"모든 대원이 체력을 60% 잃습니다.",
-        r:()=>[{t:"상급 보상"}],
+        r:()=>[{t:"상급 강화 묶음"}],
         f:()=>{ zmUp().forEach(h=>{ h.hp=Math.max(1,h.hp-Math.floor(h.hp*.6)) }); zmLoot("상급");
           return {lines:[{txt:"모든 대원이 체력을 60% 잃었습니다.",bad:1},zmLootLine("상급",1)]} }},
       {t:"지나가기",d:"지나갑니다.",f:()=>({pass:1})}]},
@@ -44128,8 +44142,8 @@ function repEffectLines(k){
   if(T.disc) L.push(`품목 할인 ${T.disc[0]}~${T.disc[1]}%`);
   if(T.up) L.push(`품목 비용 ${T.up[0]}~${T.up[1]}% 증가`);
   if(T.q) L.push(T.q[0]>0?`품목 수량 ${T.q[0]}~${T.q[1]}% 증가`:`품목 수량 ${-T.q[1]}~${-T.q[0]}% 감소`);
-  if(T.gUp&&!ship) L.push(`${T.gUp.filter(g=>k!=="spirit"||g!=="상급").join(", ")||"중급"} 보상 등장 확률 증가`);
-  if(T.gDn&&!ship) L.push(`${T.gDn.filter(g=>k!=="spirit"||g!=="상급").join(", ")||"중급"} 보상 등장 확률 감소`);
+  if(T.gUp&&!ship) L.push(`${T.gUp.filter(g=>k!=="spirit"||g!=="상급").join(", ")||"중급"} 강화 묶음 등장 확률 증가`);
+  if(T.gDn&&!ship) L.push(`${T.gDn.filter(g=>k!=="spirit"||g!=="상급").join(", ")||"중급"} 강화 묶음 등장 확률 감소`);
   if(T.free) L.push("방문 시 무작위 품목 하나의 비용 0");
   return L }
 /* 기분 — 말투가 바뀐다. hi(70~) · ok(50~69) · lo(30~49) · mute(~29, 거의 말을 안 한다) */
@@ -44405,7 +44419,7 @@ function makeShop(){
     if(g0){ const pr=(st>=2&&g0.s3p)?g0.s3p:(st>=1&&g0.s2p)?g0.s2p:g0.p;
       for(let i=0;i<2;i++){ const c=rr(pr);
         goods.push({n:g0.n,d:g0.d,k:g0.k,cost:Math.ceil(c/2),cost0:c,haggled:1,left:1,qty:1}) }
-      toast("뒷골목 거래 — 반값 하급 보상 둘이 진열됐습니다.") } }
+      toast("뒷골목 거래 — 반값 하급 강화 묶음 둘이 진열됐습니다.") } }
   obolExportGoods(goods);   /* 오볼 물자 수출 — 물자 카드 칸 (2026-10-31) */
   run.shop={npc:rnd(SHOP_NPC),goods:goods,sold:[],bought:0}; run.shopGreet=1;
   sellList().forEach(x=>sellPrice(x.it));   /* 들어선 그때 가진 것의 파는 값을 정해 둔다 */
@@ -47738,14 +47752,14 @@ const EVENTS=[
           run.pos={r:p.r,c:p.c}; fogLift(p.r,p.c) }
         addCard(run,"귀환서",1);
         return "벨트를 따라 걸으니 작업 지시판 앞입니다. 쓰다 만 귀환서 한 장이 꽂혀 있습니다." }},
-     {t:"기계 넘어뜨리기",d:"분해기를 2장 얻습니다. 하급 보상을 1개 얻습니다.",
+     {t:"기계 넘어뜨리기",d:"분해기를 2장 얻습니다. 하급 강화 묶음을 1개 얻습니다.",
       f:()=>{ addCard(run,"분해기",2); run.after=[{grade:"하급"}];
         return "줄지어 선 기계들을 밀어 넘깁니다. 쓸 만한 분해기 둘과 부품 하나를 챙겼습니다." }}]},
 
  {n:"저항군 결성",art:"ink11_map_spire", face:"작은 죄수",
   when:()=>onPrison()&&run.grid.some(row=>row.some(c=>c.t==="tower")),
   t:"수감자들이 감옥 저항군을 결성하고 있습니다.\n그들 중 하나가 당신에게 다가와 묻습니다.\n\"함께할텐가?\"",
-  o:[{t:"저항군 참가",d:"퀘스트: 첨탑 파괴. (보상: 중급 보상을 1개 얻습니다.)",
+  o:[{t:"저항군 참가",d:"퀘스트: 첨탑 파괴. (보상: 중급 강화 묶음을 1개 얻습니다.)",
       quest:"첨탑 파괴", when:()=>!questHas("첨탑 파괴"),
       f:()=>"포개진 손 위에 손을 얹습니다."},
      {t:"응원해주기",d:"금화를 5개 줍니다. 그들이 건넨 선물을 받습니다.",
@@ -47819,7 +47833,7 @@ const EVENTS=[
       f:()=>{ const g=evG(rr([3,6])*ST()); run.gold+=g; return `금화를 ${g} 주웠습니다.` }}]},
 
  {n:"룰렛의 달인",art:"gold", face:"사슬 광인",
-  wheel:[{t:"상자 칸 — 하급 보상",           s:"보상", c:"#5f9e6a", k:"reward"},
+  wheel:[{t:"상자 칸 — 하급 강화 묶음",           s:"보상", c:"#5f9e6a", k:"reward"},
          {t:"붕대 칸 — 대원 하나가 다친다", s:"부상", c:"#c9503f", k:"hurt"},
          {t:"쇳조각 칸 — 파편 장신구",       s:"파편", c:"#4f86b8", k:"shard"},
          {t:"검은 칸 — 오염도가 오른다",     s:"오염", c:"#7a5aa8", k:"taint"},
@@ -47911,7 +47925,7 @@ const EVENTS=[
 
  {n:"균열의 목소리",dex:{field:"2구역부터"},art:"corruption", face:"균열 애벌레", when:()=>run.field>=1,
   t:"땅속에서 이름을 부르는 소리가 들립니다. 아무도 그런 이름을 부른 적이 없습니다.",
-  o:[{t:"귀를 기울이기",d:"오염도 "+evScaleText("voiceTaint")+"을 받고 중급 보상 하나.",
+  o:[{t:"귀를 기울이기",d:"오염도 "+evScaleText("voiceTaint")+"을 받고 중급 강화 묶음 하나.",
       f:()=>{ addTaint(evScale("voiceTaint")); run.after=[{grade:"중급"}];
         return "속삭임이 머릿속에 남습니다. 오염도가 40 올랐습니다." }},
      {t:"귀 막기",d:"모든 대원이 체력 "+evScaleText("voiceHp")+"를 잃습니다.",
@@ -47927,7 +47941,7 @@ const EVENTS=[
      {t:"우상 부수기",d:"금화 12. 다음 전투를 모두 기절한 채로 시작합니다.",
       f:()=>{ run.gold+=12; run.curseStun=1;
         return "신상이 부서지며 금화 12가 쏟아집니다. 등 뒤가 서늘합니다." }},
-     {t:"공물 준비하기",d:"퀘스트: 퀘스트 수락자가 적 20명 처치. (보상: 수락자가 중급 보상을 받습니다.)",
+     {t:"공물 준비하기",d:"퀘스트: 퀘스트 수락자가 적 20명 처치. (보상: 수락자가 중급 강화 묶음을 받습니다.)",
       quest:"공물 준비하기", when:()=>!questHas("공물 준비하기"),
       f:()=>"신상 앞에 바칠 공물을 마련하기로 합니다."}]},
 
@@ -48240,7 +48254,7 @@ EV_GAME.hero={draw(row,api){
 }};
 /* 점술가의 천막 — 다섯 장 가운데 세 장. 앞면을 보여 주고 엎어 섞은 뒤 최대 두 장을 고른다 */
 const TAROT={
- sun:{n:"해",go:()=>{ const g=["하급","중급","상급"][evFi()]; (run.after=run.after||[]).push({grade:g}); return `해 — ${g} 보상을 얻습니다.` }},
+ sun:{n:"해",go:()=>{ const g=["하급","중급","상급"][evFi()]; (run.after=run.after||[]).push({grade:g}); return `해 — ${packName(g)}을 얻습니다.` }},
  moon:{n:"달",go:()=>{ if(!run.night){ run.time=Math.max(run.time,18); spend(0,0) } return "달 — 해가 순식간에 저물고 밤이 됩니다." }},
  star:{n:"별",go:()=>{ const g=[5,10,15][evFi()]; run.gold+=g; return `별 — 금화 ${g}개를 얻습니다.` }},
  imp:{n:"악마",go:()=>{ run.heroes.forEach(h=>{ if(!h.down) h.hp=Math.max(1,h.hp-Math.ceil(h.maxHp*0.2)) }); return "악마 — 모든 대원이 최대 체력의 20%만큼 피해를 받습니다." }},
@@ -48456,7 +48470,7 @@ EV_GAME.trial={draw(row,api){
   const tiles=gimResTiles(bag);
   row.appendChild(el(`<div class="evres trialbag"><div><b>쌓인 보상</b><div class="tbag">${tiles.length?tiles.map(x=>`<span class="tbi">${chestIcon(x.t)}<i>${esc(x.label)}</i></span>`).join(""):`<em>아직 없습니다</em>`}</div></div></div>`));
   if(!st.fled&&s<3){ const nx=s+1;
-    const c=el(`<div class="choice"><b>${nx}단 도전</b><span>${nx===2?"강한 일반 조합과 싸웁니다. 이기면 중급 보상.":"정예 조합과 싸웁니다. 이기면 [고대의 펜던트]와 상급 보상."}</span></div>`);
+    const c=el(`<div class="choice"><b>${nx}단 도전</b><span>${nx===2?"강한 일반 조합과 싸웁니다. 이기면 중급 강화 묶음.":"정예 조합과 싸웁니다. 이기면 [고대의 펜던트]와 상급 강화 묶음."}</span></div>`);
     c.onclick=()=>{ SFX.play("click"); api.trial(nx) }; row.appendChild(c) }
   const b=el(`<div class="choice go2">${tiles.length?"보상을 챙겨 나간다":"차원문을 떠난다"}</div>`);
   b.onclick=()=>{ const n=bag.length; api.act(()=>{ run.after=(run.after||[]).concat(run.trialBag||[]); run.trialBag=null; run.trialDown=null });
@@ -48829,7 +48843,7 @@ const QUESTS={
   "이간질":{kind:"restIn",need:3,who:"hero",
     d:"쉼터에서 {n}번 휴식",rd:"추가 마법력을 6 얻습니다.",reward:{magUp:6}},
   "시샘":{kind:"otherHigh",need:1,who:"hero",
-    d:"다른 대원이 상급 보상을 {n}번 얻기",rd:"상급 보상을 둘 얻습니다.",reward:{gradeN:2,grade0:"상급"}},
+    d:"다른 대원이 상급 보상을 {n}번 얻기",rd:"상급 강화 묶음을 둘 얻습니다.",reward:{gradeN:2,grade0:"상급"}},
   /* 레이 (노트 20 보상, 2026-10-21) — 태세마다 다섯씩 「각각」이라 each 로 센다 (작업 지시판과 같은 틀) */
   "태세 훈련":{kind:"stanceWin",need:10,who:"hero",each:{"주술사":5,"전사":5},
     d:"주술사, 전사 태세로 각각 전투에서 5번 승리",rd:"추가 공격력, 마법력을 3 얻습니다.",reward:{atkMag:3}},
@@ -48841,10 +48855,10 @@ const QUESTS={
   "사탄의 해골":{kind:"kill",need:6,who:"hero",repeat:1,
     d:"수락자가 적 {n}명 처치",rd:"금화 6개, 제련석 6개, 경험치 6을 얻습니다.",reward:{gold:6,stone:6,exp:6}},
   "공물 준비하기":{kind:"kill",need:20,who:"hero",
-    d:"수락자가 적 {n}명 처치",rd:"수락자가 중급 보상을 받습니다.",reward:{grade:"중급"}},
+    d:"수락자가 적 {n}명 처치",rd:"수락자가 중급 강화 묶음을 받습니다.",reward:{grade:"중급"}},
   /* 2026-09-16 (사용자) — 저항군 결성 · 현상 수배 */
   "첨탑 파괴":{kind:"tower",need:1,field:1,who:"all",
-    d:"이번 구역의 첨탑을 무너뜨리기 {n}",rd:"중급 보상을 1개 얻습니다.",reward:{grade:"중급"}},
+    d:"이번 구역의 첨탑을 무너뜨리기 {n}",rd:"중급 강화 묶음을 1개 얻습니다.",reward:{grade:"중급"}},
   "현상 수배":{kind:"elite",need:1,who:"all",
     d:"정예 전투에서 {n}번 승리",rd:"해당 정예 전투에서 받은 보상을 동일하게 받습니다.",reward:{chestTwice:1}},
   /* 대원 조합 「고철의 무덤」 2 — 켜지면 저절로 걸리고, 깨면 다시 걸린다 (노트 2026-10-04) */
@@ -48879,16 +48893,16 @@ const QUESTS={
   "오작동 기계 탐색":{kind:"mechKill",need:8,who:"all",day:1,
     d:"오늘 안에 적 기계 {n}기 처치",rd:"무작위 보상을 얻습니다.",reward:{scrap:1}},
   "시세 알아보기":{kind:"shopVisit",need:3,who:"all",day:1,
-    d:"오늘 안에 상점 {n}곳 방문",rd:"하급 보상 3을 얻습니다.",reward:{gradeN:3,grade0:"하급"}},
+    d:"오늘 안에 상점 {n}곳 방문",rd:"하급 강화 묶음 3을 얻습니다.",reward:{gradeN:3,grade0:"하급"}},
   "고철 더미 뒤지기":{kind:"visit",need:3,who:"all",day:1,
     d:"오늘 안에 미지의 구역 {n}곳 방문",rd:"무작위 보상을 얻습니다.",reward:{scrap:1}},
   "폐품 처리":{kind:"win3",need:2,who:"all",day:1,
     d:"오늘 안에 4라운드 이상 전투 {n}곳 처리",rd:"경험치 40을 얻습니다.",reward:{exp:40}},
   "오염 정화":{kind:"each",each:{"녹아내린 기체":2,"균열 용광로":2},need:4,who:"all",day:1,
-    d:"오늘 안에 녹아내린 기체와 균열 용광로를 각각 둘 처치",rd:"오염도가 40 줄고 중급 보상 1을 얻습니다.",
+    d:"오늘 안에 녹아내린 기체와 균열 용광로를 각각 둘 처치",rd:"오염도가 40 줄고 중급 강화 묶음 1을 얻습니다.",
     reward:{taint:-40,grade:"중급"}},
   "야간 순찰":{kind:"nightWin",need:3,who:"all",day:1,
-    d:"오늘 안에 밤의 습격 {n}번 승리",rd:"하급 보상 3을 얻습니다.",reward:{gradeN:3,grade0:"하급"}},
+    d:"오늘 안에 밤의 습격 {n}번 승리",rd:"하급 강화 묶음 3을 얻습니다.",reward:{gradeN:3,grade0:"하급"}},
   "고통 체험":{kind:"taintIn90",need:1,who:"all",day:1,
     d:"오늘 안에 오염도 90 이상으로 전투 구역 방문",
     rd:"원정 지도의 모든 전투 칸에 현상금 표식이 붙습니다 (그 전투의 금화 +50%).",reward:{bountyAll:1}},
@@ -52506,7 +52520,7 @@ function bellBreak(r,c){
 const AR_PACTS=[
   {id:"blood",t:"피의 계약",d:"모든 대원의 최대 체력이 20 증가합니다. 사탄의 최대 체력이 100 증가합니다.",
     f:()=>{ run.heroes.forEach(h=>addMaxHp(h,20,"피의 계약")) }},
-  {id:"wealth",t:"재물의 계약",d:"상급 보상을 얻습니다. 사탄이 분노의 대군주 상태로 전투를 시작합니다.",
+  {id:"wealth",t:"재물의 계약",d:"상급 강화 묶음을 얻습니다. 사탄이 분노의 대군주 상태로 전투를 시작합니다.",
     f:()=>{ (run.after=run.after||[]).push({grade:"상급"}) }},
   {id:"greed",t:"탐욕의 계약",d:"금화를 50개 얻습니다. 우두머리 전투에 입장하면 환호가 50 상승합니다.",
     f:()=>{ run.gold+=50 }},
@@ -52522,7 +52536,7 @@ Object.assign(GIM_EV,{
        {t:"나가기",d:"1칸 이내의 무작위 위치로 이동",leave:1,f:()=>{ gimPush(r,c,["wall","boss"]); return "" }}]}),
   arvip:(cell,r,c)=>cell.vipIn
     ?{n:"귀빈석",art:"",face:"유망주",gim:1,t:"투기장의 귀빈을 위한 자리입니다.",
-      o:[{t:"극적인 검투",d:"모든 추가 능력치를 3 얻은 상태로 2라운드 정예 전투를 진행합니다. 전투에서 승리하면 상급 보상이 주어집니다.",
+      o:[{t:"극적인 검투",d:"모든 추가 능력치를 3 얻은 상태로 2라운드 정예 전투를 진행합니다. 전투에서 승리하면 상급 강화 묶음이 주어집니다.",
           f:()=>{ gimBreak(cell,r,c); run.gimBattle={arVip:1,r:r,c:c}; return "" }},
          {t:"은퇴 발표",d:"관중의 환호를 0으로 만듭니다.",end:1,
           f:()=>{ const v=cheerNow(); cheerAdd(-v,"은퇴 발표"); gimBreak(cell,r,c); return `관중의 환호가 0이 되었습니다.` }}]}
@@ -52794,7 +52808,7 @@ function betBody(box){
     if(run.gold>=1){
       const set=n=>{ BET_STAKE=Math.min(run.gold,Math.max(1,n)); SFX.play("tock"); betBody(box) };
       D.querySelector(".mn").onclick=()=>set(BET_STAKE-5); D.querySelector(".pl").onclick=()=>set(BET_STAKE+5);
-      betOpt(row,`금화 ${BET_STAKE}개 걸기`,`승리하면 금화 ${R.gold}, 중급 보상 ${R.mid}개, 무작위 보상 ${R.rand}개, ${R.highChance}% 확률로 상급 보상 1개.`,()=>betPlaceUI(box));
+      betOpt(row,`금화 ${BET_STAKE}개 걸기`,`승리하면 금화 ${R.gold}, 중급 강화 묶음 ${R.mid}개, 무작위 보상 ${R.rand}개, ${R.highChance}% 확률로 상급 강화 묶음 1개.`,()=>betPlaceUI(box));
       if(BET_STAKE!==run.gold) betOpt(row,"전부 걸기",`가진 금화 ${run.gold}개를 모두 겁니다.`,()=>{ BET_STAKE=run.gold; betBody(box) }) }
     betOpt(row,"나가기",null,betLeave) }
   if(b.ph==="manage"){
@@ -52814,7 +52828,7 @@ function betBody(box){
   if(b.ph==="result"){
     const R=b.rew||{};
     D.innerHTML=P(b.win?[`${esc(b.hero)}의 승리. 당신이 건 믿음이 돌아왔습니다.`,
-        `금화 ${R.gold}, 중급 보상 ${R.mid}개${R.high?", 상급 보상 1개":""}, 무작위 보상 ${R.rand}개`]
+        `금화 ${R.gold}, 중급 강화 묶음 ${R.mid}개${R.high?", 상급 강화 묶음 1개":""}, 무작위 보상 ${R.rand}개`]
       :[`${esc(b.hero)}의 패배. 배당금 금화 ${b.stake}개를 잃었습니다.`]);
     betOpt(row,b.win?"보상 받기":"나가기",null,b.win?()=>betTakeUI(box):betLeave) }
 }
@@ -66894,7 +66908,7 @@ function heroPanel(h){
     <div><b>${esc(h.name)}</b><small>${esc(h.title||"")}</small>
       <small>Lv.${h.lv} 경험치 ${h.exp}/${needExp(h.lv)}</small>
       <small class="hp-mast">${iconImg("currency_mastery")}숙련도 ${h.mastery||0}</small>
-      ${(h.disp||typeof fatChip==="function")&&!(run&&run.sandbox)?`<div class="hp-disp">${h.disp?dispChips(h,null,"hpdisp"):""}${typeof fatChip==="function"?fatChip(h,"hpfat"):""}</div>`:""}</div></div>`));
+      ${(h.disp||typeof fatChip==="function")&&!(run&&run.sandbox)?`<div class="hp-disp">${heraldOn()?curseChips(h,"hpdisp"):h.disp?dispChips(h,null,"hpdisp"):""}${typeof fatChip==="function"?fatChip(h,"hpfat"):""}</div>`:""}</div></div>`));
   { const toggle=box.querySelector(".hero-trait-toggle"),list=box.querySelector(".hero-trait-rewards");
     if(toggle&&list)toggle.onclick=e=>{e.stopPropagation();list.hidden=!list.hidden;toggle.setAttribute("aria-expanded",String(!list.hidden));toggle.querySelector("small").textContent=list.hidden?"보상 보기":"목록 닫기"}; }
   const pct=Math.min(100,Math.round(h.exp/needExp(h.lv)*100));
@@ -67248,7 +67262,7 @@ function zmRelicPanel(j){
   const im=k=>(k&&typeof ICON_PNG!=="undefined"&&ICON_PNG[k])?`<img src="${ICON_PNG[k]}" alt="" draggable="false">`:"";
   const big=zmIc(R,res&&(res.icDone||R.icDone)?(res.icDone||R.icDone):R.ic);
   const tok=s=>esc(s).replace("{clock}",iconImg("clock")).replace("{ore}",iconImg("ore")).replace("{i}",'<i class="zmsm">').replace("{/i}","</i>");
-  const line=L=>`<p class="zmrr${L.bad?" zmbad2":""}">${L.ic?iconImg(L.ic):""}${(L.items||[]).map(it=>`<span class="zmrit">${itemIcon(it,26)}</span>`).join("")}${esc(L.txt||"")}</p>`;
+  const line=L=>`<p class="zmrr${L.bad?" zmbad2":""}">${L.pk?packIcon(L.pk,"npx"):L.ic?iconImg(L.ic):""}${(L.items||[]).map(it=>`<span class="zmrit">${itemIcon(it,26)}</span>`).join("")}${esc(L.txt||"")}</p>`;
   const w=el(`<div class="zmpick zmrel"><div class="zmrb"><b>${esc(c.relic)}</b><div class="zmri">${im(big)}</div>
     ${res?(res.lines||[]).map(line).join(""):`<p>${esc(R.d)}</p><div class="zmro"></div>`}</div></div>`);
   if(res){ w.onclick=()=>{ ZM_UI.relic=null; if(res.ambush){ const o=typeof res.ambush==="object"?res.ambush:{}; delete res.ambush; blackout(()=>zmAmbush(o)); return } render() }; return w }   /* 석판 기습 — 닫으면 습격 전투 */
