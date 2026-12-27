@@ -1250,6 +1250,12 @@ body.vbattle .hand .card.ccard.arrived{animation:cardArrive .9s ease-out}
   50%{filter:drop-shadow(0 0 5px rgba(255,150,80,.95)) drop-shadow(0 0 16px rgba(226,70,50,.7)) drop-shadow(0 6px 10px rgba(0,0,0,.55))}}
 .ccard.cf.c-hero .cc-type{color:#9c2414;font-weight:700;font-size:9.5px;letter-spacing:1px}
 .ghost .card.ccard.cf.c-hero{animation:none}
+.ccard.cf>.cc-glow{z-index:-1;pointer-events:none}   /* 구워 둔 빛 두 장을 투명도로 섞는다 (fx/glow-clock.js glowCard) */
+.cc-glow canvas{position:absolute;inset:0;width:100%;height:100%;animation:ccGlowLo 1.8s ease-in-out infinite}
+.cc-glow canvas+canvas{animation-name:ccGlowHi}
+@keyframes ccGlowLo{0%,100%{opacity:1}50%{opacity:0}}
+@keyframes ccGlowHi{0%,100%{opacity:0}50%{opacity:1}}
+.ghost .cc-glow{display:none}
 .card.ccard.cf.c-min{filter:drop-shadow(0 0 3px rgba(99,190,118,.7)) drop-shadow(0 6px 10px rgba(0,0,0,.55))}
 .card.ccard.cf.picked{box-shadow:none;filter:drop-shadow(0 0 0 var(--brass)) drop-shadow(0 0 4px var(--brass)) drop-shadow(0 6px 14px rgba(0,0,0,.6))}
 #kwtip .ccard.cf{width:160px}
@@ -8256,19 +8262,17 @@ body:has(#hstage.on) :is(.bagbtn,.herobtn){display:none}
 
 /* 묶음 */
 #hstage .ht-pack{position:absolute;width:96px;height:108px;transform:translate(-50%,-50%);perspective:1350px;pointer-events:auto;touch-action:none;cursor:grab}
-.ht-folio{position:absolute;inset:-18px 0;transform-style:preserve-3d;transform:rotateX(51deg) rotateZ(var(--a)) scale3d(var(--s),var(--s),var(--s));transition:translate .15s;pointer-events:none}
+.ht-folio{position:absolute;inset:-18px 0;transform:rotateX(51deg) rotateZ(var(--a)) scale3d(var(--s),var(--s),var(--s));transition:translate .15s;pointer-events:none}
 .ht-folio>img{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;pointer-events:none;clip-path:polygon(0 16%,6% 11.6%,94% 11.6%,100% 16%,100% 100%,0 100%)}
 .ht-folio.ht-rift>img{clip-path:none}
-.ht-folio>img:last-of-type{transition:filter .14s}
-.ht-pack:is(:hover,:focus-visible) .ht-folio>img:last-of-type{filter:brightness(1.16) drop-shadow(0 0 4px #fac36982)}
+.ht-side{position:absolute;left:-24px;top:-24px;width:144px;height:192px;image-rendering:pixelated;pointer-events:none}   /* 두께 아홉 겹을 한 장으로 (htSideInk) */
+.ht-folio>img{transition:filter .14s}
+.ht-pack:is(:hover,:focus-visible) .ht-folio>img{filter:brightness(1.16) drop-shadow(0 0 4px #fac36982)}
 .ht-pack:is(:hover,:focus-visible) .ht-folio{translate:0 -5px}
 .ht-pack:before{content:"";position:absolute;inset:7px -6px -18px 6px;transform:rotate(var(--a)) scale(var(--s));background:#080300df;box-shadow:2px 5px 9px 5px #06020199;border-radius:15%;filter:blur(6px);opacity:var(--contact,1);pointer-events:none}
 #hstage .ht-pack.ht-mov{opacity:0}
 #hstage .ht-pack.ht-gone{visibility:hidden}
-.ht-embers{position:absolute;inset:0;pointer-events:none;transform:translateZ(3px)}
-.ht-embers i{position:absolute;width:3px;height:3px;box-shadow:0 0 4px #bc12ee;animation:htrift 1.4s steps(14) infinite}
-.ht-embers i:nth-child(3n){width:2px;height:2px}
-@keyframes htrift{0%{opacity:0;transform:none}18%{opacity:1}100%{opacity:0;transform:translate(var(--dx),-31px)}}
+.ht-embers{position:absolute;left:-12px;top:-36px;width:120px;height:192px;pointer-events:none}
 /* 손에 든 묶음 */
 .ht-hand{perspective:1770px;perspective-origin:680px 478px;z-index:8}
 .ht-box,.ht-under{position:absolute;left:552px;top:286px;width:256px;height:384px;transform-style:preserve-3d}
@@ -8393,7 +8397,7 @@ body:has(#hstage.on) :is(.bagbtn,.herobtn){display:none}
 #hstage .ht-buy button{font-size:17px;padding:4px 4px;color:#fac579}
 #hstage .ht-buy button:hover{color:#fff}
 #hstage .ht-buy button:disabled{color:#8d6f5c;cursor:default}
-@media(prefers-reduced-motion:reduce){.ht-wick.on{animation:none;opacity:.8}.ht-embers i{animation:none}.ht-slide,.ht-shop *,.ht-folio{transition:none!important}}
+@media(prefers-reduced-motion:reduce){.ht-wick.on{animation:none;opacity:.8}.ht-slide,.ht-shop *,.ht-folio{transition:none!important}}
 /* 전령의 탁자 — 물품이 스며드는 연출과 남는 흔적 (src/fx/herald-infuse.js) */
 #hstage .hi-fx{z-index:9}
 #hstage canvas.hi-res{position:absolute;pointer-events:none;width:176px;height:200px;left:calc(50% - 88px);top:calc(50% - 124px);image-rendering:pixelated;z-index:8}
@@ -14042,13 +14046,14 @@ function actNamePlace(A){
   const slot=box&&sl&&box.querySelector(`.slot[data-slot="${sl}"]`), art0=slot&&slot.querySelector(".art");
   const art=art0&&(art0.querySelector("img")||art0);   /* 그림 상자(.art)는 그림보다 크다 — 실제 그림의 머리에 */
   document.querySelectorAll(".slot.act-named").forEach(x=>{ if(x!==slot) x.classList.remove("act-named") });
-  if(!art){ A.el.style.visibility="hidden"; return }
+  if(!art){ A.put=null; A.el.style.visibility="hidden"; return }
   slot.classList.add("act-named");
   const r=art.getBoundingClientRect(), w=A.el.offsetWidth||80, h=A.el.offsetHeight||24, top=r.top+r.height*actOpaqueTop(art);
   const fld=document.querySelector(".bfstage .field"), fr=fld?fld.getBoundingClientRect():{top:0,left:0,right:innerWidth};
   const x=Math.max(fr.left+w/2+6,Math.min(fr.right-w/2-6,r.left+r.width/2));
   const y=Math.max(fr.top+h+4,top-8);
-  A.el.style.visibility="visible"; A.el.style.left=Math.round(x)+"px"; A.el.style.top=Math.round(y)+"px";
+  const at=Math.round(x)+"|"+Math.round(y);   /* 자리가 그대로면 적지 않는다 — 적을 때마다 화면 전체의 자리를 다시 셈한다 */
+  if(A.put!==at){ A.put=at; A.el.style.visibility="visible"; A.el.style.left=Math.round(x)+"px"; A.el.style.top=Math.round(y)+"px" }
 }
 /* 그림의 머리 — 위쪽 투명한 줄을 건너 처음 칠해진 줄의 비율 (그림마다 한 번 재 둔다). 못 재면 0.06 */
 const ACT_TOP=new Map();
@@ -14057,7 +14062,7 @@ function actOpaqueTop(im){
   const k=im.currentSrc||im.src; if(ACT_TOP.has(k)) return ACT_TOP.get(k);
   let v=.06;
   try{ const W=im.naturalWidth, H=im.naturalHeight, c=document.createElement("canvas"); c.width=W; c.height=H;
-    const g=c.getContext("2d"); g.drawImage(im,0,0); const d=g.getImageData(0,0,W,H).data;
+    const g=c.getContext("2d",{willReadFrequently:true}); g.drawImage(im,0,0); const d=g.getImageData(0,0,W,H).data;
     outer: for(let y=0;y<H;y++) for(let x=0;x<W;x++) if(d[(y*W+x)*4+3]>40){ v=y/H; break outer } }catch(e){}
   ACT_TOP.set(k,v); return v;
 }
@@ -14278,6 +14283,60 @@ function actCamSync(){
 }
 /* 전투를 떠나거나 끝나면 — 확대 · 암전 · 진동 · 이름이 남지 않게 */
 function actCamDrop(){ actCastClear(); actNameClear(1); if(typeof kfinClear==="function") kfinClear(1) }
+/* ═══ 숨 쉬는 빛의 시계 — 끝없이 도는 빛 번짐을 1초에 열한 번만 그린다 (수형님 2026-12-28 「게임 전체에서 최적화」) ═══
+   빛 번짐(filter · box-shadow · 배경 · 글자 그림자)이 바뀌는 CSS 움직임은 화면이 뜰 때마다(1초에 60번, 144Hz 모니터면 144번) 통째로 다시 번지게 한다.
+   손패의 대원 카드 다섯 장(heroGlow)만으로 가만히 있는 전투의 그래픽 부하 넷 중 셋이었다.
+   그래서 그런 움직임을 이 시계가 넘겨받아 같은 시각의 값으로 옮겨 준다 — 빛깔 · 세기 · 한 바퀴의 길이는 그대로이고 걸음만 성글다.
+     · 그림자 · 배경 : 멈춰 세우고 시각만 옮긴다.
+     · filter : 멈춰 세워도 움직임이 걸려 있는 동안은 브라우저가 화면마다 새로 번지게 한다. 한 바퀴를 스무 걸음으로 재 두고(GLOW_TAB)
+       움직임을 풀고 그 값을 직접 적는다. 클래스가 바뀌어 빛이 꺼지면(animation-name 이 달라지면) 적은 값도 걷는다.
+     · 카드 : 빛이 카드보다 넓어 그 값을 적는 것만으로도 무겁다. 가장 여릴 때와 셀 때의 빛을 한 장씩 구워 카드 뒤에 깔고 투명도로 섞는다 (glowCard).
+   자리 · 크기 · 투명도만 바뀌는 움직임은 가벼우니 손대지 않는다. 끝이 있는 움직임도 그대로다.
+   새 빛 번짐을 끝없이 돌게 만들면 keyframes 이름을 여기 적는다 (tools/shot-load.py 가 빠진 것을 잡는다) */
+const GLOW_MS=90, GLOW_N=20;
+const GLOW_SLOW=new Set(("heroGlow goneGlow skHot skSheen synMine slotHint killA bossAura exPip exPulse mobRim phpulse phdash ptGlow bombPulse bombTick engNd engPd engMd engBgM "
+  +"evGlow boonA relayA caveGlow fflyGlow mroutedoom qClaim resPulse rwGold ownGlow ownGlowV traitRewardGlow sgGlow cgGlow claimPulse blGlow fgTake tuthiA ccGlowLo ccGlowHi").split(" "));
+const GLOW_TAB=new Map(), GLOW_ON=new Set();   /* 재 둔 한 바퀴 · 지금 값을 적어 주는 것들 */
+function glowTake(a,now){
+  const e=a.effect, T=e.getTiming(), el=e.target; if(T.iterations!==Infinity) return;
+  const at=+a.currentTime||0, K=e.getKeyframes(), P=[...new Set(K.flatMap(k=>Object.keys(k)))].filter(k=>["offset","computedOffset","easing","composite"].indexOf(k)<0);
+  a.pause(); a._glow=now-at;
+  if(e.pseudoElement||P.indexOf("filter")<0||!el) return;
+  const len=T.duration*(T.direction==="alternate"?2:1), cs=getComputedStyle(el);
+  a.currentTime=T.delay; const key=a.animationName+"|"+P.map(p=>cs[p]).join("|");
+  let tab=GLOW_TAB.get(key);
+  if(!tab){ tab=[]; for(let i=0;i<GLOW_N;i++){ a.currentTime=T.delay+len*i/GLOW_N; tab.push(P.map(p=>cs[p])) } if(GLOW_TAB.size>80) GLOW_TAB.clear(); GLOW_TAB.set(key,tab) }
+  let box=0;
+  if(el.classList.contains("ccard")&&P.length===1){ box=glowCard(el,tab,0,len,at); if(!box&&el.offsetWidth){ a.currentTime=at; a._glow=undefined; a.play(); return } }   /* 바탕 그림이 아직 — 다음 걸음에 */
+  a.cancel(); const g={el:el,cs:cs,nm:a.animationName,P:P,tab:tab,len:len,t0:now-at+T.delay,i:-1,box:box}; GLOW_ON.add(g); if(box) el.style.filter="none"; else glowPut(g,now) }
+/* 카드의 빛 — 카드 바탕 그림의 테두리에서 번진 빛을 두 장(여릴 때 · 셀 때)으로 굽는다. 같은 바탕 · 크기 · 빛이면 한 번만 굽고 카드마다 옮겨 그린다 */
+const GLOW_PAD=40, GLOW_BAKE=new Map(), GLOW_IMG=new Map();
+function glowCard(el,tab,j,len,at){
+  const w=el.offsetWidth, h=el.offsetHeight, u=(getComputedStyle(el).backgroundImage.match(/^url\("(.+)"\)$/)||[])[1]; if(!w||!h||!u) return 0;
+  let im=GLOW_IMG.get(u); if(!im){ im=new Image(); im.src=u; GLOW_IMG.set(u,im) }
+  if(!im.complete||!im.naturalWidth) return 0;
+  const P=GLOW_PAD, box=document.createElement("i"); box.className="cc-glow"; box.setAttribute("aria-hidden","true");
+  Object.assign(box.style,{left:-P/w*100+"%",top:-P/h*100+"%",width:(1+2*P/w)*100+"%",height:(1+2*P/h)*100+"%"});
+  [0,GLOW_N/2].forEach(i=>{ const f=tab[i][j], k=[u.length,u.slice(-60),w,h,f].join("|"); let b=GLOW_BAKE.get(k);
+    if(!b){ b=document.createElement("canvas"); b.width=w+P*2; b.height=h+P*2; const g=b.getContext("2d"); g.filter=f; g.drawImage(im,P,P,w,h); if(GLOW_BAKE.size>24) GLOW_BAKE.clear(); GLOW_BAKE.set(k,b) }
+    const c=document.createElement("canvas"); c.width=b.width; c.height=b.height; c.getContext("2d").drawImage(b,0,0); c.style.animationDuration=len+"ms"; c.style.animationDelay=-at+"ms"; box.appendChild(c) });
+  el.querySelectorAll(":scope>.cc-glow").forEach(x=>x.remove()); el.insertBefore(box,el.firstChild); return box }
+function glowPut(g,now){
+  if(g.box) return;
+  const i=Math.floor(((now-g.t0)/g.len%1+1)%1*GLOW_N)%GLOW_N; if(i===g.i) return; g.i=i;
+  g.P.forEach((p,j)=>{ g.el.style[p]=g.tab[i][j] }) }
+function glowTick(){
+  if(document.hidden||!document.getAnimations) return;
+  const now=performance.now();
+  for(const g of GLOW_ON){
+    if(!g.el.isConnected){ GLOW_ON.delete(g); continue }
+    if(g.cs.animationName.split(", ").indexOf(g.nm)<0){ g.P.forEach(p=>{ g.el.style[p]="" }); if(g.box) g.box.remove(); GLOW_ON.delete(g); continue }
+    glowPut(g,now) }
+  for(const a of document.getAnimations()){
+    if(!GLOW_SLOW.has(a.animationName)) continue;
+    if(a._glow===undefined){ if(a.playState==="running") glowTake(a,now) }
+    else if(a.playState==="paused") a.currentTime=now-a._glow } }
+if(typeof document!=="undefined") setInterval(glowTick,GLOW_MS);
 /* 봉인실 바닥의 균열이 빛나는 자리 6190점 — tools/room-art.py 가 그림에서 뽑아 쓴다. 손으로 고치지 않는다.
    한 점 = 앞 점과의 거리(7비트씩) + 세기 1바이트. 푸는 곳은 battle-room-fx.js */
 const ROOM_CRACK="kIYHBAEFAQQBAwECAQMBAwEDAQMBAwEDAQIBAgECAQIBAgEEAQQBAwEDAQMBAwEDAQYBBgEGAQYBBQEGAQcBBwEEAQMBAwEDAQMBAwEDAQQBBQEFAQYBCQEJAQkBCQEJAQkBCQEIAQYBBgEGAQYBBgEGAQcBCQEJAQkBCQEJAQkBCQEJAQkBCQEJAQkBCQEJAQkBA7UBBSMJAQm1AQMBCQEJAQkBCQEJAQkBCQEJAQkBCQEJAQkBCQEJAQkBCQEJAQkBCQEJAQkBCQEJAQkBCQEJAQkBCQEJAQkBCQEFAQUBBQEFAQUBBQEGAQcBBwEGAQYBBwEGAQQBBAEEAQMBAwEDAQMBAwEDAQMBAwEGAQYBBQEFAQUBBAEFAQUBBQEDAQIBAgEDAQMBAwECAwIBAgECAQIBAgECAQLWAQYBCgEJAQcBBQEFAQcBBgEHAQYBBQEFAQQBBAEDAQUBBwEIAQcBBwEHAQcBBwELAQwBCwEKAQsBDAEOARABCAEHAQYBBwEHAQcBBwEIAQsBCgEMARIBEgESARIBEgESARIBEQEMAQ0BDQEMAQwBDAENARIBEgESARIBEgESARIBEgESARIBEgESARIBEgESAQTEAQsHEgESBRIBEgESBQgBDgESARIBDAEIAQgBBgEFAQgBBa0BEgESARIBEgESARIBEgESARIBEgESARIBEgESARIBEgESARIBEgESARIBEgESARIBEgESARIBEgESARIBEgELAQoBCwELAQsBCwENAQ8BDgEMAQ0BDgEMAQgBBwEHAQcBBwEHAQYBBwEIAQcBBwELAQwBCgEKAQkBCgEKAQoBCQEFAQUBBgEFAQYBBgEDAwMBBAEEAQQBBNkBBwEHBAUBCgEJAQkBBwEHAQcBBwEFAQcBCwEMAQoBCwELAQwBDgEUARIBEAERAREBDwETARYBDQEJAQoBDAEOAQ0BCwEOAREBEQERARoBGgEaARoBGgEaARoBGgEVARUBFQEVARUBFQEXARoBGgEaARoBGgEaARoBGgEaARoBGQEXARgBGgEaAQfKAQgDEQEaARoBGgEaARcBDAEGAQkBCwERAgwBFgETAQ4BCQEIAQkBCgEMrgEZARoBGgEaARoBGgEaARoBGgEaARoBGgEaARoBGgEaARoBGgEaARoBGgEaARoBGgEaARoBGgEaARoBGgEaARMBEwETARQBEgERARYBGAEVARUBFAEXARIBCwELAQwBCwELAQsBCgEMAQwBDAEMARIBEgEQARABDwERAREBEgEQAQoBCQEJAQkBCQEHAgUBBQEFAQYBBuIBDQEKAQgBCQEJAQgBBwEIARABEQEOAREBEgERARYBIwEjARsBGwEbARoBGwEeARIBDgEQARABEgERARABFAEWARYBFgEjASMBIwEjASMBIwEjASMBHQEdAR4BHgEeAR4BIgEjASMBIwEjASMBIwEjARYBDQEKAQgBB84BBwEHAyMBHgEdAR8BGwEVARABDgEQARUCDAEXARIBEQENAQwBDQEOAQ4BCK0BEAEjASMBIwEjASMBIwEjASMBIwEjASMBIwEjASMBIwEjASMBIwEjASMBIwEjASMBIwEjASMBIwEjASMBIwEaARkBGgEbARoBGQEfASMBHgEbARsBHgEWAQ4BDgEQARABDgEOARABEAEQARABEQEZARoBFgEVARUBFQEZARkBGQEQAQ4BDgEMAQwBCgEHAQgBBwEIAQfjAQ0BDQEKAQoBCwEKAgoBFAEXARUBFQEYARcBHQEsASwBKgEqASkBJwEnASoBFwESARQBFwEVARcBFQEXARoBHAEfASwBLAEsASwBLAEsASwBLAEpASkBKQEnASQBJQEqASwBLAEsASwBLAEhAQvWARQBGAIVARgBGgEcARUBEgESARcCCAEVARIBEgEPAQsBDQEPAQ+vAScBLAEpASEBKgEsASwBLAEsASwBLAEsASwBLAEsASwBLAEsASwBLAEsASwBLAEsASwBLAEsASwBLAEsASQBJAEiASIBIQEhASkBLAEnASIBJQEnAR0BFAEVARQBFQEUARQBFwEXARcBFQEVASEBIgEcARwBHAEaARwBHwEfARIBEAESARABEAENAQoBCOcBDAEKAQ4BDgEMAQoBDAEXARsBGwEbAR0BHQElATUBNQEzATEBLwEvAS8BMwEdARcBGwEdAR0BGwEdAR0BIQEjASUBNQE1ATUBNQE1ATUBNQE1ATMBMwEzATMBKwEpATEBNQE1ATUBNQEX3gEQAQ4CCgEOAwq8AQoBFwE1ATUBNQE1ATUBNQE1ATUBNQE1ATUBNQE1ATUBNQE1ATUBNQE1ATUBNQE1AScBKQErASsBJwElAS0BMQEvASsBLQExASUBGwEbARsBGwEZAR0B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CA4JAQsdDQEbASoBKqkDCAEGAwYBCSAKAQgBBgUGAQYBBgEIAQsBBiAGFA0BCwENAQ0BCQEGAQgBCQEIAQgBCAEIAQYFBgEGAQYCBgkGAQYFCAEGAQYBCAELAQ8BDgEJHgYBCgELAQ0BDQEOAQ0BCwEKAQsBCwEOARABEwETARQBFAEVARcBGgEiASIBIgEiASIBFQEPASIBIgEeARMBIgEiASIBIgEiAR8BDgEGGAkMBhUJAQgFBgEIAQkBCQEGCwoBCgEGDgYBCBoOASKyAwUBBwEGHgUBBwEHAQYBBQEFAQUBBQEFAQUBBQEHAQkBByAGFAgBCAEIAQgBBwEGAQcBCAEIAQcBCAEHAQcBBgIFAQUCBQEGAQUBBQEFBwUBBQEFAQUCBQEGAQcBBgMGAQkBCgEIAQYBBgEFBgUTBQEFAQgBCQEJAQgBBwEGAQcBCAEIAQcBCQEKAQwBDwEQAQ8BEQEZARoBGgEaARoBGgEaAREBEAETARoBGgEaAQ8BEAEVARIBCgEHAQYaBiEIAQYFBgEHAQgBCAEFCwgBCAEFCgUEBRoaARqUAwsBCwELAQsDBBkDAQQBBB4DAQQBBAEEAQQBAwIEAQQBBAEDAQQBBwEENAQBBAEEAQQBBAEEAQYBBgEGAQYBBgEGAQQBBAEDAQMBAwMDAQMBBAEFAQUBBQEFAQUBBQEEAQQBBQEGAQUBBQEEAQQBBAEDAQMCAwEEAQcBBwEHAQYBBQEEAQQBAwEDAQQBBAEDAQMBAwEEAQQBBAEDCAMBAwEEAQQBBQEGAQYBBQEEAQQHAwEGAQgBCgEIAQQBBAELARABEQERARABCAEJAQwBDQERAREBEQERAREBEQERAQsdBAwDFQQBBAEDAQMBAwEEAQQBBAEEAQQBAwsEAQULAx0HAREBEQMJmgMDFgIBAwECHwIBAgECAQIBAgECAQIBAgECAQIBAgEDAQIYAh8CAQIBAgEDAQMBAwEDAQMBAwECAQIBAgECAQIBAgECAQIBAwEDAQMBAwEDAQMBAwEDAQMBAwEDAQMBAwEDAQMBAgECAwICAgECAQMBAwEDAQMBAwEDAQIBAwEDAQMBAgECAQIBAgEDAQMBAgECAQIHAgEFAQQBBAEDAQMBAgECAQIBAgECAQIBAgECAQIBAwEEAQYBBgECBAIBAgEDAQMBBAEFAQYBBwEIAQgBCAEIAQgBCAEIAQQdAiECAQIBAgECAQIBAgECAQIBAgEDAQIGAgECBAMBAwECDgIBAhgIAQgBCA==";
@@ -25959,6 +26018,7 @@ function htBuild(){ if(HT.on&&HT.el.desk&&HT.el.desk.isConnected) return; htRese
 function htLoop(now){ if(!HT.on||now-HT.prev<39) return; HT.prev=now; htResSync();
   if(!HT.rite) htGainStep(now);
   for(const n in HT.orbs) htWater(HT.orbs[n],now);
+  htEmberStep(now);
   if(!HT.rite){ htGainInk(now); htNpcStep(now) } }
 
 /* ── 맞추기 ── */
@@ -25985,16 +26045,28 @@ function htPackSync(){ const H=run.hrd, seen={}, D=HT.el.desk, L=[];
     hiMark(e.b,b.on,{a:b.at.r||0}); e.b.classList.toggle("ht-gone",htHeld()===b.id) });
   for(const id in HT.packs) if(!seen[id]&&!HT.hold[id]){ HT.packs[id].b.remove(); delete HT.packs[id] }
   if(L.length) htDrop(L) }
-/* 덮개째 두께가 있는 묶음 — 같은 그림을 18px 까지 겹친다 (시안 dressPack) */
-function htFolio(b,png){ const f=el(`<div class="ht-folio${b.cursed?" ht-rift":""}"></div>`);
-  for(let d=18;d>=2;d-=2) f.appendChild(el(`<img src="${png}" alt="" draggable="false" style="transform:translateZ(-${d}px);filter:brightness(${d===18?.32:d===14?.88:d===6?.84:.54}) saturate(.83)">`));
-  f.appendChild(el(`<img src="${png}" alt="" draggable="false">`)); if(b.cursed) f.appendChild(htEmbers()); return f }
-/* 저주 묶음의 불티 (시안 riftEmbers) */
-function htEmbers(){ const w=el(`<div class="ht-embers" aria-hidden="true"></div>`);
-  [[19,19],[24,33],[36,45],[72,74],[78,80],[87,87],[61,72],[27,36],[14,11],[80,65],[34,45],[67,75]].forEach(([x,y],i)=>w.appendChild(el(`<i style="left:${x}%;top:${y}%;background:${["#fe3657","#be45ff","#fed6ff","#ec64ff","#ad1cff"][i%5]};--dx:${(i*13)%21-10}px;animation-delay:-${i*.431}s;animation-duration:${1.04+i%4*.22}s"></i>`)));
-  return w }
+/* 두께가 있는 묶음 — 시안은 같은 그림을 18px 까지 열 장 겹쳤다. 묶음이 많으면 그 겹이 화면을 매번 새로 짜게 해 느려졌다 (17개에 겹 170장, 수형님 2026-12-28).
+   그래서 아홉 겹을 캔버스 한 장에 미리 찍고 맨 위 그림만 얹는다. 눕힌 각(51도)에서 깊이 d 는 화면 아래로 d·sin51, 누운 면 위로는 d·tan51 만큼 민 것과 같다. 기운 각(a)이 바뀔 때만 다시 찍는다 */
+const HT_SIDE={pad:24,k:2,tan:Math.tan(51*Math.PI/180)};
+function htFolio(b,png){ const f=el(`<div class="ht-folio${b.cursed?" ht-rift":""}"><canvas class="ht-side" width="${(96+HT_SIDE.pad*2)*HT_SIDE.k}" height="${(144+HT_SIDE.pad*2)*HT_SIDE.k}"></canvas><img src="${png}" alt="" draggable="false"></div>`);
+  f._a=null; f.lastElementChild.onload=()=>{ const a=f._a; f._a=null; if(a!=null) htSideInk(f,a) }; if(b.cursed) f.appendChild(f._em=htEmbers()); return f }
+function htSideInk(f,a){ if(f._a===a) return; f._a=a; const c=f.firstElementChild, m=f.querySelector("img"), g=c.getContext("2d"), {pad,k,tan}=HT_SIDE; if(!m.naturalWidth) return;
+  const r=a*Math.PI/180, rift=f.classList.contains("ht-rift"); g.setTransform(1,0,0,1,0,0); g.clearRect(0,0,c.width,c.height); g.imageSmoothingEnabled=false;
+  for(let d=18;d>=2;d-=2){ g.setTransform(k,0,0,k,(pad+d*tan*Math.sin(r))*k,(pad+d*tan*Math.cos(r))*k); g.save();
+    if(!rift){ g.beginPath(); [[0,.16],[.06,.116],[.94,.116],[1,.16],[1,1],[0,1]].forEach(([x,y],i)=>g[i?"lineTo":"moveTo"](x*96,y*144)); g.clip() }
+    g.filter=`brightness(${d===18?.32:d===14?.88:d===6?.84:.54}) saturate(.83)`; g.drawImage(m,0,0,96,144); g.restore() } }
+/* 저주 묶음의 불티 (시안 riftEmbers) — 열두 알이 묶음마다 캔버스 한 장. 움직임은 예전 그대로 (열네 걸음, 위로 31px) */
+const HT_EMB=[[19,19],[24,33],[36,45],[72,74],[78,80],[87,87],[61,72],[27,36],[14,11],[80,65],[34,45],[67,75]], HT_EMBC=["#fe3657","#be45ff","#fed6ff","#ec64ff","#ad1cff"];
+let HT_EMBS=null, HT_EMBT=0;
+function htEmbers(){ const c=document.createElement("canvas"); c.className="ht-embers"; c.width=240; c.height=384; c.setAttribute("aria-hidden","true"); htEmberInk(c,performance.now()); return c }
+function htEmberInk(c,now){ const g=c.getContext("2d"), still=hsReduce();
+  HT_EMBS=HT_EMBS||HT_EMBC.concat(HT_EMBC).map((col,i)=>{ const s=document.createElement("canvas"), x=s.getContext("2d"), w=i<5?6:4; s.width=s.height=32; x.shadowColor="#bc12ee"; x.shadowBlur=8; x.fillStyle=col; x.fillRect(13,13,w,w); return s });
+  g.clearRect(0,0,240,384);
+  HT_EMB.forEach(([x,y],i)=>{ const p=still?.18:(now/1000+i*.431)/(1.04+i%4*.22)%1, q=still?0:Math.floor(p*14)/14, o=p<.18?Math.floor(p/.18*14)/14:1-Math.floor((p-.18)/.82*14)/14;
+    if(o<=0) return; g.globalAlpha=o; g.drawImage(HT_EMBS[i%5+(i%3===2?5:0)],Math.round((12+x*.96+q*((i*13)%21-10))*2)-13,Math.round((36+y*1.44-31*q)*2)-13) }); g.globalAlpha=1 }
+function htEmberStep(now){ if(now-HT_EMBT<76||hsReduce()||HT.hid) return; HT_EMBT=now; for(const id in HT.packs){ const e=HT.packs[id]; if(e.f._em) htEmberInk(e.f._em,now) } }
 const htScale=y=>.375*hBound(1+(y-490)*.00056,.93,1.07);
-function htPackPut(e,at){ const s=e.b.style; s.left=at.x+"px"; s.top=at.y+"px"; s.zIndex=at.z||1; s.setProperty("--a",(at.r||0)+"deg"); s.setProperty("--s",htScale(at.y)/.375) }
+function htPackPut(e,at){ const s=e.b.style; s.left=at.x+"px"; s.top=at.y+"px"; s.zIndex=at.z||1; s.setProperty("--a",(at.r||0)+"deg"); s.setProperty("--s",htScale(at.y)/.375); htSideInk(e.f,at.r||0) }
 
 /* ── 자리 ── 상판 안쪽의 경계. rx·ry 는 물건의 반폭 · 반높이 (시안 deskPoint · findSpace) */
 const HT_PACK=[70,63], HT_ORB_EDGE=405;      /* 왼쪽 x 405 까지는 구슬 자리 */
@@ -26464,7 +26536,7 @@ function htInfuse(k,t,R,from){ const o=t.orb!=null?HT.orbs[t.orb]:null, e=o?null
   const at=htAt(node,.5,o?.46:.56), opt={from:from||at,at,orb:!!o,img:htImg("goods-"+k)}, W=R.was0||{}, now=n=>htOrbPct(n,orbOf(n).xp);
   if(o){ const L=[o].concat(Object.keys(R.moved||{}).map(n=>HT.orbs[n]).filter(x=>x&&x!==o)), to=L.map(x=>now(x.name)), a=L.map((x,i)=>W[x.name]!=null?W[x.name]:to[i]); L.forEach((x,i)=>{ x.fill=a[i] }); opt.others=L.slice(1).map(x=>htAt(x.el,.5,.46));
     opt.charge=u=>L.forEach((x,i)=>{ x.fill=hMix(a[i],to[i],u); htOrbText(x) }); opt.done=()=>L.forEach(x=>{ x.fill=null }) }
-  else opt.impact=()=>{ const b=bundleOf(t.bundle); if(b){ const png=packPng(b); if(e.png!==png){ const f=htFolio(b,png); e.b.replaceChild(f,e.f); e.f=f; e.png=png } } };
+  else opt.impact=()=>{ const b=bundleOf(t.bundle); if(b){ const png=packPng(b); if(e.png!==png){ const f=htFolio(b,png); e.b.replaceChild(f,e.f); e.f=f; e.png=png; htSideInk(f,b.at.r||0) } } };
   if(R.made){ htPackSync(); opt.el=e.b; opt.pair=R.made.map(b=>{ const p=HT.packs[b.id]; htPackPut(p,b.at); return {el:p.b,x:b.at.x,y:b.at.y} }); opt.fadeOld=()=>{ e.b.style.visibility="hidden" } }
   htBagSync(); htShelfSync(); goldWatch();
   return hiInfuse(k,opt).catch(x=>console.error(x)).then(()=>k==="watch"&&!hsReduce()?hsAnim("htaway",260,p=>{ e.b.style.opacity=1-hEase(p); e.b.style.scale=1-.16*p }):0).then(()=>{ if(!HT.on) return; if(opt.done) opt.done(); HT.hold={}; HT.busy=0; htSync(); const s=htInfuseSay(k,R); if(s) htNote(s,hiTint(k)) }) }
@@ -34692,6 +34764,7 @@ const GAME_VER="0.8";   /* 0.8 — 대체 막(고철의 무덤 · 광기의 투�
 /* 업데이트 기록 — 타이틀 오른쪽 패널. 새 줄은 배포 때 tools/changelog-add.py 가 맨 앞에 더한다 (메시지 앞에 ★ 를 두면 중요 표시).
    옛 기록은 pages 저장소의 배포 커밋에서 뽑았다 (2026-09-16). 판이 바뀐 첫 빌드는 저절로 중요 */
 const CHANGELOG=[
+ {"b": 558, "v": "0.8", "d": "2026-12-28", "t": "게임 전체 최적화 (탁자에 묶음이 많을 때, 전투와 결과 화면의 빛)", "big": 0},
  {"b": 557, "v": "0.8", "d": "2026-12-28", "t": "구슬과 선반, 쓰러질 때 배경, 누를 때 확대 없앰, 숙련 강화 한 화면", "big": 0},
  {"b": 556, "v": "0.8", "d": "2026-12-27", "t": "휴대폰과 태블릿에서 가로로 플레이, 홈 화면에 추가", "big": 0},
  {"b": 555, "v": "0.8", "d": "2026-12-26", "t": "저주를 대원 칸에 표시, 비밀 많은 자의 장갑을 다른 물품과 같이 놓기, 이벤트 보상 글을 묶음 이름으로, 금 간 구슬이 깨진 뒤에도 남던 것 고침, 묶음을 여는 동안 재화 줄 보이기", "big": 0},
@@ -36442,7 +36515,7 @@ const CHANGELOG=[
  {"b": 2, "v": "0.1", "d": "2026-09-07", "t": "필드 격자 맵, 시간/일차/오염도, 주둔지, 상점/미지의 구역 UI, 보상 36종, 디버프 시스템", "big": 0},
  {"b": 1, "v": "0.1", "d": "2026-09-07", "t": "균열 전투 프로토타입 첫 배포", "big": 1},
 ];
-const BUILD_NO=557;
+const BUILD_NO=558;
 const UI_TXT={
   title:"균 열",
   sub:"갈라진 세상을 닫으러 간다",
