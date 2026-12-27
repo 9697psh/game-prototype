@@ -5,6 +5,13 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="icon" href="data:,">   <!-- 탭 아이콘은 아직 없다. 브라우저가 favicon.ico 를 묻다 404 를 내지 않게 (총괄 2026-10-09) -->
 <title>균열 — 시험판</title>
+<!-- 휴대폰 「홈 화면에 추가」 — 주소 막대 없이 열린다 (2026-12-27, 노트 systems-041). 원본은 art/UI/앱아이콘 → web/ui -->
+<link rel="manifest" href="ui/app.webmanifest">
+<link rel="apple-touch-icon" href="ui/app-icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="균열">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="theme-color" content="#0b0a0d">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@700&display=swap">
@@ -8496,6 +8503,21 @@ body:has(#hstage.on) :is(.bagbtn,.herobtn){display:none}
   .ho.collect :is(.ho-card,.ho-card.picked,.ho-night,.ho-shadows){animation:hoFade .16s both}
   .ho-take b{animation:hoQuiet .8s both;translate:-50% -50%}}
 @keyframes hoQuiet{0%,80%{opacity:1}100%{opacity:0}}
+/* 터치 기기에서만 (html.touch 는 src/view/touch.js 가 붙인다, 2026-12-27). 모든 줄이 html.touch 로 시작해야 PC 가 달라지지 않는다 */
+html.touch{-webkit-text-size-adjust:100%;text-size-adjust:100%}   /* 좁은 화면이라고 브라우저가 글자만 따로 키우지 않게 */
+html.touch,html.touch body{overscroll-behavior:none}
+html.touch body{touch-action:pan-x pan-y;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+html.touch img,html.touch [draggable="true"]{-webkit-user-drag:none}
+html.touch [draggable="true"]{touch-action:none}
+html.touch .prep .pright .pcard{touch-action:pan-y}   /* 목록은 위아래로 굴리고, 옆으로 끌면 집는다 */
+html.touch .pstage .mhand{display:none!important}   /* 따라다닐 커서가 없다. 누른 자리에 손이 남아 지도를 가린다 */
+.tcghost{position:fixed;z-index:2147482000;translate:-50% -50%;pointer-events:none;opacity:.9}
+.tcghost>*{width:100%;height:100%;object-fit:contain;image-rendering:pixelated}
+#tcturn{display:none}
+@media (orientation:portrait){
+html.touch #tcturn{display:flex;position:fixed;inset:0;z-index:2147483640;align-items:center;justify-content:center;background:#0b0a0d;touch-action:none}
+html.touch #tcturn b{border:4vw solid transparent;border-image:url("ui/menu-iron-trim.png") 26 fill/6vw stretch;padding:9vw 7vw;color:#e6d6b2;font-size:5vw;font-weight:400;white-space:nowrap}
+}
 </style>
 </head>
 <body>
@@ -8948,6 +8970,105 @@ const el=s=>{const t=document.createElement("template");t.innerHTML=s.trim();ret
    그동안은 **소리도 글도 그림도 나오면 안 된다.** 무엇보다 render() 가 다시 돌면
    render → 예고 → 돌려 보기 → render 로 **화면이 멈춘다.** 그래서 빗장을 가장 먼저 둔다.
    ⚠️ 여기(소리보다 위)에 두는 까닭 : SFX 가 이 값을 읽는다. 아래에 두면 TDZ 로 넘어진다. */
+/* ═══════════ 터치 기기 — 화면 맞추기, 길게 눌러 설명, 끌기 ═══════════ (2026-12-27, 노트 systems-041)
+   손가락이 주된 입력인 기기(휴대폰, 태블릿)에서만 켜진다 (TC.on, html.touch). 마우스 PC 는 이 파일의 어느 줄도 지나지 않는다.
+   ★ 화면 — viewport 의 가로를 정해 **브라우저가 통째로 줄이게** 한다. 게임은 언제나 1280×720 보다 작지 않은 PC 화면으로 안다.
+     그래서 innerWidth, clientX, getBoundingClientRect, 캔버스가 모두 같은 눈금이다. 화면마다 배율을 따로 곱하지 말 것.
+   ★ 설명 — 손가락이 닿을 때 브라우저가 흉내 내는 mouseover 따위는 삼키고, 0.4초 누르고 있으면 진짜로 올린 것처럼 보낸다.
+     새 화면은 하던 대로 onmouseenter, #kwtip, :hover 로 만들면 터치에서도 저절로 된다.
+   ★ :hover 는 스타일을 읽을 때 .tchov 로, vh 는 dvh 로 바꾼다 (주소 막대가 가린 만큼을 뺀 높이).
+   ★ 끌기 — 포인터 이벤트로 만든 끌기는 그대로 된다. 다만 **pointercancel 을 꼭 받을 것** (길게 누른 뒤 손을 떼면 이것이 온다).
+     draggable 로 만든 끌기는 여기서 손가락으로 흉내 낸다. */
+const TC={on:false, W:0, press:null, hov:[], eat:0, HOLD:400, SLOP:9, MINW:1280, MINH:720};
+TC.on=(()=>{ try{ return typeof document!=="undefined"&&!!document.documentElement&&matchMedia("(hover: none) and (pointer: coarse)").matches }catch(e){ return false } })();
+if(TC.on) (()=>{
+  const root=document.documentElement, meta=document.querySelector('meta[name="viewport"]');
+  root.classList.add("touch");
+  /* ── 화면 맞추기 ── */
+  const typing=()=>{ const a=document.activeElement; return !!a&&(a.tagName==="INPUT"&&a.type!=="range"||a.tagName==="TEXTAREA") };   /* 자판이 올라와 줄어든 높이에 맞추지 않는다 */
+  let drawn="", late=0;
+  const again=()=>{ clearTimeout(late); late=setTimeout(()=>{   /* 자바스크립트로 자리를 셈한 화면은 새 크기로 다시 그린다. 연출 중이면 기다린다 */
+      const k=innerWidth+"x"+innerHeight; if(k===drawn||innerWidth<innerHeight||typing()) return;
+      const busy=(typeof CV_BUSY!=="undefined"&&CV_BUSY)||(typeof SHUT_BUSY!=="undefined"&&SHUT_BUSY)||(typeof hgBusy==="function"&&hgBusy())||(typeof B!=="undefined"&&B&&B.busy)||TC.press;
+      if(busy){ again(); return } drawn=k; try{ if(typeof render==="function") render() }catch(e){ console.error("터치 화면 다시 그리기",e) } },220) };
+  const fit=()=>{ const w=innerWidth, h=innerHeight; if(!meta||w<h||typing()) return;
+    const W=Math.round(Math.max(TC.MINW,TC.MINH*w/h)); if(Math.abs(W-TC.W)<=2) return;
+    TC.W=W; meta.setAttribute("content",`width=${W}, user-scalable=no`) };
+  fit(); drawn=innerWidth+"x"+innerHeight; addEventListener("resize",()=>{ fit(); again() });
+  const slop=()=>TC.SLOP*Math.max(1,innerWidth/Math.max(1,Math.max(screen.width,screen.height)));   /* 손가락 떨림 — 기기에서 9px. 화면 눈금으로 바꾼다 */
+  /* 세로로 들었을 때 */
+  const turn=document.createElement("div"); turn.id="tcturn"; turn.innerHTML="<b>화면을 가로로 돌려 주세요.</b>"; document.body.appendChild(turn);
+
+  /* ── 스타일 ── :hover 는 터치 뒤에 남는다. 이름을 바꿔 길게 누르는 동안만 켠다 */
+  const dvh=!!(window.CSS&&CSS.supports&&CSS.supports("height","1dvh"));
+  const tune=s=>{ if(s._tc) return; s._tc=1; const a=s.textContent, b=a.replace(/:hover(?![\w-])/g,".tchov").replace(/(\d)vh\b/g,dvh?"$1dvh":"$1vh"); if(a!==b) s.textContent=b };
+  document.querySelectorAll("style").forEach(tune);
+  new MutationObserver(L=>L.forEach(m=>m.addedNodes.forEach(n=>{ if(n.nodeName==="STYLE") tune(n) }))).observe(document.head,{childList:true});
+
+  /* ── 올리기 흉내 ── */
+  const send=(t,type,e,o)=>{ const P=type.indexOf("pointer")===0, C=P?PointerEvent:MouseEvent, still=/enter$|leave$/.test(type);
+    return t.dispatchEvent(new C(type,Object.assign({bubbles:!still,cancelable:!still,view:window,clientX:e.clientX,clientY:e.clientY},P?{pointerId:e.pointerId,pointerType:"touch",isPrimary:true}:{},o||{}))) };
+  const path=t=>{ const L=[]; for(let p=t;p&&p!==document;p=p.parentElement) L.push(p); return L };
+  TC.hoverOff=()=>{ const H=TC.hov; if(!H.length) return; TC.hov=[]; const e=H.at;
+    H.forEach(n=>n.classList.remove("tchov")); document.querySelectorAll(".tchov").forEach(n=>n.classList.remove("tchov"));
+    const t=H[0]; send(t,"pointerout",e); send(t,"mouseout",e); H.forEach(n=>{ send(n,"pointerleave",e); send(n,"mouseleave",e) });
+    if(!t.isConnected&&window.__kwSync) window.__kwSync() };
+  /* 무엇이든 나타났으면 참 — 이때는 손을 떼도 누른 것으로 치지 않는다 */
+  TC.hoverOn=(t,e)=>{ TC.hoverOff(); const H=path(t); H.at={clientX:e.clientX,clientY:e.clientY,pointerId:e.pointerId}; TC.hov=H;
+    const mo=new MutationObserver(()=>{}); mo.observe(document.body,{subtree:true,childList:true,attributes:true,characterData:true});
+    send(t,"pointerover",H.at); send(t,"mouseover",H.at); H.slice().reverse().forEach(n=>{ send(n,"pointerenter",H.at); send(n,"mouseenter",H.at) }); send(t,"pointermove",H.at); send(t,"mousemove",H.at);
+    const seen=mo.takeRecords().length>0; mo.disconnect(); H.forEach(n=>n.classList.add("tchov")); return seen };
+
+  /* ── draggable 끌기 흉내 ── */
+  const img=n=>n.querySelector("img,svg")||n;
+  const dragOn=(P,e)=>{ const s=P.src, dt={setData(){},getData(){ return "" },effectAllowed:"all",dropEffect:"move"}; P.dt=dt;
+    const ev=(t,type,x)=>{ const v=new MouseEvent(type,{bubbles:true,cancelable:true,clientX:x.clientX,clientY:x.clientY}); Object.defineProperty(v,"dataTransfer",{value:dt}); return !t.dispatchEvent(v) };
+    P.ev=ev; if(ev(s,"dragstart",e)){ P.src=null; return }
+    const r=img(s).getBoundingClientRect(), g=P.ghost=document.createElement("div"); g.className="tcghost"; g.appendChild(img(s).cloneNode(true)); g.style.cssText=`width:${r.width}px;height:${r.height}px`; document.body.appendChild(g); P.go=1 };
+  const dragMove=(P,e)=>{ P.ghost.style.left=e.clientX+"px"; P.ghost.style.top=e.clientY+"px"; const t=document.elementFromPoint(e.clientX,e.clientY);
+    if(P.over&&P.over!==t) P.ev(P.over,"dragleave",e); P.over=t; P.can=t?P.ev(t,"dragover",e):false };
+  const dragEnd=(P,e,drop)=>{ P.ghost.remove(); if(drop&&P.over&&P.can) P.ev(P.over,"drop",e); else if(P.over) P.ev(P.over,"dragleave",e); P.ev(P.src,"dragend",e) };
+
+  /* 끄는 동안 굴리기 — 마우스는 휠로 굴리며 끌지만 손가락에는 휠이 없다. 집은 것이 든 판의 위나 아래 끝으로 가져가면 그쪽으로 구른다 */
+  const roller=t=>{ for(let p=t.parentElement;p&&p!==document.body;p=p.parentElement) if(p.scrollHeight>p.clientHeight+4&&/auto|scroll/.test(getComputedStyle(p).overflowY)) return p; return null };
+  const roll=P=>{ if(TC.press!==P||!P.moved) return; requestAnimationFrame(()=>roll(P));
+    const b=P.box.getBoundingClientRect(), e=P.at, d=e.clientY-P.y; if(e.clientX<b.left||e.clientX>b.right||Math.abs(d)<30) return;
+    const v=d<0?Math.min(0,e.clientY-b.top-50):Math.max(0,e.clientY-b.bottom+50); if(!v) return;
+    const s0=P.box.scrollTop; P.box.scrollTop+=Math.max(-9,Math.min(9,v/4)); if(P.box.scrollTop===s0) return;
+    if(P.go) dragMove(P,e); else send(document.elementFromPoint(e.clientX,e.clientY)||document.body,"pointermove",e) };
+
+  /* ── 손가락 ── 첫 손가락만 받는다. 떨림보다 작은 움직임은 아래로 보내지 않는다 (끌기로 잘못 읽힌다) */
+  const T=e=>e.isTrusted&&e.pointerType==="touch", stop=e=>e.stopImmediatePropagation(), on=(k,f)=>window.addEventListener(k,f,{capture:true,passive:false});
+  const done=()=>{ if(TC.press) clearTimeout(TC.press.timer); TC.press=null };
+  on("pointerdown",e=>{ if(!e.isTrusted) return; TC.mouse=e.pointerType==="mouse"; if(!T(e)) return; if(!e.isPrimary){ stop(e); return }
+    TC.hoverOff(); TC.eat=0; const t=e.target; if(!t.closest) return;
+    const P=TC.press={id:e.pointerId,t,x:e.clientX,y:e.clientY,src:t.closest('[draggable="true"]')};
+    if(t.closest("input,select,textarea,#tcturn")) return;
+    P.timer=setTimeout(()=>{ if(TC.press!==P||P.moved) return; const at=document.elementFromPoint(P.x,P.y); if(!at) return;
+      const seen=TC.hoverOn(at,{clientX:P.x,clientY:P.y,pointerId:P.id}); P.hold=seen||!at.closest("button,a")?1:0 },TC.HOLD) });
+  on("pointermove",e=>{ if(!T(e)) return; const P=TC.press; if(!P||P.id!==e.pointerId){ if(!e.isPrimary) stop(e); return }
+    if(!P.moved){ if(Math.hypot(e.clientX-P.x,e.clientY-P.y)<slop()){ stop(e); return }
+      P.moved=1; clearTimeout(P.timer); TC.hoverOff(); if(P.src) dragOn(P,e); P.box=P.t.closest("input")?null:roller(P.t); if(P.box) requestAnimationFrame(()=>roll(P)) }
+    P.at={clientX:e.clientX,clientY:e.clientY,pointerId:e.pointerId};
+    if(P.go){ stop(e); dragMove(P,e) } });
+  on("pointerup",e=>{ if(!T(e)) return; const P=TC.press; if(!P||P.id!==e.pointerId){ if(!e.isPrimary) stop(e); return }
+    done(); TC.hoverOff(); if(P.go){ stop(e); TC.eat=Date.now(); dragEnd(P,e,1); return }
+    if(P.hold){ TC.eat=Date.now(); if(!P.moved){ stop(e); send(e.target,"pointercancel",e) } } });
+  on("pointercancel",e=>{ if(!T(e)) return; const P=TC.press; if(!P||P.id!==e.pointerId) return; done(); TC.hoverOff(); if(P.go) dragEnd(P,e,0) });
+  on("click",e=>{ if(!e.isTrusted) return; if(TC.eat&&Date.now()-TC.eat<700){ TC.eat=0; stop(e); e.preventDefault(); return }
+    setTimeout(()=>{ if(window.__kwSync) window.__kwSync() },60) });
+  on("contextmenu",e=>{ if(!TC.mouse){ stop(e); e.preventDefault() } });
+  on("dragstart",e=>{ if(e.isTrusted){ stop(e); e.preventDefault() } });
+  /* 브라우저가 흉내 내는 올리기 — 손가락이면 삼키고, 태블릿에 마우스를 꽂았으면 :hover 자리까지 이어 준다 */
+  ["mouseover","mouseenter","mousemove"].forEach(k=>on(k,e=>{ if(!e.isTrusted) return; if(!TC.mouse){ stop(e); return }
+    if(k==="mouseover"){ document.querySelectorAll(".tchov").forEach(n=>n.classList.remove("tchov")); path(e.target).forEach(n=>n.classList.add("tchov")) } }));
+  ["pointerover","pointerenter"].forEach(k=>on(k,e=>{ if(T(e)) stop(e) }));
+  on("pointermove",e=>{ if(e.isTrusted&&e.pointerType==="mouse") TC.mouse=true });
+  addEventListener("blur",()=>{ done(); TC.hoverOff() });
+})();
+/* 이것을 누르면 다른 일이 일어나는가 — 터치에서 짧게 누를 때 설명을 띄워 두지 않는다 (설명은 길게 눌러서). 장신구 자루도 짧게는 고르기만 — 설명이 서면 바로 위의 대원 칸을 가린다 */
+function tcActs(t){ if(!TC.on) return false; if(t.closest("button,a,.card,.slot,.gpit")) return true;
+  for(let p=t;p&&p!==document.body;p=p.parentElement){ if(!p.onclick) continue; const r=p.getBoundingClientRect(); if(r.width*r.height<innerWidth*innerHeight*.3) return true } return false }
 let PRED_DRY=0;
 
 /* ═══════ 소리 ═══════ */
@@ -24710,7 +24831,8 @@ function garDrawCamp(host){
     if(h&&hot[h]) hot[h].dispatchEvent(new MouseEvent("mouseover",{bubbles:true})) };
   cv.onpointermove=e=>{ if(GAR_UI.panel||GAR_UI.up) return; const o=at(e); setHot(o&&o.interactive&&hot[o.id]?o.id:null) };
   cv.onpointerleave=()=>setHot(null);
-  cv.onpointerdown=e=>{ if(GAR_UI.busy||GAR_UI.panel||GAR_UI.up) return; const o=at(e); if(o&&o.interactive&&hot[o.id]){ setHot(null); garPress(o) } };
+  cv[TC.on?"onclick":"onpointerdown"]=e=>{ if(GAR_UI.busy||GAR_UI.panel||GAR_UI.up) return;   /* 터치는 뗄 때 — 길게 누르면 설명이다 (2026-12-27) */
+    const o=at(e); if(o&&o.interactive&&hot[o.id]){ setHot(null); garPress(o) } };
   garLoop(cv);
   /* 활동 창은 옛 .garwrap 모양(정찰 확률표 · 대원 줄 등)을 그대로 쓴다 — 감싸개는 상자를 만들지 않는다(display:contents) */
   if(GAR_UI.panel) host.appendChild(el(`<div class="garwrap gcpw"></div>`)).appendChild(garPanel(GAR_UI.panel)) }
@@ -25714,7 +25836,7 @@ function hgFire(now){
 
 /* 새로 선 지도의 눈은 꺼진 채로, 커서가 그 위면 켠다 */
 function hgCold(){ if(!HG_S.eye) return; HG_S.st=HG_S.pow=HG_S.peak=0; HG_S.flare=-1e9; HG_S.eye.dataset.s=0; HG_S.fire.clearRect(0,0,36,36) }
-const hgLook=()=>requestAnimationFrame(()=>{ if(HG_S.eye&&HG_S.eye.isConnected&&!HG_BUSY) hgHeat(HG_S.eye.matches(":hover")||HG_S.eye.matches(":focus-visible")?1:0) });
+const hgLook=()=>requestAnimationFrame(()=>{ if(HG_S.eye&&HG_S.eye.isConnected&&!HG_BUSY) hgHeat(HG_S.eye.matches(TC.on?".tchov":":hover")||HG_S.eye.matches(":focus-visible")?1:0) });
 
 /* ── 문 ── */
 /* 왼쪽 문짝의 앞선 가장자리 (무대 눈금 0~680). HB 의 각도 식 그대로 — 두께(z 13 · -13) 가운데 더 나온 쪽 */
@@ -25921,11 +26043,11 @@ function htSpot(n,from){ const f=from||{x:680,y:480};
 
 /* ── 묶음을 집는다 ── 짧게 누르면 들어 올리기(갈래 다), 215ms 누르거나 7px 끌면 옮기기 */
 function htPackBind(e){ const n=e.b, mine=ev=>{ const d=HT.drag; return d&&d.e===e&&d.ptr===ev.pointerId?d:null };
-  n.onpointerenter=()=>{ if(!HT.drag) htPackTip(e.id) }; n.onpointerleave=()=>{ if(!HT.drag) htTipOff() };
+  n.onpointerenter=()=>{ if(!HT.drag||TC.on) htPackTip(e.id) }; n.onpointerleave=()=>{ if(!HT.drag) htTipOff() };
   n.onfocus=()=>{ if(n.matches(":focus-visible")&&!HT.drag) htPackTip(e.id) }; n.onblur=()=>htTipOff();
   n.onpointerdown=ev=>{ if(!htFree()||ev.button!==0) return; ev.preventDefault(); htBuyOff(); htKeyOff(); const p=hsPoint(ev), at=bundleOf(e.id).at;
     const d=HT.drag={kind:"pack",id:e.id,e,ptr:ev.pointerId,from:p,point:p,x0:at.x,y0:at.y,a0:at.r||0,up:0,cancel:()=>htPackDrop(d,null)};
-    n.setPointerCapture(ev.pointerId); hsLater(()=>htCarry(d),215) };
+    n.setPointerCapture(ev.pointerId); if(ev.pointerType!=="touch") hsLater(()=>htCarry(d),215) };   /* 손가락은 움직여야 들린다 — 가만히 누르면 설명 (2026-12-27) */
   n.onpointermove=ev=>{ const d=mine(ev); if(!d) return; d.point=hsPoint(ev); if(Math.hypot(d.point.x-d.from.x,d.point.y-d.from.y)>7) htCarry(d) };
   n.onpointerup=ev=>{ const d=mine(ev); if(d) htPackDrop(d,hsPoint(ev)) };
   n.onpointercancel=n.onlostpointercapture=ev=>{ const d=mine(ev); if(d) htPackDrop(d,null) };
@@ -26144,7 +26266,7 @@ function htGainInk(now){ const G=HT.gain, c=HT.el.ctx, S=Math.sin; if(!G) return
 /* ── 구슬을 집는다 ── 5px 넘게 끌면 움직인다. 전령에게 놓으면 건네고, 다른 데면 제자리로 */
 const htNearNpc=p=>p.x>494&&p.x<865&&p.y>5&&p.y<387;
 function htOrbBind(o){ const b=o.el, mine=ev=>{ const d=HT.drag; return d&&d.o===o&&d.ptr===ev.pointerId?d:null };
-  b.onpointerenter=()=>{ if(!HT.drag) htOrbTip(o) }; b.onpointerleave=()=>{ if(!HT.drag) htTipOff() };
+  b.onpointerenter=()=>{ if(!HT.drag||TC.on) htOrbTip(o) }; b.onpointerleave=()=>{ if(!HT.drag) htTipOff() };
   b.onfocus=()=>{ if(b.matches(":focus-visible")&&!HT.drag) htOrbTip(o) }; b.onblur=()=>htTipOff();
   b.onpointerdown=ev=>{ if(!htFree()||ev.button!==0) return; ev.preventDefault(); htGainEnd(); htFallStop(); htBuyOff(); htKeyOff(); const p=hsPoint(ev);
     const d=HT.drag={kind:"orb",o,ptr:ev.pointerId,from:p,point:p,up:0,cancel:()=>htOrbDrop(d,null)}; b.setPointerCapture(ev.pointerId) };
@@ -26306,7 +26428,7 @@ function htShelfDrop(wait){ const S=run.hrd.shelf; if(!S||!S.fresh) return; S.fr
 function htWareText(k,g){ if(k==="stage") return htRow("head",esc(htGoodName(g)))+htRow("line",`${esc(g.hero)}의 운명 구슬을 ${g.lv}단계로 올립니다.`); const W=WARES[k];
   return htRow("head",esc(W.n))+htRow("how",W.h==="keep"?"지니기　원정 동안":WARE_HOW[W.h])+htRow("line",esc(wareDesc(k)))+(W.c?htRow("bad",esc(W.c)):"") }
 function htGoodBind(b,i){ const mine=ev=>{ const d=HT.drag; return d&&d.b===b&&d.ptr===ev.pointerId?d:null }, G=()=>run.hrd.shelf.goods[i];
-  b.onpointerenter=()=>{ if(!HT.drag&&htFree()) htTip(htWareText(G().k,G()),htAt(b),48) }; b.onpointerleave=()=>{ if(!HT.drag) htTipOff() }; b.onfocus=()=>{ if(b.matches(":focus-visible")&&htFree()) htTip(htWareText(G().k,G()),htAt(b),48) }; b.onblur=()=>htTipOff();
+  b.onpointerenter=()=>{ if(TC.on||!HT.drag&&htFree()) htTip(htWareText(G().k,G()),htAt(b),48) }; b.onpointerleave=()=>{ if(!HT.drag) htTipOff() }; b.onfocus=()=>{ if(b.matches(":focus-visible")&&htFree()) htTip(htWareText(G().k,G()),htAt(b),48) }; b.onblur=()=>htTipOff();
   b.onpointerdown=ev=>{ if(!htFree()||ev.button!==0) return; ev.preventDefault(); htKeyOff(); const p=hsPoint(ev); const d=HT.drag={kind:"good",b,i,png:htGoodPng(G()),ptr:ev.pointerId,from:p,home:htAt(b.firstElementChild),up:0,cancel:()=>htGoodDrop(d,null)}; b.setPointerCapture(ev.pointerId) };
   b.onpointermove=ev=>{ const d=mine(ev); if(!d) return; const p=hsPoint(ev); if(!d.up&&Math.hypot(p.x-d.from.x,p.y-d.from.y)<5) return; if(!d.up){ d.up=1; htBuyOff(); htCarryImg(d) } htCarryAt(d,p); const on=htOverBag(p); HT.el.bag.classList.toggle("ht-take",on); htNote(on?`${htGoodName(G())}　금화 ${G().cost}`:"보유 물품에 놓아서 구매",on&&shelfWhy(i)?"#ff9b81":"#ffdfa4",0) };
   b.onpointerup=ev=>{ const d=mine(ev); if(d) htGoodDrop(d,hsPoint(ev)) }; b.onpointercancel=b.onlostpointercapture=ev=>{ const d=mine(ev); if(d) htGoodDrop(d,null) };
@@ -26340,7 +26462,7 @@ function htBagKinds(){ const H=run.hrd, L=Object.keys(H.keep).filter(k=>H.keep[k
 function htBagSync(){ const E=HT.el; if(!E.list||HT.drag&&HT.drag.kind==="ware") return; const L=htBagKinds(), pages=Math.max(1,Math.ceil(L.length/6)); HT.page%=pages; const all=L.reduce((a,x)=>a+x.n,0); E.cap.querySelector("span").textContent=all; E.cap.setAttribute("aria-label",`보유 물품 ${all}`); htBagOpen();
   const now=L.slice(HT.page*6,HT.page*6+6), sig=JSON.stringify([now,run.hrd.pile.length,pages]); E.page.hidden=pages<2; E.page.textContent=`다음　${HT.page+1} / ${pages}`; if(sig===HT.bagSig) return; HT.bagSig=sig; E.list.innerHTML="";
   for(let i=0;i<now.length;i+=2){ const leaf=el(`<section class="ht-leaf"></section>`); now.slice(i,i+2).forEach(x=>{ const b=el(`<button class="ht-ware${x.keep?" keep":""}" data-k="${x.k}" aria-label="${esc(WARES[x.k].n)}${x.n>1?" "+x.n+"개":""}"><img class="obj" src="${warePng(x.k)}" alt="" draggable="false">${x.n>1?`<b>${x.n}</b>`:x.k==="pouch"&&x.keep?`<b>${run.hrd.pile.length}/${WARES.pouch.v[0]}</b>`:""}</button>`); leaf.appendChild(b); htWareBind(b,x) }); E.list.appendChild(leaf) } }
-function htWareBind(b,x){ const W=WARES[x.k], mine=ev=>{ const d=HT.drag; return d&&d.b===b&&d.ptr===ev.pointerId?d:null }, tip=()=>{ if(!HT.drag&&htFree()&&!HT.key) htTip(htWareText(x.k),htAt(b),46) };
+function htWareBind(b,x){ const W=WARES[x.k], mine=ev=>{ const d=HT.drag; return d&&d.b===b&&d.ptr===ev.pointerId?d:null }, tip=()=>{ if((TC.on||!HT.drag&&htFree())&&!HT.key) htTip(htWareText(x.k),htAt(b),46) };
   b.onpointerenter=tip; b.onpointerleave=()=>{ if(!HT.drag) htTipOff() }; b.onfocus=()=>{ if(b.matches(":focus-visible")) tip() }; b.onblur=()=>htTipOff(); if(x.keep) return;
   b.onpointerdown=ev=>{ if(!htFree()||ev.button!==0) return; ev.preventDefault(); htBuyOff(); htKeyOff(); const p=hsPoint(ev); const d=HT.drag={kind:"ware",b,k:x.k,id:x.id,png:warePng(x.k),ptr:ev.pointerId,from:p,home:htAt(b),up:0,cancel:()=>htWareDrop(d,null)}; b.setPointerCapture(ev.pointerId) };
   b.onpointermove=ev=>{ const d=mine(ev); if(!d) return; const p=hsPoint(ev); if(!d.up&&Math.hypot(p.x-d.from.x,p.y-d.from.y)<5) return; if(!d.up){ d.up=1; htCarryImg(d) } htCarryAt(d,p); htWareOver(d.k,p) };
@@ -34603,6 +34725,7 @@ const GAME_VER="0.8";   /* 0.8 — 대체 막(고철의 무덤 · 광기의 투�
 /* 업데이트 기록 — 타이틀 오른쪽 패널. 새 줄은 배포 때 tools/changelog-add.py 가 맨 앞에 더한다 (메시지 앞에 ★ 를 두면 중요 표시).
    옛 기록은 pages 저장소의 배포 커밋에서 뽑았다 (2026-09-16). 판이 바뀐 첫 빌드는 저절로 중요 */
 const CHANGELOG=[
+ {"b": 556, "v": "0.8", "d": "2026-12-27", "t": "휴대폰과 태블릿에서 가로로 플레이, 홈 화면에 추가", "big": 0},
  {"b": 555, "v": "0.8", "d": "2026-12-26", "t": "저주를 대원 칸에 표시, 비밀 많은 자의 장갑을 다른 물품과 같이 놓기, 이벤트 보상 글을 묶음 이름으로, 금 간 구슬이 깨진 뒤에도 남던 것 고침, 묶음을 여는 동안 재화 줄 보이기", "big": 0},
  {"b": 554, "v": "0.8", "d": "2026-12-26", "t": "전투 상단과 기록 창과 적 상세, 전령의 탁자 손질, 보상 묶음 통일, 이어하기 새 화면", "big": 0},
  {"b": 553, "v": "0.8", "d": "2026-12-26", "t": "적이 취약에 걸릴 때, 대원이 피로에 빠질 때 새 소리가 난다", "big": 0},
@@ -36351,7 +36474,7 @@ const CHANGELOG=[
  {"b": 2, "v": "0.1", "d": "2026-09-07", "t": "필드 격자 맵, 시간/일차/오염도, 주둔지, 상점/미지의 구역 UI, 보상 36종, 디버프 시스템", "big": 0},
  {"b": 1, "v": "0.1", "d": "2026-09-07", "t": "균열 전투 프로토타입 첫 배포", "big": 1},
 ];
-const BUILD_NO=555;
+const BUILD_NO=556;
 const UI_TXT={
   title:"균 열",
   sub:"갈라진 세상을 닫으러 간다",
@@ -38584,7 +38707,7 @@ function drawMap(app){
       if(run.route||run.mapSel){ run.route=null; run.mapSel=null; render() } });   /* 고른 길·칸은 바닥을 누르면 풀린다 */
     stage.addEventListener("pointerdown",e=>{ last=[e.clientX,e.clientY]; set("press");
       const Hh=holdPick(holdBase());
-      if(Hh&&e.button===0&&!(e.target.closest&&e.target.closest(".clock,.mclock,.mbag,.mquest,.kw"))){   /* 격자 칸 위에서도 (2026-10-03 — 양피지 절반이 칸이라 자주 안 됐다) */
+      if(Hh&&!TC.on&&e.button===0&&!(e.target.closest&&e.target.closest(".clock,.mclock,.mbag,.mquest,.kw"))){   /* 격자 칸 위에서도 (2026-10-03 — 양피지 절반이 칸이라 자주 안 됐다) */
         const g={phase:"wait",t0:Date.now(),x:e.clientX,y:e.clientY,stage:1,H:Hh}; GHOLD=g; holdPreload(Hh);
         setTimeout(()=>{ if(GHOLD===g&&g.phase==="wait"){ g.phase="spin"; g.t0=Date.now(); holdTick() } },400) } });
     const up=()=>{ if(mode==="press") set("point") };
@@ -41634,11 +41757,12 @@ function gearPile(sel2,ro){   /* ro — 옮기기만 (전투 가방 : 고르기 
   return pile }
 function gearPileDrag(ev,c,it,i,pile,on,ro){
   if(ev.button!==0) return; ev.preventDefault();
-  const r0=pile.getBoundingClientRect(), cr=c.getBoundingClientRect(), ox=ev.clientX-cr.left, oy=ev.clientY-cr.top, sx=ev.clientX, sy=ev.clientY;
+  let r0=pile.getBoundingClientRect(); const cr=c.getBoundingClientRect(), ox=ev.clientX-cr.left, oy=ev.clientY-cr.top, sx=ev.clientX, sy=ev.clientY;
   let moved=0;
   const slotAt=(x,y)=>{ const e=document.elementFromPoint(x,y); return e&&e.closest&&e.closest(".baggear .gslot[data-hi]") };
   const clear=()=>document.querySelectorAll(".baggear .dragover,.evdrop.dragover").forEach(x=>x.classList.remove("dragover"));
   const mv=e=>{ if(!moved){ if(Math.hypot(e.clientX-sx,e.clientY-sy)<5) return; moved=1; c.classList.add("lift"); c.style.zIndex=9999; c.style.pointerEvents="none" }
+    r0=pile.getBoundingClientRect();   /* 끄는 동안 판이 구를 수 있다 (2026-12-27) */
     c.style.left=(e.clientX-r0.left-ox)+"px"; c.style.top=(e.clientY-r0.top-oy)+"px";
     clear(); const t=slotAt(e.clientX,e.clientY)||evDropAt(e.clientX,e.clientY); if(t) t.classList.add("dragover");
     if(!ro&&t&&t.dataset.hi!=null) gcmpShow({from:"bag",i:i},t); else gcmpHide() };   /* 장비 비교 쪽지 (사용자 2026-12-22) */
@@ -56929,7 +57053,7 @@ function drawBattle(app){
     const cfk=cfu?" cfk-"+skf.cardFrame.replace(/^ui_card_frame_/,""):"";                  /* 틀마다 판 자리 (2026-10-05) */
     const gone=!hero&&tags.indexOf("소멸성")>=0;   /* 소멸성 — 보랏빛 (사용자 2026-10-06) */
     const card=el(`<div class="card ccard cf ${kind}${cfk} ${B.pick===i?"picked":""}${c.arrive?" arrive":""}${gone?" gone":""}" data-i="${i}"${cfu?` style="--cardframe:url(${cfu})"`:""}>
-      ${B.pick===i&&cardBatchMax(c)>1?`<span class="card-batch-hint">좌클릭 추가 / 우클릭 놓기</span>`:""}
+      ${B.pick===i&&cardBatchMax(c)>1&&!TC.on?`<span class="card-batch-hint">좌클릭 추가 / 우클릭 놓기</span>`:""}
       ${gone?`<i class="cc-void"><b></b><b></b><b></b><b></b><b></b><b></b></i>`:""}
       <div class="cc-top">${
         hero?`<span class="cc-own cc-level">${lvIc()}${hero.lv}</span>`
@@ -56968,11 +57092,11 @@ function drawBattle(app){
     if(HAND_MINI!=null&&mini!==HAND_MINI) hand.classList.add(mini?"tomini":"tofull");
     HAND_MINI=mini; }
 
-  if(B.pick!=null&&B.hand[B.pick]&&cardBatchMax(B.hand[B.pick])<=1){
-    const c=B.hand[B.pick];
+  if(B.pick!=null&&B.hand[B.pick]&&(TC.on||cardBatchMax(B.hand[B.pick])<=1)){   /* 여러 장 카드는 오른쪽 단추로 놓는다. 터치에는 그 단추가 없어 [취소] 를 준다 (2026-12-27) */
+    const c=B.hand[B.pick], many=cardBatchMax(c)>1;
     app.appendChild(el(`<div class="pickbar">
       <b>${esc(c.name||(c.hero&&c.hero.name)||"카드")}</b>
-      <span class="hint">놓을 칸을 누르세요, 카드를 다시 누르면 취소</span>
+      ${many?"":`<span class="hint">놓을 칸을 누르세요, 카드를 다시 누르면 취소</span>`}
       <span class="grow"></span>
       <button class="mini pkx">취소</button></div>`));
     app.querySelector(".pkx").onclick=()=>{clearCardPick();render()};
@@ -58691,12 +58815,13 @@ function pickCount(n){
   document.addEventListener("click",e=>{
     const t=e.target.closest&&e.target.closest(".kw[data-kw],.kw[data-card],.kw[data-cards],.kw[data-item],.kw[data-syn],.kw[data-tid],.kw[data-fintn]");
     if(inBox(e.target)) return;   /* 고정한 설명창 안을 누름 — 그대로 둔다 */
-    if(t){
+    if(t&&!tcActs(e.target)){
       if(pinned===t){ pinned=null; hide(); }
       else{ pinned=t; show(t); box().classList.add("pinned"); }
     }else{ pinned=null; hide(); }
   },true);
   window.addEventListener("scroll",()=>{pinned=null;hide();},true);
+  window.__kwSync=hide;   /* 터치 — 설명을 띄운 것이 다시 그려져 사라졌으면 설명도 걷는다 (touch.js) */
 })();
 /* 전투 단추 그림 (사용자 2026-10-06) — ICON_PNG 의 그림을 CSS 변수로 한 번만 */
 let UIBTN_SET=0;
@@ -59022,9 +59147,12 @@ function startDrag(card,i){
         s.classList.toggle("drop", ev.clientX>=r.left&&ev.clientX<=r.right&&ev.clientY>=r.top&&ev.clientY<=r.bottom);
       });
     };
+    /* 끊긴 끌기 (길게 눌러 읽기만 했거나 전화가 왔다, 2026-12-27) — 쓰지도 고르지도 않고 제자리로 */
+    const cancel=()=>{ document.removeEventListener("pointermove",move); document.removeEventListener("pointerup",up); document.removeEventListener("pointercancel",cancel);
+      alive=0; GHAND_HIDE=0; GHAND_MODE="point"; g.remove(); card.style.opacity=""; document.querySelectorAll("#mySide .slot.drop").forEach(s=>s.classList.remove("drop")) };
     const up=ev=>{
       document.removeEventListener("pointermove",move);
-      document.removeEventListener("pointerup",up);
+      document.removeEventListener("pointerup",up); document.removeEventListener("pointercancel",cancel);
       alive=0; GHAND_HIDE=0; GHAND_MODE="point"; try{ gHandDraw() }catch(e){}
       let hit=null, side="mine", hitR=null, hitBody=null;
       document.querySelectorAll("#mySide .slot,#foeSide .slot").forEach(s=>{
@@ -59080,7 +59208,7 @@ function startDrag(card,i){
       if(hit&&!moved) playCard(i,hit,side,amount);   /* 끌어서 놓은 것은 위에서 이미 썼다 */
     };
     document.addEventListener("pointermove",move);
-    document.addEventListener("pointerup",up);
+    document.addEventListener("pointerup",up); document.addEventListener("pointercancel",cancel);
     move(e);
   });
 }
@@ -67248,13 +67376,13 @@ function zmScrollTo(scr,g,y){
     if(ZM_UI.sy==null||rm) scr.scrollTop=target; else scr.scrollTo({top:target,behavior:"smooth"}) }
   ZM_UI.sy=scr.scrollTop;
   scr.addEventListener("scroll",()=>{ ZM_UI.sy=scr.scrollTop });
-  scr.addEventListener("wheel",()=>{ ZM_UI.follow=0 },{passive:true});
+  ["wheel","touchmove"].forEach(k=>scr.addEventListener(k,()=>{ ZM_UI.follow=0 },{passive:true}));
   /* 빈 곳을 끌어 굴리기 — 칸을 누르면 그대로 걷는다 */
   scr.addEventListener("pointerdown",e=>{ if(e.button!==0||e.target.closest(".zmc,.zmtok,.zmpick")) return;
     const y0=e.clientY, s0=scr.scrollTop; let moved=0;
     const mv=ev=>{ const dy=ev.clientY-y0; if(Math.abs(dy)>4){ moved=1; ZM_UI.follow=0 } if(moved) scr.scrollTop=s0-dy };
-    const up=()=>{ removeEventListener("pointermove",mv); removeEventListener("pointerup",up) };
-    addEventListener("pointermove",mv); addEventListener("pointerup",up) });
+    const up=()=>{ removeEventListener("pointermove",mv); removeEventListener("pointerup",up); removeEventListener("pointercancel",up) };
+    addEventListener("pointermove",mv); addEventListener("pointerup",up); addEventListener("pointercancel",up) });
 }
 /* 유물 — 이름 · 그림 · 설명 · 선택지. 고르면 열린 그림과 결과 한 줄, 아무 데나 누르면 닫힌다 (사용자 2026-11-18 그림) */
 function zmRelicPanel(j){
@@ -67521,6 +67649,8 @@ if(typeof document!=="undefined"&&!window.__prepDrag){ window.__prepDrag=1;
     if(t.classList.contains("pslot")) t.classList.add(k==="hero"?"drop":"over");
     else if(t.classList.contains("ppack")) t.classList.add(k==="card"&&!beltAddWhy(ENTRY_BELT,D.w.dataset.n)?"drop":"over");
     else if(k==="hero"&&D.w.dataset.from!=="h") t.classList.add("drop") });
+  document.addEventListener("pointercancel",()=>{ const D=PREP_DRAG; if(!D) return; PREP_DRAG=null; if(D.g) D.g.remove(); D.w.classList.remove("pdrag");   /* 끊긴 끌기 — 제자리로 (터치, 2026-12-27) */
+    document.querySelectorAll(".prep .drop,.prep .over").forEach(x=>x.classList.remove("drop","over")) });
   document.addEventListener("pointerup",e=>{ const D=PREP_DRAG; if(!D) return; PREP_DRAG=null;
     if(D.g) D.g.remove(); D.w.classList.remove("pdrag");
     document.querySelectorAll(".prep .drop,.prep .over").forEach(x=>x.classList.remove("drop","over"));
