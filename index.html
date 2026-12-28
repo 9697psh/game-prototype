@@ -18274,6 +18274,11 @@ const SYN_FX={};
    판을 넘어 남는다 — 판 저장(kyunyeol.save.v1)이 아니라 따로 적는다. 스킨(SKIN_KEY)과 같은 결이다.
    ★ 새 세계핵은 CORES 에 **한 줄**만 더하면 된다 : 해금은 need(통산 처치 수), 효과는 fx 의 열쇠 하나.
      효과를 꺼내 쓰는 자리는 coreFx() **한 곳**이다 — 기능마다 따로 박아 넣지 말 것. */
+/* 지금은 꺼 둔다 — 나중에 새로 손본다 (사용자 2026-12-28). true 로 바꾸면 예전 그대로 다시 켜진다.
+   막는 곳은 넷 : coresOwned(고르는 화면) · coreNow(효과 · 반복 퀘스트 · 표시) · coreFlush(해금) · 도감 탭(DEX_TABS).
+   통산 집계는 조용히 계속 센다. 이미 연 것도 지우지 않는다.
+   ⚠️ let 이다 — 점검이 pg.evaluate("()=>{ CORE_ON=true }") 로 켜고 잰다 (VULN_OFF 와 같은 결) */
+let CORE_ON=false;
 const CORES=[
  {id:"real",  n:"현실의 세계핵", cond:"적 100회 처치",               need:{k:"kills",  n:100},
   d:"이번 원정동안 날이 밝을 때 얻는 활동량이 2 증가합니다. 대신 주둔지나 쉼터에서 숙면하면 9시에 깨어납니다.",
@@ -18306,13 +18311,13 @@ const coreKills=()=>coreHave("kills");                        /* 옛 이름 — 
 
 /* ── 화면(/ui)이 쓰는 것 ─────────────────────────────────────────────── */
 /* 가진 세계핵. 비어 있으면 고르는 화면을 아예 띄우지 않는다 */
-function coresOwned(){ return CORES.filter(c=>coreOwned(c.id)) }
+function coresOwned(){ return !CORE_ON?[]:CORES.filter(c=>coreOwned(c.id)) }
 /* 고를 셋 — 가진 것 가운데 무작위로 (가진 것이 셋보다 적으면 그만큼만) */
 function coreOffer(n){ const L=coresOwned().slice();
   for(let i=L.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); const t=L[i]; L[i]=L[j]; L[j]=t }
   return L.slice(0,n||3) }
 /* 이 원정에서 고른 세계핵 (안 골랐거나 연습장이면 null) */
-function coreNow(){ return (typeof run!=="undefined"&&run&&!run.sandbox)?coreById(run.core):null }
+function coreNow(){ return (CORE_ON&&typeof run!=="undefined"&&run&&!run.sandbox)?coreById(run.core):null }
 /* 이 원정에 고른 것으로 정한다 — 고르는 화면이 부른다. 못 가진 것은 안 걸린다 */
 function corePick(id){ if(typeof run==="undefined"||!run) return null;
   run.core=(id&&coreOwned(id))?id:null; run.coreQ=0; return run.core }
@@ -18437,7 +18442,7 @@ function coreFlush(){
   const P=CORE_PEND; CORE_PEND={};
   let any=0; for(const k in P){ if(P[k]>0){ CORE_ST.t[k]=coreHave(k)+P[k]; any=1 } }
   if(!any) return [];
-  const got=CORES.filter(c=>c.need&&!coreOwned(c.id)&&coreHave(c.need.k)>=c.need.n);
+  const got=!CORE_ON?[]:CORES.filter(c=>c.need&&!coreOwned(c.id)&&coreHave(c.need.k)>=c.need.n);
   got.forEach(c=>{ CORE_ST.own[c.id]=Date.now() });
   coreSave();
   if(got.length){ CORE_NEW=(CORE_NEW||[]).concat(got);
@@ -34358,7 +34363,7 @@ function drawChronicle(app){
   app.appendChild(foot);
 }
 function drawDex(app){
-  const bar=el(`<div class="dextabs">${DEX_TABS.map(([k,n])=>`<button class="dtab ${k===DEX_TAB?"on":""}" data-k="${k}">${esc(n)}</button>`).join("")}</div>`);
+  const bar=el(`<div class="dextabs">${DEX_TABS.filter(([k])=>k!=="coredex"||CORE_ON).map(([k,n])=>`<button class="dtab ${k===DEX_TAB?"on":""}" data-k="${k}">${esc(n)}</button>`).join("")}</div>`);
   bar.querySelectorAll(".dtab").forEach(b=>{ b.onclick=()=>{ DEX_TAB=b.dataset.k; render() } });
   app.appendChild(bar);
   if(DEX_TAB==="chrondex"){ drawChronicle(app); return }   /* 연대기는 틀이 달라 따로 그린다 */
@@ -34691,6 +34696,7 @@ const GAME_VER="0.8";   /* 0.8 — 대체 막(고철의 무덤 · 광기의 투�
 /* 업데이트 기록 — 타이틀 오른쪽 패널. 새 줄은 배포 때 tools/changelog-add.py 가 맨 앞에 더한다 (메시지 앞에 ★ 를 두면 중요 표시).
    옛 기록은 pages 저장소의 배포 커밋에서 뽑았다 (2026-09-16). 판이 바뀐 첫 빌드는 저절로 중요 */
 const CHANGELOG=[
+ {"b": 566, "v": "0.8", "d": "2026-12-28", "t": "세계핵을 잠시 꺼 두었습니다", "big": 0},
  {"b": 565, "v": "0.8", "d": "2026-12-28", "t": "버튼을 누를 때 화면을 다시 그리는 시간을 줄임", "big": 0},
  {"b": 564, "v": "0.8", "d": "2026-12-28", "t": "쉼터와 이벤트 화면도 바뀐 부분만 다시 그림", "big": 0},
  {"b": 563, "v": "0.8", "d": "2026-12-28", "t": "휴대폰에서 글자와 단추를 키우고 새 창들을 맞춤", "big": 0},
@@ -36449,7 +36455,7 @@ const CHANGELOG=[
  {"b": 2, "v": "0.1", "d": "2026-09-07", "t": "필드 격자 맵, 시간/일차/오염도, 주둔지, 상점/미지의 구역 UI, 보상 36종, 디버프 시스템", "big": 0},
  {"b": 1, "v": "0.1", "d": "2026-09-07", "t": "균열 전투 프로토타입 첫 배포", "big": 1},
 ];
-const BUILD_NO=565;
+const BUILD_NO=566;
 const UI_TXT={
   title:"균 열",
   sub:"갈라진 세상을 닫으러 간다",
@@ -49104,7 +49110,7 @@ function questPanel(){
 }
 /* 받을 수 있는 퀘스트 — 다 채웠고 아직 안 받은 것 (세계핵 반복 퀘스트 · 열쇠방 시험은 제 길로 받는다) */
 function questReady(id){ return (((run&&run.quests)||[]).some(q=>q.id===id&&q.done)) }
-function questReadyN(){ return (((run&&run.quests)||[]).filter(q=>q.done).length)+(((run&&run.coreReady)||0)?1:0) }
+function questReadyN(){ return (((run&&run.quests)||[]).filter(q=>q.done).length)+((coreNow()&&run.coreReady)?1:0) }
 /* 전투 — 퀘스트 아이콘 하나 (숫자는 아직 못 끝낸 퀘스트). 누르면 목록이 두루마리처럼 펼쳐지고, 다시 누르면 말려 올라간다 (사용자 2026-10-06, 시안 C) */
 function questMini(){
   const L=questList(); if(!L.length) return null;
