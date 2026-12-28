@@ -33639,9 +33639,10 @@ function keepLive(e){ return KEEP_TWIN.get(e)||e }
 function keepDraw(app,draw){
   const K=KEEP_VIEWS[view], at=K&&KEEP_ON&&!K.skip()?{v:view,k:K.same()}:null, was=KEEP_AT;
   KEEP_AT=null;
-  if(!at){ return false }
+  if(!at){ KEEP_ANI=null; return false }
   const go=was&&was.v===at.v&&was.k===at.k&&app.firstElementChild;
   const live=go?keepMoving(app,K):0;             /* 연출이 도는 조각 — 상자가 움직이는 중이면 null (통째로) */
+  KEEP_ANI=null;
   const swap=!!(go&&live), box=swap?document.createElement("div"):app;
   if(!swap) app.innerHTML="";
   else { box.className=app.className; box.id="app" }
@@ -33656,10 +33657,14 @@ function keepDraw(app,draw){
   KEEP_AT=at;
   return true;
 }
+/* 도는 움직임을 render0 이 화면을 건드리기 **전에** 적어 둔다 (render 가 부른다). 머리줄을 새로 쓴 뒤에 물으면
+   브라우저가 화면 전체의 꼴을 한 번 더 셈한다 — 다시 그리기 한 번에 전투 12.1→9.3ms, 지도 11→9.3ms (2026-12-28) */
+let KEEP_ANI=null;
+function keepLook(){ KEEP_ANI=KEEP_ON&&KEEP_AT&&KEEP_VIEWS[view]?document.getAnimations():null }
 /* 스크립트가 움직이는(element.animate) 요소를 품은 조각들. 뼈대가 움직이면 null */
 function keepMoving(app,K){
   const S=new Set();
-  for(const a of document.getAnimations()){
+  for(const a of KEEP_ANI||document.getAnimations()){
     if(a instanceof CSSAnimation||a instanceof CSSTransition) continue;
     const t=a.effect&&a.effect.target; if(!t||!app.contains(t)) continue;
     let n=t, u=null; while(n&&n!==app){ if(n.matches(K.unit)) u=n; n=n.parentElement }
@@ -33892,6 +33897,7 @@ function render(){
   document.querySelectorAll(".peek,.tutbox,.tuthi,.tutdim").forEach(x=>x.remove());
   nightVeil();
   const oldFoes=foeSlideBefore(),oldIdle=idleFramesBefore(),oldMap=mapPanelBefore();
+  keepLook();
   render0();
   if(typeof BAG_SLIDE!=="undefined"&&BAG_SLIDE&&view!=="battle") bagSlideFill();
   /* 기록 — 아침 연출 · 덧판이 끝난 지도 · 주둔지에서 양피지를 (2026-11-21) */
@@ -34685,6 +34691,7 @@ const GAME_VER="0.8";   /* 0.8 — 대체 막(고철의 무덤 · 광기의 투�
 /* 업데이트 기록 — 타이틀 오른쪽 패널. 새 줄은 배포 때 tools/changelog-add.py 가 맨 앞에 더한다 (메시지 앞에 ★ 를 두면 중요 표시).
    옛 기록은 pages 저장소의 배포 커밋에서 뽑았다 (2026-09-16). 판이 바뀐 첫 빌드는 저절로 중요 */
 const CHANGELOG=[
+ {"b": 565, "v": "0.8", "d": "2026-12-28", "t": "버튼을 누를 때 화면을 다시 그리는 시간을 줄임", "big": 0},
  {"b": 564, "v": "0.8", "d": "2026-12-28", "t": "쉼터와 이벤트 화면도 바뀐 부분만 다시 그림", "big": 0},
  {"b": 563, "v": "0.8", "d": "2026-12-28", "t": "휴대폰에서 글자와 단추를 키우고 새 창들을 맞춤", "big": 0},
  {"b": 562, "v": "0.8", "d": "2026-12-28", "t": "약화 이펙트는 걸리는 순간에만", "big": 0},
@@ -36442,7 +36449,7 @@ const CHANGELOG=[
  {"b": 2, "v": "0.1", "d": "2026-09-07", "t": "필드 격자 맵, 시간/일차/오염도, 주둔지, 상점/미지의 구역 UI, 보상 36종, 디버프 시스템", "big": 0},
  {"b": 1, "v": "0.1", "d": "2026-09-07", "t": "균열 전투 프로토타입 첫 배포", "big": 1},
 ];
-const BUILD_NO=564;
+const BUILD_NO=565;
 const UI_TXT={
   title:"균 열",
   sub:"갈라진 세상을 닫으러 간다",
