@@ -33623,6 +33623,10 @@ const KEEP_VIEWS={
   map:{ spine:".mboard,.mb-mid,.map-l,.pstage,.gridmap", unit:".mtop,.mb-btns,.mb-rtop,.mb-right,.mptime,.mcoretop,.pmapimg,.cell,.seeline,.flband", guest:"",
     same:()=>run&&run.grid, skip:()=>!run||MAP_ENTER||(typeof placeMode==="function"&&placeMode()) }
 };
+/* 장소 화면 (쉼터 · 이벤트 · 전용 구역의 결과 · 배당판, 2026-12-28) — 둘레의 지도 틀과 장소 배경만 남긴다. 가운데 내용(.pin)은 늘 새것이고,
+   화면에 놓인 뒤에 그린다 (drawPlace) — 놀이마다 제 크기를 재는 코드가 예전 그대로 돈다 */
+{ const P={ spine:".mboard,.mb-mid,.map-l,.pstage,.placebox", unit:".mtop,.mb-btns,.mb-rtop,.mb-right,.mptime,.mcoretop,.pmat", guest:"", same:()=>run&&run.grid, skip:()=>!run||!placeMode()||MAP_ENTER };
+  ["rest","relic","gimres","arbet"].forEach(v=>KEEP_VIEWS[v]=P) }
 let KEEP_ON=1, KEEP_AT=null, KEEP_NOW=0, KEEP_LATER=[], KEEP_FN=new WeakMap(), KEEP_TWIN=new WeakMap(), KEEP_STAT=null;
 const KEEP_EV=["onclick","ondblclick","oncontextmenu","onpointerdown","onpointerup","onpointermove","onpointerenter","onpointerleave","onmousedown","onmouseup","onmousemove",
   "onmouseenter","onmouseleave","onmouseover","onmouseout","onwheel","onscroll","oninput","onchange","onkeydown","onpointercancel","onlostpointercapture","onfocus","onblur","onsubmit","onanimationend"];
@@ -34128,6 +34132,7 @@ function render0(){
   /* 달라진 조각만 갈아 끼운다 (keep.js) */
   if(view==="battle"&&keepDraw(app,drawBattle)) return;
   if(view==="map"&&keepDraw(app,b=>{ toastIn(b); drawMap(b) })){ if(run&&run.qShow) questModal(); return }
+  if(typeof placeMode==="function"&&placeMode()&&keepDraw(app,b=>{ toastIn(b); drawPlace(b) })){ if(run&&run.qShow) questModal(); return }   /* 쉼터 · 미지의 구역 · 전용 구역 */
   app.innerHTML=""; toastIn(app);
   if(view==="text")     return drawText(app);
   if(view==="codex")    return drawCodex(app);
@@ -34680,6 +34685,7 @@ const GAME_VER="0.8";   /* 0.8 — 대체 막(고철의 무덤 · 광기의 투�
 /* 업데이트 기록 — 타이틀 오른쪽 패널. 새 줄은 배포 때 tools/changelog-add.py 가 맨 앞에 더한다 (메시지 앞에 ★ 를 두면 중요 표시).
    옛 기록은 pages 저장소의 배포 커밋에서 뽑았다 (2026-09-16). 판이 바뀐 첫 빌드는 저절로 중요 */
 const CHANGELOG=[
+ {"b": 564, "v": "0.8", "d": "2026-12-28", "t": "쉼터와 이벤트 화면도 바뀐 부분만 다시 그림", "big": 0},
  {"b": 563, "v": "0.8", "d": "2026-12-28", "t": "휴대폰에서 글자와 단추를 키우고 새 창들을 맞춤", "big": 0},
  {"b": 562, "v": "0.8", "d": "2026-12-28", "t": "약화 이펙트는 걸리는 순간에만", "big": 0},
  {"b": 561, "v": "0.8", "d": "2026-12-28", "t": "전투와 지도에서 바뀐 부분만 다시 그려 가볍게", "big": 0},
@@ -36436,7 +36442,7 @@ const CHANGELOG=[
  {"b": 2, "v": "0.1", "d": "2026-09-07", "t": "필드 격자 맵, 시간/일차/오염도, 주둔지, 상점/미지의 구역 UI, 보상 36종, 디버프 시스템", "big": 0},
  {"b": 1, "v": "0.1", "d": "2026-09-07", "t": "균열 전투 프로토타입 첫 배포", "big": 1},
 ];
-const BUILD_NO=563;
+const BUILD_NO=564;
 const UI_TXT={
   title:"균 열",
   sub:"갈라진 세상을 닫으러 간다",
@@ -40020,11 +40026,12 @@ function drawPlace(app){
     if(PLACE_BG[pk]) pm.style.borderImageSource=`url("${mapPng(PLACE_BG[pk])}")`;
     else pm.style.backgroundImage=`url("${mapPng(SHUT_FILES.mat)}")` }
   st.appendChild(box);
-  { const fitK=()=>{ if(!box.isConnected){ ro&&ro.disconnect(); return } box.style.setProperty("--pk",(box.clientWidth/PLACE_W).toFixed(5)) };
-    const ro=typeof ResizeObserver!=="undefined"?new ResizeObserver(fitK):null; if(ro) ro.observe(box); fitK() }
-  const pin=box.querySelector(".pin");
-  ({relic:drawRelic,rest:drawRest,gimres:drawGimRes,arbet:drawArBet})[view](pin);
-  placeFit(pin);
+  { const was=document.querySelector("#app .placebox"); if(was&&was.style.getPropertyValue("--pk")) box.style.setProperty("--pk",was.style.getPropertyValue("--pk")) }   /* 크기는 그대로 — 지웠다 다시 적으면 안의 글을 다 다시 센다 */
+  const pin=box.querySelector(".pin"), draw={relic:drawRelic,rest:drawRest,gimres:drawGimRes,arbet:drawArBet}[view];
+  /* 여기부터는 재는 일이라 화면에 놓인 뒤에 (keep.js). 남겨 둔 상자면 지켜보는 것은 처음에 단 하나 그대로 */
+  keepLater(()=>{ const bx=keepLive(box), fitK=()=>{ if(!bx.isConnected){ bx._ro&&bx._ro.disconnect(); return } const v=(bx.clientWidth/PLACE_W).toFixed(5); if(bx.style.getPropertyValue("--pk")!==v) bx.style.setProperty("--pk",v) };
+    if(!bx._ro&&typeof ResizeObserver!=="undefined"){ bx._ro=new ResizeObserver(fitK); bx._ro.observe(bx) } fitK();
+    draw(pin); placeFit(pin) });
 }
 /* 판 안에 다 들어가게 — 넘치면 안의 것을 통째로 줄인다 (사용자 2026-10-30 「스크롤로 넘기지 않고 딱 그 화면에만」).
    놀이가 그리기 없이 판을 바꿔도(카드 뒤집기 · 패 받기) 따라가게 안을 지켜본다. 아주 길면(PLACE_FIT_MIN 밑) 그만큼만 줄이고 나머지는 휠로 */
