@@ -33435,6 +33435,130 @@ function showFieldRules(){
   document.body.appendChild(ov); SFX.play("unlock");
 }
 
+/* ═══ 바뀐 부분만 다시 그리기 (수형님 2026-12-28, 노트 systems-039) ═══
+   그리는 코드는 그대로 화면을 처음부터 만든다. 다만 화면 밖(새 판)에 만들고, 지금 화면과 견주어 **달라진 조각만** 갈아 끼운다.
+   그대로인 조각은 화면에 남는다 — 새로 깔고 칠하는 일이 없고, 도는 움직임도 처음으로 돌아가지 않는다.
+     뼈대(spine) 언제나 남기고 속성만 맞추는 상자. 그 아이들을 하나씩 견준다
+     조각(unit)  통째로 남기거나 통째로 갈아 끼우는 것. 여기 적힌 것만 남긴다 — 안 적힌 것은 늘 새것이다
+     손님(guest) 그리는 코드가 만들지 않는 것 (전투 배경 캔버스). 그 자리에 둔다
+   조각은 **지금 모습이 새로 그린 것과 똑같을 때만** 남긴다. 연출이 손댄 칸은 달라 보이므로 저절로 새것이 된다.
+   남긴 조각의 누름(onclick · addEventListener)은 새로 그린 것의 것으로 옮긴다 — 옛 선택(sel)을 쥔 채 남지 않게.
+   ⚠️ 그리는 코드에서 지킬 것 두 가지
+     · 화면을 재거나(getBoundingClientRect · offsetHeight) document 에서 찾는 일은 keepLater(fn) 으로 — 갈아 끼운 뒤에 돈다
+     · 누름 안에서 제 요소를 바깥 변수로 쥐지 말고 e.currentTarget 으로 (나중에 도는 것은 keepLive(요소))
+   점검 tools/shot-keep.py */
+const KEEP_VIEWS={
+  battle:{ spine:".bfstage,.field,#mySide,#foeSide,#hand", unit:".slot,.card,.bfback,.bfsyn,.bfq,.bfwcore,.bflog,.bftop,.mid,.skwrap", guest:".bfroom",
+    same:()=>B, skip:()=>!B||B.over||B.claim||run.sandbox||PHFOCUS||B.logOpen },
+  map:{ spine:".mboard,.mb-mid,.map-l,.pstage,.gridmap", unit:".mtop,.mb-btns,.mb-rtop,.mb-right,.mptime,.mcoretop,.pmapimg,.cell,.seeline,.flband", guest:"",
+    same:()=>run&&run.grid, skip:()=>!run||MAP_ENTER||(typeof placeMode==="function"&&placeMode()) }
+};
+let KEEP_ON=1, KEEP_AT=null, KEEP_NOW=0, KEEP_LATER=[], KEEP_FN=new WeakMap(), KEEP_TWIN=new WeakMap(), KEEP_STAT=null;
+const KEEP_EV=["onclick","ondblclick","oncontextmenu","onpointerdown","onpointerup","onpointermove","onpointerenter","onpointerleave","onmousedown","onmouseup","onmousemove",
+  "onmouseenter","onmouseleave","onmouseover","onmouseout","onwheel","onscroll","oninput","onchange","onkeydown","onpointercancel","onlostpointercapture","onfocus","onblur","onsubmit","onanimationend"];
+/* 화면에 놓인 뒤에 할 일 — 통째로 그릴 때는 바로 한다 */
+function keepLater(fn){ if(KEEP_NOW) KEEP_LATER.push(fn); else fn() }
+/* 그리는 동안 쥔 요소 → 화면에 있는 그 요소 */
+function keepLive(e){ return KEEP_TWIN.get(e)||e }
+
+/* render0 이 app 을 비우기 바로 앞에서 부른다. 할 수 있으면 draw 를 새 판에 그려 갈아 끼우고 true */
+function keepDraw(app,draw){
+  const K=KEEP_VIEWS[view], at=K&&KEEP_ON&&!K.skip()?{v:view,k:K.same()}:null, was=KEEP_AT;
+  KEEP_AT=null;
+  if(!at){ return false }
+  const go=was&&was.v===at.v&&was.k===at.k&&app.firstElementChild;
+  const live=go?keepMoving(app,K):0;             /* 연출이 도는 조각 — 상자가 움직이는 중이면 null (통째로) */
+  const swap=!!(go&&live), box=swap?document.createElement("div"):app;
+  if(!swap) app.innerHTML="";
+  else { box.className=app.className; box.id="app" }
+  KEEP_NOW=swap?1:0; KEEP_LATER.length=0;
+  const P=Element.prototype, own=EventTarget.prototype.addEventListener;
+  P.addEventListener=function(t,f,o){ const L=KEEP_FN.get(this); if(L) L.push([t,f,o]); else KEEP_FN.set(this,[[t,f,o]]); return own.call(this,t,f,o) };
+  try{ draw(box) }
+  catch(e){ KEEP_NOW=0; KEEP_LATER.length=0; if(swap) app.innerHTML=""; throw e }
+  finally{ delete P.addEventListener }
+  if(swap){ KEEP_STAT={kept:0,fresh:0,why:[]}; keepBox(app,box,K,live); KEEP_NOW=0; const L=KEEP_LATER.splice(0); L.forEach(f=>f()) }
+  else KEEP_STAT=null;
+  KEEP_AT=at;
+  return true;
+}
+/* 스크립트가 움직이는(element.animate) 요소를 품은 조각들. 뼈대가 움직이면 null */
+function keepMoving(app,K){
+  const S=new Set();
+  for(const a of document.getAnimations()){
+    if(a instanceof CSSAnimation||a instanceof CSSTransition) continue;
+    const t=a.effect&&a.effect.target; if(!t||!app.contains(t)) continue;
+    let n=t, u=null; while(n&&n!==app){ if(n.matches(K.unit)) u=n; n=n.parentElement }
+    if(!u){ if(t===app||t.matches(K.spine)) return null; continue }
+    S.add(u);
+  }
+  return S;
+}
+/* 짝을 찾는 이름 — 같은 이름이 여럿이면 차례로 번호 (지도 칸) */
+const keepKey=(e,K,seen)=>{ const k=e.matches(K.spine)?"뼈"+(e.id||e.classList[0]):e.dataset.slot?"칸"+e.dataset.slot:e.dataset.i!=null?"장"+e.dataset.i:"것"+(e.id||e.classList[0]||e.tagName);
+  const n=seen[k]=(seen[k]||0)+1; return n>1?k+"#"+n:k };
+function keepBox(a,b,K,moving){
+  keepAttrs(a,b); keepFns(a,b); KEEP_TWIN.set(b,a);
+  const old=new Map(), stay=[];
+  let seen={}; for(const c of a.children){ if(K.guest&&c.matches(K.guest)) stay.push(c); else old.set(keepKey(c,K,seen),c) }
+  let at=a.firstElementChild; const next=()=>{ while(at&&stay.includes(at)) at=at.nextElementSibling };
+  seen={}; for(const n of [...b.children]){
+    const k=keepKey(n,K,seen), o=old.get(k); let put=n; old.delete(k);
+    if(o&&n.matches(K.spine)){ keepBox(o,n,K,moving); put=o }
+    else if(o&&n.matches(K.unit)){
+      const why=moving.has(o)?"움직이는 중":keepDiff(o,n);
+      if(!why){ keepHand(o,n); put=o; KEEP_STAT.kept++ } else { KEEP_STAT.fresh++; KEEP_STAT.why.push(k+" "+why) }
+    }
+    next();
+    if(put===o&&at===o){ at=o.nextElementSibling; continue }
+    if(o&&put===n){ if(at===o) at=o.nextElementSibling; o.replaceWith(n); if(n.nextElementSibling!==at) a.insertBefore(n,at) ; continue }
+    a.insertBefore(put,at);
+  }
+  old.forEach(o=>o.remove());
+}
+function keepAttrs(a,b){
+  for(const n of a.getAttributeNames()) if(!b.hasAttribute(n)) a.removeAttribute(n);
+  for(const n of b.getAttributeNames()){ const v=b.getAttribute(n); if(a.getAttribute(n)!==v) a.setAttribute(n,v) }
+}
+/* 누름을 새것으로 */
+function keepFns(a,b){
+  for(const k of KEEP_EV) if(a[k]!==b[k]) a[k]=b[k];
+  const A=KEEP_FN.get(a), N=KEEP_FN.get(b);
+  if(A) A.forEach(x=>a.removeEventListener(x[0],x[1],x[2]));
+  if(N){ N.forEach(x=>a.addEventListener(x[0],x[1],x[2])); KEEP_FN.set(a,N) } else if(A) KEEP_FN.delete(a);
+}
+function keepHand(a,b){
+  keepFns(a,b); KEEP_TWIN.set(b,a);
+  for(let x=a.firstElementChild,y=b.firstElementChild;x&&y;x=x.nextElementSibling,y=y.nextElementSibling) keepHand(x,y);
+}
+/* 꾸밈 글이 달라도 값이 같으면 같다. 숨 쉬는 빛이 적은 값은 뺀다 */
+function keepSty(a,b){
+  let skip=""; for(const g of GLOW_ON) if(g.el===a) skip+=" "+g.P.join(" ").replace(/[A-Z]/g,c=>"-"+c.toLowerCase())+" ";
+  const A=[...a.style].filter(p=>skip.indexOf(" "+p+" ")<0), B2=[...b.style].filter(p=>skip.indexOf(" "+p+" ")<0);
+  return A.length===B2.length&&A.every(p=>a.style.getPropertyValue(p)===b.style.getPropertyValue(p));
+}
+/* 지금 모습(a)이 새로 그린 것(b)과 다른가 — 다르면 까닭. 저절로 흐르는 것 셋은 눈감는다
+     · 대기 띠   같은 그림 · 같은 자세면 몇째 장인지는 안 본다
+     · 체력 막대 값이 같고 줄어드는 중이 아니면 너비 · 전환은 안 본다 (hpAnim 이 맞춘다)
+     · 숨 쉬는 빛 glow-clock 이 적어 준 값과 카드 뒤에 깐 빛(.cc-glow)은 안 본다 */
+const KEEP_IDLE=new Set(["src","data-k","data-t","data-span","data-full"]);
+function keepDiff(a,b,bar){
+  if(a.nodeType!==b.nodeType) return "마디";
+  if(a.nodeType===3) return a.data===b.data?"":"글";
+  if(a.nodeType!==1) return "";
+  if(a.tagName!==b.tagName) return "꼴";
+  if(a.tagName==="CANVAS") return "캔버스";
+  const idle=a.tagName==="IMG"&&a.dataset.anim!=null&&b.dataset.anim!=null;
+  if(a._pt||a._strip>Date.now()) return "자세";
+  if(a.classList.contains("bar")&&a.dataset.hpk){ if(a.classList.contains("hurt")||a.classList.contains("healed")||a.querySelector(".shgh.on")) return "막대"; bar=1 }
+  const L=b.getAttributeNames();
+  for(const n of L){ if(idle&&KEEP_IDLE.has(n)||bar&&n==="style") continue; if(a.getAttribute(n)!==b.getAttribute(n)&&!(n==="style"&&keepSty(a,b))) return (b.className&&b.classList[0]||b.tagName)+"@"+n }
+  for(const n of a.getAttributeNames()) if(!b.hasAttribute(n)&&!(n==="class"&&!a.className)&&!(n==="style"&&(bar||keepSty(a,b)))&&!(idle&&KEEP_IDLE.has(n))) return (a.classList[0]||a.tagName)+"@"+n+"+";
+  let x=a.firstChild, y=b.firstChild;
+  if(x&&x.className==="cc-glow") x=x.nextSibling;
+  while(x&&y){ const r=keepDiff(x,y,bar); if(r) return r; x=x.nextSibling; y=y.nextSibling }
+  return x?"더 있다 "+(x.className||x.nodeName):y?"없다 "+(y.className||y.nodeName):"";
+}
 /* ═══════════ 화면 ═══════════ */
 let _lastView=null, MAP_ENTER=0, MAP_UNF_TOK=0, MAP_BO_UNTIL=0;   /* MAP_BO_UNTIL — 날이 바뀌는 암전이 걷히는 때. 지도 펼침은 그 뒤에 */
 /* 전용 이동 연출이 없는 적: 다시 그리기 전 좌표에서 새 칸까지 수평 이동. */
@@ -33544,7 +33668,7 @@ function mapPanelAfter(saved){
   if(!saved||view!=="map"||run!==saved.journey||run.field!==saved.field)return;
   const left=document.querySelector('.mboard .mb-left .ledger'),buttons=document.querySelector('.mboard .mb-btns');
   const plain=e=>typeof rollPlainHTML==="function"?rollPlainHTML(e):e.innerHTML;   /* 재화 숫자 돌림 중이어도 같은 판이면 같다 (2026-11-11) */
-  if(buttons&&plain(saved.buttons)===buttons.innerHTML)buttons.replaceWith(saved.buttons);
+  if(buttons&&plain(saved.buttons)===buttons.innerHTML&&saved.buttons!==buttons)buttons.replaceWith(saved.buttons);
   if(!left||!saved.left||left.className!==saved.panel)return;
   left.style.animation='none';
   let kept=left;
@@ -33824,13 +33948,16 @@ function render0(){
       const hb3=el(`<div class="herobtn kw" data-kw="대원" data-tip=" ">${iconImg("ui_party_ledger")||""}</div>`);
       hb3.onclick=()=>heroSlide(); document.body.appendChild(hb3) }
   }
-  app.innerHTML="";
   /* 알림 — 띄운 뒤 TOAST_MS 동안 남는다. 화면이 바로 바뀌어도 읽을 수 있어야 한다 (사용자 2026-10-14).
      ⚠️ 그리면서 지우지 않는다 — 지우면 그 다음 그리기에서 사라져 한 번도 못 보는 수가 있었다 */
-  if(TOAST&&view!=="battle"){
+  const toastIn=box=>{ if(!TOAST||view==="battle") return;
     if(Date.now()-TOAST_AT>TOAST_MS) TOAST="";
-    else app.appendChild(el(`<p class="toast">${rich(TOAST)}</p>`));
-  }
+    else box.appendChild(el(`<p class="toast">${rich(TOAST)}</p>`));
+  };
+  /* 달라진 조각만 갈아 끼운다 (keep.js) */
+  if(view==="battle"&&keepDraw(app,drawBattle)) return;
+  if(view==="map"&&keepDraw(app,b=>{ toastIn(b); drawMap(b) })){ if(run&&run.qShow) questModal(); return }
+  app.innerHTML=""; toastIn(app);
   if(view==="text")     return drawText(app);
   if(view==="codex")    return drawCodex(app);
   if(view==="runs")     return drawRuns(app);
@@ -34382,6 +34509,7 @@ const GAME_VER="0.8";   /* 0.8 — 대체 막(고철의 무덤 · 광기의 투�
 /* 업데이트 기록 — 타이틀 오른쪽 패널. 새 줄은 배포 때 tools/changelog-add.py 가 맨 앞에 더한다 (메시지 앞에 ★ 를 두면 중요 표시).
    옛 기록은 pages 저장소의 배포 커밋에서 뽑았다 (2026-09-16). 판이 바뀐 첫 빌드는 저절로 중요 */
 const CHANGELOG=[
+ {"b": 561, "v": "0.8", "d": "2026-12-28", "t": "전투와 지도에서 바뀐 부분만 다시 그려 가볍게", "big": 0},
  {"b": 560, "v": "0.8", "d": "2026-12-28", "t": "옛 화면 코드 정리", "big": 0},
  {"b": 559, "v": "0.8", "d": "2026-12-28", "t": "원정판 상단과 원정 지도 창, 묶음 그림, 적의 피신과 찌르기 연출 고침", "big": 0},
  {"b": 558, "v": "0.8", "d": "2026-12-28", "t": "게임 전체 최적화 (탁자에 묶음이 많을 때, 전투와 결과 화면의 빛)", "big": 0},
@@ -36135,7 +36263,7 @@ const CHANGELOG=[
  {"b": 2, "v": "0.1", "d": "2026-09-07", "t": "필드 격자 맵, 시간/일차/오염도, 주둔지, 상점/미지의 구역 UI, 보상 36종, 디버프 시스템", "big": 0},
  {"b": 1, "v": "0.1", "d": "2026-09-07", "t": "균열 전투 프로토타입 첫 배포", "big": 1},
 ];
-const BUILD_NO=560;
+const BUILD_NO=561;
 const UI_TXT={
   title:"균 열",
   sub:"갈라진 세상을 닫으러 간다",
@@ -38237,8 +38365,8 @@ function mapGridEl(peek){
       if(!peek&&xu&&tgt&&tgt.r===r&&tgt.c===c&&!here){ const k=r+"-"+c;
         d.appendChild(el(`<span class="xmark${MAP_XNEW===k?" draw":""}" style="background-image:url(${xu})"></span>`)); if(MAP_XNEW===k) MAP_XNEW=null } }
     /* 커서를 올리면 카드(#maptip) — 글은 MAP_TIP, 설명 고치기 「지도」 에서 고친다 */
-    d.onmouseenter=()=>{ if(peek) mapTipShow(d,cell,r,c); else mapHover(r,c); nbMark(g,r,c) };   /* 지도 화면 — 풍선 대신 오른쪽 판 (사용자 2026-09-18) */
-    d.onmouseleave=()=>{ if(peek) mapTipHide(); else mapHover(null); nbMark(g,null) };
+    d.onmouseenter=()=>{ if(peek) mapTipShow(d,cell,r,c); else mapHover(r,c); nbMark(keepLive(g),r,c) };   /* 지도 화면 — 풍선 대신 오른쪽 판 (사용자 2026-09-18) */
+    d.onmouseleave=()=>{ if(peek) mapTipHide(); else mapHover(null); nbMark(keepLive(g),null) };
     if(peek){ g.appendChild(d); continue }   /* 미리보기 — 보기만 */
     if(kind==="wall"){ /* 감옥 장벽 — 누를 수 없다 */ }
     else d.onclick=()=>{ if(typeof mapIntroHold==="function"&&mapIntroHold()) return;   /* 처음 펼침 · 우두머리 연출 중 */
@@ -38333,7 +38461,7 @@ function drawMap(app){
   /* 양피지 무대 — 바닥(구역마다) 위에 왼손이 든 양피지, 그 위에 격자. 커서 대신 가리키는 오른손이 따라다닌다 (무대 안에서만) */
   const floor=fieldPick("floor",MAP_FLOOR);
   const H=mapHands();
-  const stage=el(`<div class="pstage${MAP_ENTER?" unfolding":""}"${stageSty(floor)}>
+  let stage=el(`<div class="pstage${MAP_ENTER?" unfolding":""}"${stageSty(floor)}>
     <img class="pmapimg" src="${mapPng(H.held)}"${H.clipTop?` style="clip-path:inset(${H.clipTop}% 0 1.2% 0)"`:""} alt="" draggable="false">
     <img class="unf" alt="" draggable="false">
     <img class="mhand" alt="" draggable="false"></div>`);
@@ -38373,7 +38501,7 @@ function drawMap(app){
         setTimeout(()=>{ if(GHOLD===g&&g.phase==="wait"){ g.phase="spin"; g.t0=Date.now(); holdTick() } },400) } });
     const up=()=>{ if(mode==="press") set("point") };
     stage.addEventListener("pointerup",up); stage.addEventListener("pointercancel",up);
-    stage._up=up;
+    stage._up=up; keepLater(()=>{ stage=keepLive(stage); stage._up=up });   /* 남겨 둔 무대를 쥔다 (keep.js) */
     if(last&&!GHOLD) requestAnimationFrame(()=>{ if(document.body.contains(stage)&&!mode) set("point") }); }
   /* 시계 — 왼쪽 위, 그림만 (사용자 2026-09-18) */
   three.querySelector(".mclockbox").appendChild(el(`<span class="clock mclock kw ${run.night?"night":""}" data-kw="${run.night?"밤":"낮"} ${clock()}" data-tip="${run.night?"빈 칸에서 습격당할 수 있습니다. 18시부터 밤입니다.":"18시가 지나면 밤이 됩니다."}"><b>${clock()}</b></span>`)).prepend(brassClock());   /* 시각 한 줄은 있어야 (사용자 2026-09-18) */
@@ -56512,9 +56640,9 @@ function drawBattle(app){
     const dr=d.querySelector(":scope > .reach:not(.frng)"); if(dr&&d.closest("#foeSide")) w.appendChild(dr) });   /* 겨눌 때의 '거리 N' — 공격 범위 밑 (사용자 2026-10-06: 이름에 가렸다) */
   setTimeout(buffDiffFX,0);   /* 새로 생긴 버프 — 여덟 칸 띠 (사용자 2026-10-06) */   /* 공격 범위는 발밑 묶음의 맨 끝 (사용자 2026-10-05) */
   if(PHFOCUS) setTimeout(phFocusApply,0);   /* 단계 전환 암전 — 다시 그려도 이어지게 */
-  formWaitApply();                          /* 영혼 분리 — 맺히기 전의 환영은 숨긴다 */
-  try{ colLoopSync() }catch(e){}            /* 콜로서스 — 빔 충전 띠 · 머리 움직임 */
-  phLinkApply(field);                       /* 영혼 분리 — 고른 환영과 본체를 잇는 선 */
+  keepLater(formWaitApply);                          /* 영혼 분리 — 맺히기 전의 환영은 숨긴다 */
+  keepLater(()=>{ try{ colLoopSync() }catch(e){} });            /* 콜로서스 — 빔 충전 띠 · 머리 움직임 */
+  keepLater(()=>phLinkApply(keepLive(field)));                       /* 영혼 분리 — 고른 환영과 본체를 잇는 선 */
   if(B.claim){ const d=run.dun, mid=B.claim===2&&d;
   /* 마지막 라운드 — 먼저 화면 가운데에 「전투 승리」가 크게 떴다 사라지고, **그 뒤에** 돌판이 위에서 내려온다 (사용자 2026-10-29).
      B.resWinDone 이 서기 전에는 돌판을 세우지 않는다. 스페이스바(claimGo)는 그대로 먹는다 */
@@ -56597,11 +56725,11 @@ function drawBattle(app){
     card.addEventListener('contextmenu',e=>{if(B.pick===i&&cardBatchMax(c)>1){e.preventDefault();lessPickedCard()}});
     startDrag(card,i);
     /* 손패 — 커서 쪽으로 살짝 기울고 윤이 따라 흐른다 (2026-10-01) */
-    card.addEventListener("pointermove",ev=>{ const r=card.getBoundingClientRect(); if(!r.width) return;
+    card.addEventListener("pointermove",ev=>{ const card=ev.currentTarget, r=card.getBoundingClientRect(); if(!r.width) return;
       const u=(ev.clientX-r.left)/r.width-0.5, v=(ev.clientY-r.top)/r.height-0.5;
       card.style.setProperty("--hry",(u*16).toFixed(1)+"deg"); card.style.setProperty("--hrx",(-v*16).toFixed(1)+"deg");
       card.style.setProperty("--gx",((u+0.5)*100).toFixed(0)+"%"); card.style.setProperty("--gy",((v+0.5)*100).toFixed(0)+"%") });
-    card.addEventListener("pointerleave",()=>{ card.style.setProperty("--hry","0deg"); card.style.setProperty("--hrx","0deg") });
+    card.addEventListener("pointerleave",ev=>{ const card=ev.currentTarget; card.style.setProperty("--hry","0deg"); card.style.setProperty("--hrx","0deg") });
     hand.appendChild(card);
   });
   { const n=B.hand.length, mid=(n-1)/2;   /* 부채꼴 — 가운데를 두고 살짝 기울고 내려간다 (2026-09-19) */
@@ -56612,13 +56740,13 @@ function drawBattle(app){
   { const up=upgradePanel();
     if(up){ const ht=stage.querySelector(".bfsyn");
       if(ht){ up.classList.add("intop"); ht.appendChild(up) }
-      else { app.appendChild(up); const hb=hand.getBoundingClientRect(); up.style.bottom=Math.max(180,Math.round(window.innerHeight-hb.top+24))+"px" } } }
-  drawInAnim(hand);   /* 라운드 첫 손패 — 한 장씩 들어온다 */
+      else { app.appendChild(up); keepLater(()=>{ const hb=keepLive(hand).getBoundingClientRect(); up.style.bottom=Math.max(180,Math.round(window.innerHeight-hb.top+24))+"px" }) } } }
+  keepLater(()=>drawInAnim(keepLive(hand)));   /* 라운드 첫 손패 — 한 장씩 들어온다 */
   /* 기술 창이 떠도 손패는 그 위에 작게 (사용자 2026-10-01 — 예전엔 가려졌다). 바뀌는 순간에는 줄어들며 올라가고 / 커지며 내려온다 */
   { const sk=hand.previousElementSibling, mini=!!(sk&&sk.classList.contains("skwrap"));
     /* 높이를 재면 그 자리에서 화면 전체를 한 번 셈한다 (한 번에 10ms). 창이 이미 떠 있었으면 아는 값으로 두고, 그리기 직전에 한 번만 다시 재서 다를 때만 고친다 (2026-12-28) */
-    const put=()=>hand.style.setProperty("--skh",HAND_SKH+"px"), setH=()=>{ const v=mini&&sk.offsetHeight?sk.offsetHeight+8:HAND_SKH; if(v!==HAND_SKH){ HAND_SKH=v; put() } };
-    put(); if(mini){ if(HAND_MINI!==true) setH(); if(HAND_MINI===true||!sk.offsetHeight) requestAnimationFrame(setH) }
+    const put=()=>keepLive(hand).style.setProperty("--skh",HAND_SKH+"px"), setH=()=>{ const h=mini?keepLive(sk).offsetHeight:0, v=h?h+8:HAND_SKH; if(v!==HAND_SKH){ HAND_SKH=v; put() } };
+    put(); if(mini){ const was=HAND_MINI; keepLater(()=>{ if(was!==true) setH(); if(was===true||!keepLive(sk).offsetHeight) requestAnimationFrame(setH) }) }
     if(HAND_MINI!=null&&mini!==HAND_MINI) hand.classList.add(mini?"tomini":"tofull");
     HAND_MINI=mini; }
 
@@ -58645,7 +58773,7 @@ function drawInAnim(hand){
   });
 }
 function startDrag(card,i){
-  card.addEventListener("pointerdown",e=>{
+  card.addEventListener("pointerdown",e=>{ const card=e.currentTarget;   /* 남겨 둔 카드도 제 것을 (keep.js) */
     if(e.button!==0||B.over||B.busy)return;
     if((HAND_DEAL_AT.get(B.hand[i])||0)>Date.now())return;
     { const c0=B.hand[i];   /* 부속 카드는 **낼 수 없다** (노트 17-3 주석) — 둘이 모이면 저절로 합쳐진다 */
