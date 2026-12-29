@@ -1108,7 +1108,7 @@ button.dtl{padding:3px 10px;font-size:11.5px}
 .ccard.cf .cc-st .hp,.ccard.cf .cc-st .mn{position:absolute;top:0;height:100%;width:35.7%;display:flex;align-items:center;justify-content:center;gap:3px;line-height:1}
 .ccard.cf .cc-st .hp{left:8.8%;color:#3f5a22} .ccard.cf .cc-st .mn{left:55.5%;color:#2d4f78}
 .ccard.cf .cc-st.duo .hp{left:8.8%;width:19%} .ccard.cf .cc-st.duo .mn{left:27.3%;width:17.2%}   /* 소환물 — 체력과 마나가 왼쪽 칸에 같이 (2026-12-29) */
-/* 비는 칸 — 무게(왼쪽) · 소멸(오른쪽) (사용자 2026-11-30) */
+/* 비는 칸 — 무게(왼쪽) · 임시(오른쪽) (사용자 2026-11-30) */
 .ccard.cf .cc-st .cnt,.ccard.cf .cc-st .gn{position:absolute;top:0;height:100%;display:flex;align-items:center;justify-content:center;gap:3px;line-height:1}
 .ccard.cf .cc-st .cc-own.cnt{left:8.8%;width:35.7%;color:#3a2a1a;text-shadow:none;font-size:inherit}
 .ccard.cf .cc-st .gn{left:55.5%;width:35.7%;color:#5a3a6a;font-size:.85em}
@@ -1141,7 +1141,7 @@ body.vbattle .hand .card.ccard.arrived{animation:cardArrive .9s ease-out}
 .giveeye{position:fixed;z-index:8999;pointer-events:none;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;
   background:radial-gradient(circle,#f2e6ff 0,#b07cff 35%,rgba(122,63,208,.55) 60%,transparent 72%);mix-blend-mode:screen;animation:giveEye .7s ease-out forwards}
 @keyframes giveEye{0%{transform:scale(.2);opacity:0}30%{opacity:1}100%{transform:scale(16);opacity:0}}
-/* 소멸 카드 — 보랏빛이 숨 쉬고 알갱이가 피어오른다 (사용자 2026-10-06) */
+/* 임시 카드 — 보랏빛이 숨 쉬고 알갱이가 피어오른다 (사용자 2026-10-06) */
 .card.ccard.cf.gone{animation:goneGlow 2.2s ease-in-out infinite}
 @keyframes goneGlow{0%,100%{filter:drop-shadow(0 0 3px rgba(176,124,255,.8)) drop-shadow(0 0 8px rgba(122,63,208,.4)) drop-shadow(0 6px 10px rgba(0,0,0,.55))}
   50%{filter:drop-shadow(0 0 5px rgba(205,165,255,.95)) drop-shadow(0 0 16px rgba(140,70,240,.65)) drop-shadow(0 6px 10px rgba(0,0,0,.55))}}
@@ -8523,7 +8523,7 @@ const KW_TAB=[
  {n:"공격약화",c:"debuff",d:"중첩된 턴만큼 공격 피해량이 50% 감소. 턴 종료 후 중첩 1 감소"},
  {n:"마법약화",c:"debuff",d:"중첩된 턴만큼 마법 피해량이 50% 감소. 턴 종료 후 중첩 1 감소"},
  {n:"보호약화",c:"debuff",d:"중첩된 턴만큼 보호막 및 회복 효과가 50% 감소. 턴 종료 후 중첩 1 감소"},
- {n:"소멸",c:"debuff",d:"전투 종료 후 사라짐",re:"(?<!기운 )소멸(?![됩됨된])"},
+ {n:"임시",c:"debuff",d:"전투 종료 후 사라짐",re:"임시(?:적인|(?![가-힣]))"},   /* 전에는 「소멸」. 「소멸」은 새 기술 카드 특성의 이름으로 비워 둔다 (사용자 2026-12-29) */
  /* 죽음 · 메아리 (사용자 2026-09-29). re — 글 속에서 잡을 때 쓰는 정규식(없으면 이름 그대로) */
  {n:"죽음",c:"plain",d:"대상이 죽을 때 나타나는 효과. 「죽음: …」 뒤에 적힌 것이 그때 일어납니다.",re:"죽음(?=\\s*:)"},
  {n:"충전",c:"buff",d:"일정 턴 동안 충전한 후, 충전 완료 상태가 되어 특별한 행동을 할 수 있습니다."},
@@ -8555,6 +8555,7 @@ KW_TAB.forEach(k=>{ KW[k.n]=k.c; KW_DESC[k.n]=k.d });
 /* 긴 이름부터 찾아야 "에너지 보호막"이 "보호막"에 먹히지 않는다 */
 const KW_NAMES=KW_TAB.map(k=>k.n).sort((a,b)=>b.length-a.length);
 const KW_RE_OF={}; KW_TAB.forEach(k=>{ if(k.re) KW_RE_OF[k.n]=k.re });   /* 이름 대신 쓸 정규식 (죽음 · 메아리) */
+const KW_ALIAS={"임시적인":"임시"};   /* 글에 적힌 꼴 → 키워드 이름 (강조와 풀이가 같은 것을 본다) */
 const KW_COLOR={plain:"#c8bda8",skill:"#e0a86a",buff:"#7fd39a",debuff:"#c58fd0",
   atk:"#e0705a",mag:"#6aa8e0",def:"#e0c85a",hp:"#7fd39a",move:"#5fd8cf"};
 let KW_RE=null;
@@ -8609,10 +8610,11 @@ function icoify(html){
     if(m.charAt(0)==="*"&&m.length>2) return '<i>'+m.slice(1,-1)+'</i>';
     const st={"공격력":"atk","마법력":"mag","보호력":"def","저항력":"res"}[m];
     if(st) return '<span class="kw kwq ikw" data-kw="'+m+'">'+ic(st)+'</span>';   /* .ikw 는 줄바꿈 금지 */
-    const c=KW_COLOR[KW[m]]||KW_COLOR.plain;
-    const d=KW_DESC[m];
+    const k=KW_ALIAS[m]||m;
+    const c=KW_COLOR[KW[k]]||KW_COLOR.plain;
+    const d=KW_DESC[k];
     return '<b class="kw'+(d?' kwq':'')+'" style="color:'+c+'"'
-      +(d?' data-kw="'+esc(m)+'"':'')+'>'+m+'</b>';
+      +(d?' data-kw="'+esc(k)+'"':'')+'>'+m+'</b>';
   }).replace(/⇧/g,'<span class="kw kwq ikw icgrow" data-kw="성장력">⇧</span>')   /* 성장력 — 대원의 레벨 (사용자 2026-10-07)  */
   .replace(/[†¤∴≡]/g,ch=>{   /* 노트의 능력치 기호(† ¤ ∴ ≡) — 산 숫자로 바뀌지 않은 자리(도감 등)도 아이콘으로 (사용자 2026-10-06). ≡ = 추진력 */
     const k={"†":["atk","공격력"],"¤":["def","보호력"],"∴":["mag","마법력"],"≡":["move","추진력"]}[ch];
@@ -17294,7 +17296,7 @@ const HEROES={
   passive:{n:"폭식의 악마",d:"누군가 죽을 때마다 최대 체력 +1 (전투당 2)"},
   skills:[
    {n:"씹어먹기",fat:2,cost:3,el:"공격",tg:"foe",dmg:5,heal:2,d:"피해 5, 체력 2 회복"},
-   {n:"균열 차원문",fat:2,cost:3,el:"마법",tg:"any",dmg:2,minion:1,d:"칸에 차원문 설치, 적 칸이면 내 턴 끝에 피해 2, 아군 칸이면 내 턴 끝에 보호막 3, 같은 칸 재사용 후 차원문을 닫고 악마 하수인 카드(소멸)"},
+   {n:"균열 차원문",fat:2,cost:3,el:"마법",tg:"any",dmg:2,minion:1,d:"칸에 차원문 설치, 적 칸이면 내 턴 끝에 피해 2, 아군 칸이면 내 턴 끝에 보호막 3, 같은 칸 재사용 후 차원문을 닫고 악마 하수인 카드(임시)"},
    {n:"응축 폭발",fat:2,cost:3,el:"보호",tg:"self",shield:10,taunt:2,lock:2,bomb:1,d:"보호막 10, 도발 2턴, 2턴 뒤 전체에 현재 체력 20% 피해, 잠금(2)"},
    {n:"융합",fat:0,cost:1,el:"집중",tg:"self",lock:1,fuse:1,d:"잠금(1), 내 소환물을 모두 삼켜 체력과 능력치를 얻음"}
   ]}
@@ -18024,7 +18026,7 @@ const SKILL_FULL={
  "조화":"잠금(1). 피해를 6(추가 ∴ 40% + ¤ 40%)줍니다.\n\n플로우가 나설 때, 준 피해만큼 보호막을 얻습니다.\n플레어가 나설 때, 치명타로 적중합니다.",
  "쓰담쓰담":"피해를 2(추가 ∴ 15%) 줍니다. 보호막을 1(추가 ¤ 10%) 얻습니다.",
  "씹어먹기":"피해를 5(추가 † 25%) 주고, 체력을 2(추가 ¤ 10%) 회복합니다.",
- "악마 하수인":"굴라가 이미 차원문이 있는 자리에 균열 차원문을 재사용하면 차원문을 닫고 가져옵니다. 그렇게 얻은 카드는 소멸 — 그 전투가 끝나면 사라집니다. 보상으로 얻은 것은 여느 카드처럼 남습니다.",
+ "악마 하수인":"굴라가 이미 차원문이 있는 자리에 균열 차원문을 재사용하면 차원문을 닫고 가져옵니다. 그렇게 얻은 카드는 임시 — 그 전투가 끝나면 사라집니다. 보상으로 얻은 것은 여느 카드처럼 남습니다.",
  "악마 장군":"굴라가 [악마 장군 소환]을 얻은 뒤에는 악마 하수인 대신 이 카드를 가져옵니다.",
  "악마 혐오":"전장의 악마 종족 하나당 추가 보호력을 3 얻습니다.",
  "어둠 증식":"잠금(4). 그슨대의 추가 공격력의 35%만큼 적에게 피해를 줍니다. 어둠 조각을 모두 소모하여 그만큼 반복합니다. \n\n그림자가 있는 상태라면, 대신 그슨대가 그만큼 보호막을 얻습니다.",   /* 노트 10-4 */
@@ -18097,7 +18099,7 @@ const SUMMONS={
  /* 광기의 투기장 — 유망주가 **대원 전장에** 끌어다 놓는 노예 (사용자 2026-11-03). 아무것도 하지 않는다 */
  "투기장의 노예":{hp:30,mana:0,race:"인간",noMove:1,
    d:"죽음: 유망주에게 모든 추가 능력치를 3 부여합니다.",sk:[]},
- /* 오리온의 사냥개 (노트 카드, 2026-10-14) — 소멸 카드로 들어온다.
+ /* 오리온의 사냥개 (노트 카드, 2026-10-14) — 임시 카드로 들어온다.
     도발은 상급 보상 「용맹한 사냥개」로 옮겼다 (사용자 2026-11-15 — 전에는 늘 도발).
     마나 2 에 기술이 1 이라 한 턴에 **두 번** 문다 — 표식이 쌓이는 자원이 된다 */
  "사냥개":{hp:8,mana:2,owner:"오리온",race:"악마",
@@ -18444,7 +18446,7 @@ const SYNERGY=[
  {n:"정령",k:"종족",t:[{c:2,d:"정령 대원 배치 후, 모든 적에게 무작위 부정적인 효과 1개를 1씩 부여합니다."},{c:3,d:"정령 대원 배치 후, 모든 적에게 무작위 부정적인 효과 3개를 1씩 부여합니다."}]},
  {n:"망자",k:"종족",t:[{c:2,d:"습격 확률이 절반 감소합니다."}]},
  {n:"인간",k:"종족",t:[{c:2,d:"레벨 보상을 1회 새로고침할 수 있습니다."},{c:3,d:"레벨 보상을 2회 새로고침할 수 있습니다."}]},
- {n:"악마",k:"종족",t:[{c:2,d:"전투 시작 후, 소멸하는 [악마 하수인] 카드를 2장 얻습니다."},{c:3,d:"전투 시작 후, 소멸하는 [악마 하수인] 카드를 4장 얻습니다."}]},
+ {n:"악마",k:"종족",t:[{c:2,d:"전투 시작 후, 임시적인 [악마 하수인] 카드를 2장 얻습니다."},{c:3,d:"전투 시작 후, 임시적인 [악마 하수인] 카드를 4장 얻습니다."}]},
  {n:"기계",k:"종족",t:[{c:2,d:"내 턴이 끝난 후, 기계 대원들이 에너지 보호막을 2 얻습니다."},{c:3,d:"내 턴이 끝난 후, 기계 대원들이 에너지 보호막을 4 얻습니다."}]},
  /* 골렘 — 전투 시작 후 골렘을 짓는다. **파벨의 골렘 창조와 같은 길**이다 (사용자 2026-10-13) */
  {n:"골렘",k:"종족",t:[{c:2,d:"전투 시작 후, 골렘을 1개 창조합니다."},{c:3,d:"전투 시작 후, 골렘을 2개 창조합니다."}]}
@@ -18790,9 +18792,9 @@ function applySynergy(){
   if(B&&run.heroes) run.heroes.forEach(taintSync);   /* 균열 · 오염된 피부 — 조합이 바뀌었을 수도 있으니 바로 맞춘다 */
   /* 음악가 3 — 음악가 대원에게 메아리 */
   if(has("음악가",3)){ each("음악가",h=>{ h.echo=1 }); say("음악가 — 음악가 대원들에게 메아리","t1"); lit.push("음악가") }
-  /* 악마 2 · 3 — 소멸 악마 하수인 카드 2 · 4장 */
+  /* 악마 2 · 3 — 임시 악마 하수인 카드 2 · 4장 */
   if(has("악마",2)&&B&&B.hand){ const n=(has("악마",3)?4:2)+synUp("악마"); for(let k=0;k<n;k++) handAdd({type:"summon",name:"악마 하수인",gone:1});
-    say(`악마 — 소멸 악마 하수인 카드 ${n}장`,"t1"); lit.push("악마") }
+    say(`악마 — 임시적인 악마 하수인 카드 ${n}장`,"t1"); lit.push("악마") }
   /* 골렘 2 · 3 — 전투 시작 후 골렘을 1 · 2개 창조 (사용자 2026-10-13 : 「파벨의 골렘 창조와 동일」).
      ⚠️ 짓는 길은 golemStart 하나다 — 규칙 하나는 함수 하나. 부속 목록(tag.golemAdd)도 그 대원 것을 쓴다.
      ⚠️ 파벨이 있으면 파벨이 짓는다 — 보상(양손 작업 · 보호막 창조 …)이 그 대원에게 달려 있기 때문이다.
@@ -20042,7 +20044,7 @@ const HERO_REWARDS={
     h=>h.tag.gunCf=(h.tag.gunCf||0)+4,0.4),
   R("탄알 장전 강화","하급","탄알 장전의 보호력 계수가 영구히 3% 증가합니다.",
     (h,rn)=>addMod(h,"탄알 장전","cf_def",3,rn),0.4),
-  R("연막 주머니","하급","연막탄을 사용한 후, 소멸하는 섬광이 담긴 병을 1장 가져옵니다.\n*[연막탄] 기술이 없을 때 등장하지 않음",
+  R("연막 주머니","하급","연막탄을 사용한 후, 임시적인 섬광이 담긴 병을 1장 가져옵니다.\n*[연막탄] 기술이 없을 때 등장하지 않음",
     h=>h.tag.smokeCard=(h.tag.smokeCard||0)+1),
   R("전리품 사냥꾼 강화","하급","전리품 사냥꾼으로 얻을 수 있는 금화량이 1 늘어납니다.",
     h=>h.tag.goldPlus=(h.tag.goldPlus||0)+1),
@@ -20066,7 +20068,7 @@ const HERO_REWARDS={
     h=>{ run.backAlley=(run.backAlley||0)+1 }),
   R("부착: 반동 패드","하급","데린저가 무기를 사용한 후, 보호막을 1 얻습니다.",
     h=>h.tag.shotShield=(h.tag.shotShield||0)+1,0.5),
-  R("야전신발","하급","전투 시작 후, 소멸하는 간이 신발을 2장 얻습니다. 이번 원정 동안 데린저가 이동한 후 추진력을 1 얻습니다.",
+  R("야전신발","하급","전투 시작 후, 임시적인 간이 신발을 2장 얻습니다. 이번 원정 동안 데린저가 이동한 후 추진력을 1 얻습니다.",
     h=>{ h.tag.startShoes=(h.tag.startShoes||0)+2; h.tag.moveMom=(h.tag.moveMom||0)+1 }),
   R("부착: 개머리판","하급","내 턴이 끝날 때, 추진력을 2 소모하고 내 다음 무기 피해량이 1 증가합니다.",
     h=>h.tag.endMomGun=(h.tag.endMomGun||0)+1),
@@ -22045,7 +22047,7 @@ IT("벌목도","특수",null,0,null,{echoCut:1},
  IT("미믹의 이빨","특수",null,0,null,{mimicTooth:20},
    "소환물이 아닌 적을 처치한 후, 20% 확률로 금화를 1 얻습니다."),
  IT("사기꾼의 패","특수",null,0,null,{cheatCard:1},
-   "라운드 시작 후 무작위 소멸 상점 카드를 얻습니다."),
+   "라운드 시작 후 임시적인 무작위 상점 카드를 얻습니다."),
  /* 남은 횟수는 그 장신구 한 개에 붙는다(it.left) — 줄 때 사본을 준다 (evItem) */
  IT("고대의 펜던트","특수",null,0,null,{pendant:2},
    "정예 전투에서 승리하면, 이 장신구를 장착한 대원이 상급 강화 묶음을 1개 얻습니다. (남은 횟수 2/2)")
@@ -22175,7 +22177,7 @@ function lvIc(){ const u=(typeof ICON_PNG!=="undefined")&&ICON_PNG[LV_ICON_KEY];
 function cfType(type){
   return String(type||"").replace(/ 카드$/,"") }   /* 왼쪽 위는 카드 종류만 — 특성은 오른쪽 아래 칸(cfSlots)에 (사용자 2026-12-29) */
 /* 카드 틀 — 위 오른쪽 상자에 무게, 아래 두 칸은 왼쪽 체력 · 오른쪽 마나 (받은 틀 그림의 자리).
-   아래 칸이 비면 왼쪽에 보유 수, 오른쪽에 소멸 (사용자 2026-11-30 그림 · 2026-12-01 「무게와 보유 수량 위치를 서로 바꿔」).
+   아래 칸이 비면 왼쪽에 보유 수, 오른쪽에 임시 (사용자 2026-11-30 그림 · 2026-12-01 「무게와 보유 수량 위치를 서로 바꿔」).
    보유 수 딱지는 `.cc-own` 그대로 둔다 — 카드가 날아와 번쩍이는 것(effects.js)과 그물이 그 이름을 찾는다.
    한 고데에서 짓는다 — 손패 카드(battle.js)도 같은 것을 부른다 */
 function cfWeight(nm){
@@ -22185,10 +22187,10 @@ function cfWeight(nm){
   return `<span class="cc-wt kw" data-kw="무게" data-tip="전투 배낭에서 차지하는 무게 입니다. 배낭 한도는 ${cap} 입니다.">${u?`<img src="${u}" alt="" draggable="false">`:"무게 "}${w}</span>` }
 /* own : {t:"3/10", tip:"…"} — 보유 수. 아래 왼쪽이 차 있으면(소환물 · 대원) 위 상자로 간다 */
 const cfOwn=(o,cls)=>o?`<span class="cc-own ${cls||""} kw" data-kw="보유" data-tip="${esc(o.tip||"")}">${o.t}</span>`:"";
-/* 오른쪽 아래는 카드 특성(소멸)만 — 소환물의 마나는 체력 옆 왼쪽 칸에 같이 선다. 대원 카드(hero)만 마나가 오른쪽 그대로 (사용자 2026-12-29) */
+/* 오른쪽 아래는 카드 특성(임시)만 — 소환물의 마나는 체력 옆 왼쪽 칸에 같이 선다. 대원 카드(hero)만 마나가 오른쪽 그대로 (사용자 2026-12-29) */
 function cfSlots(L,R,gone,own,hero){
   const l=(L||cfOwn(own,"cnt"))+(hero?"":R||"");
-  const r=hero?R:(gone?`<span class="gn">소멸</span>`:"");
+  const r=hero?R:(gone?`<span class="gn">임시</span>`:"");
   return (l||r)?`<div class="cc-st${L&&R&&!hero?" duo":""}">${l}${r}</div>`:"" }
 function cfTop(nm,L,own){ return cfWeight(nm)+(L&&own?cfOwn(own,"top"):"") }
 function cardCard(nm,have,open){
@@ -34711,7 +34713,7 @@ function handAddCard(nm,opt,n){
   if(!L){ if(typeof say==="function") say(`${nm} 카드를 찾지 못했습니다.`,"t2"); return false }
   const want=Math.max(1,n||1);
   const o=Object.assign({},opt||{});
-  /* 이미 손에 있는 같은 카드 — 쌓기만 한다 (소멸 여부 · 임자가 같아야 한 장이다) */
+  /* 이미 손에 있는 같은 카드 — 쌓기만 한다 (임시 여부 · 임자가 같아야 한 장이다) */
   const have=(typeof B!=="undefined"&&B?[...(B.hand||[]),...(B.handQueue||[])]:[]).find(c=>c&&c.type==="item"&&c.name===nm&&!c.stock
     &&!!c.gone===!!o.gone&&(c.by||null)===(o.by||null));
   if(have){
@@ -34728,7 +34730,7 @@ function handPack(cards=B.hand){
     if(c.type==="hero")   return {t:"hero",n:c.hero.name};
     if(c.type==="summon") return {t:"summon",n:c.name,gone:c.gone?1:0,stock:c.stock||null,mat:c.mat||null,soul:c.soul||null};
     if(c.type==="part") return {t:"part",n:c.name,kind:c.kind,part:c.part,d:c.d,gone:c.gone?1:0};
-    if(c.gone&&!c.stock&&CARD_LIB[c.name]) return {t:"gone",n:c.name,cnt:c.n||1,by:c.by||null};   /* 소멸 카드 (감시 · 사기꾼의 패) — 전에는 방어구로 되살아났다 */
+    if(c.gone&&!c.stock&&CARD_LIB[c.name]) return {t:"gone",n:c.name,cnt:c.n||1,by:c.by||null};   /* 임시 카드 (감시 · 사기꾼의 패) — 전에는 방어구로 되살아났다 */
     if(c.stock)           return {t:"stock",n:c.stock,d:c.d};
     return {t:"armor",n:c.name,d:c.d,by:c.by||null,cnt:c.n||1};   /* giveArmor 로 들어온 방어구 (쌓인 장수까지) */
   });
@@ -34906,6 +34908,7 @@ const GAME_VER="0.8";   /* 0.8 — 대체 막(고철의 무덤 · 광기의 투�
 /* 업데이트 기록 — 타이틀 오른쪽 패널. 새 줄은 배포 때 tools/changelog-add.py 가 맨 앞에 더한다 (메시지 앞에 ★ 를 두면 중요 표시).
    옛 기록은 pages 저장소의 배포 커밋에서 뽑았다 (2026-09-16). 판이 바뀐 첫 빌드는 저절로 중요 */
 const CHANGELOG=[
+ {"b": 573, "v": "0.8", "d": "2026-12-29", "t": "카드 특성 「소멸」이 「임시」로 바뀌었습니다", "big": 0},
  {"b": 572, "v": "0.8", "d": "2026-12-29", "t": "대원 기술 창과 기술 설명창이 새 디자인으로 바뀌었습니다", "big": 0},
  {"b": 571, "v": "0.8", "d": "2026-12-29", "t": "적 상세 창을 처음 열 때 테두리가 잠깐 비어 보이던 것을 고침", "big": 0},
  {"b": 570, "v": "0.8", "d": "2026-12-29", "t": "「소멸성」이 「소멸」로 바뀌고, 카드 왼쪽 위에는 종류만, 오른쪽 아래에는 특성만 나옵니다", "big": 0},
@@ -36671,7 +36674,7 @@ const CHANGELOG=[
  {"b": 2, "v": "0.1", "d": "2026-09-07", "t": "필드 격자 맵, 시간/일차/오염도, 주둔지, 상점/미지의 구역 UI, 보상 36종, 디버프 시스템", "big": 0},
  {"b": 1, "v": "0.1", "d": "2026-09-07", "t": "균열 전투 프로토타입 첫 배포", "big": 1},
 ];
-const BUILD_NO=572;
+const BUILD_NO=573;
 const UI_TXT={
   title:"균 열",
   sub:"갈라진 세상을 닫으러 간다",
@@ -37418,7 +37421,7 @@ const TXT_STALE={
  "common:하급:사냥 수첩": [
   "퀘스트: 적 20회 처치\n보상: 무작위 보상"
  ],
- /* 야전신발 — 소멸이라고 적는다 (사용자 2026-10-16) */
+ /* 야전신발 — 임시라고 적는다 (사용자 2026-10-16) */
  "hr:데린저:야전신발": [
   "전투 시작 후, 간이 신발을 2장 얻습니다. 이번 원정 동안 데린저가 이동한 후 추진력을 1 얻습니다."
  ],
@@ -43895,7 +43898,7 @@ function fleeBattle(toCamp,msg){
 }
 /* 카드의 곁들이 — 기획 노트의 카드 탭에서 옮겨 적었다.
    갈래는 SUMMONS 에 있으면 소환물, 아니면 전투.
-   src 는 어디서 얻는가, gone 은 그 판이 끝나면 사라지는가(소멸). */
+   src 는 어디서 얻는가, gone 은 그 판이 끝나면 사라지는가(임시). */
 /* ═══ 전투 배낭 (사용자 2026-11-30) ═══
    전투에 챙겨 갈 수 있는 카드를 담는 곣. 무게의 합이 한도(BELT_CAP)를 넘지 못한다.
    ★ 값은 이 표 한 곳 — 화면도 도감도 `cardW` 로 읽는다.
@@ -43927,8 +43930,8 @@ const CARD_META={
  "역병 지대":{src:"인비디아",gone:1}
 };
 const CARD_LIB={
- /* 첨탑 관리자가 끼워 넣는 카드 — 소멸. 쓰면 아군에게 기절 (사용자 2026-09-15) */
- "감시":{d:"소멸. 손패에 들고 있으면 내 턴이 끝날 때 무작위 대원이 피해를 5 받습니다. 아군 대원에게 기절을 1 부여합니다.",heroOnly:1,   /* 대원에게만 — 소환물 X (사용자 2026-10-05) */
+ /* 첨탑 관리자가 끼워 넣는 카드 — 임시. 쓰면 아군에게 기절 (사용자 2026-09-15) */
+ "감시":{d:"임시. 손패에 들고 있으면 내 턴이 끝날 때 무작위 대원이 피해를 5 받습니다. 아군 대원에게 기절을 1 부여합니다.",heroOnly:1,   /* 대원에게만 — 소환물 X (사용자 2026-10-05) */
    use:a=>{ if(a.isMin){ say("감시는 대원에게만 낼 수 있습니다.","t2"); return "keep" }
      /* 기절은 addDeb 한 곳으로 — **부정 보호막이 걷어낼 수 있어야 한다** (사용자 2026-10-12).
         전에는 a.deb.stun 을 손으로 적어 addDeb 안의 negCut 을 지나가지 않았다.
@@ -44060,8 +44063,8 @@ const CARD_LIB={
             fx({side:"mine",slot:a.slot,s:"buffup",ring:"#e0c85a",txt:"모든 능력치 +6",cls:"buf",gap:80});
             say(`각성초 — ${a.name} 이번 턴에만 모든 추가 능력치 +6`,"t2") }}
 };
-/* 사기꾼의 패가 라운드마다 하나씩 끼워 넣는 소멸 카드 — **상점이 파는 카드 그대로**
-   (사용자 2026-10-14 : 「무작위 소멸 상점 카드」. 위장 망토와 귀환서까지 넣기로 못박았다).
+/* 사기꾼의 패가 라운드마다 하나씩 끼워 넣는 임시 카드 — **상점이 파는 카드 그대로**
+   (사용자 2026-10-14 : 「무작위 임시 상점 카드」. 위장 망토와 귀환서까지 넣기로 못박았다).
    ⚠️ 표를 손으로 베끼지 않는다 — SHOP_STOCK 에 카드가 늘면 저절로 따라온다.
       SHOP_STOCK 이 이 아래에 있어 **부를 때** 읽는 함수로 둔다 */
 const cheatCards=()=>SHOP_STOCK.filter(x=>x.k==="card"&&x.card&&CARD_LIB[x.card]).map(x=>x.card);
@@ -44720,7 +44723,7 @@ const supOpen=n=>!!(SUPPLY[n]&&(!SUPPLY[n].lock||(run&&run.supOpen&&run.supOpen[
 const supCardName=(n,lv)=>`${n} ${SUP_ROMAN[lv]||lv}`;
 const supVal=(n,lv)=>SUPPLY[n].v[Math.max(0,Math.min(4,lv-1))];
 const supDesc=(n,lv)=>SUPPLY[n].d(supVal(n,lv),lv);
-/* 손패 카드 — 이름마다 한 장씩 CARD_LIB 에 세운다 (해적 방패 Ⅰ … Ⅴ). 소멸 — 쓰면 끝 */
+/* 손패 카드 — 이름마다 한 장씩 CARD_LIB 에 세운다 (해적 방패 Ⅰ … Ⅴ). 임시 — 쓰면 끝 */
 (function(){
   if(typeof CARD_LIB==="undefined") return;
   Object.keys(SUPPLY).forEach(n=>{ for(let lv=1;lv<=5;lv++){
@@ -46563,7 +46566,7 @@ const monteIs=h=>!!(h&&h.name===MONTE);
 const monteHero=()=>(typeof run!=="undefined"&&run&&run.heroes||[]).find(monteIs)||null;
 const MONTE_DECK0=["클로버","스페이드","하트","다이아몬드","조커"];
 const MONTE_JACKPOT=0.07, MONTE_BLEED=0.77, MONTE_777=7, MONTE_777_GOLD=7, MONTE_UP=0.7, MONTE_UP_RATE=0.07, MONTE_UP_DIST=7;
-/* 몬테의 덱 카드 — 글은 사용자가 준 그대로 (2026-11-25 · 추가 여섯 2026-12-04). 소멸.
+/* 몬테의 덱 카드 — 글은 사용자가 준 그대로 (2026-11-25 · 추가 여섯 2026-12-04). 임시.
    v 가 있으면 숫자가 산다 — 보상(스페이드 강화 …) · 플러시 몫이 얹힌 값으로 글이 바뀐다 */
 const MONTE_CARDS={
   "스페이드":  {tg:"foe", v:6,d:v=>`적에게 피해를 ${v} 줍니다.`},
@@ -50714,7 +50717,7 @@ function startBattle(kind,pinned){
     BSNAP=null;
     try{ BSNAP={kind:kind,run:JSON.stringify(run)} }catch(e){ BSNAP=null }
   }
-  /* 소멸 카드(gone) — 라운드 사이에는 남긴다. 전투(칸)가 끝나면 손패가 다시 짜이며 사라진다 (사용자 2026-09-15) */
+  /* 임시 카드(gone) — 라운드 사이에는 남긴다. 전투(칸)가 끝나면 손패가 다시 짜이며 사라진다 (사용자 2026-09-15) */
   const prevGone=(!pinned&&B&&B.hand&&run.dun&&run.dun.wave>1)?[...B.hand,...(B.handQueue||[])].filter(c=>c.gone&&c.type!=="hero"):[];
   B={kind,turn:1,over:0,log:[],hand:[],handOpen:false,handQueue:[],units:[],foes:[],drag:null,pick:null,pickN:0};
   if(!(run.dun&&run.dun.wave>1)){ run.heroes.forEach(h=>{ h._lvB=h.lv; h.homeSlot=0 }); if(typeof rsSnap==="function") rsSnap() }   /* 결과 양피지가 견줄 값 (2026-12-22) */   /* homeSlot — 이 전투에서 처음 배치한 자리, 새 전투마다 비운다 */   /* 이 전투를 시작할 때의 레벨 — 기술 잠금은 이것으로 (skLv) */
@@ -50892,7 +50895,7 @@ function startBattle(kind,pinned){
   { const n=run.heroes.filter(h=>!h.down).reduce((a,h)=>a+itemBt(h,"cheatCard"),0), got=[];   /* 사기꾼의 패 (2026-10-05) */
     for(let i=0;i<n;i++){ const P=cheatCards(); if(!P.length) break; const nm=rnd(P); got.push(nm);
       handAdd(CARD_LIB[nm].summon?{type:"summon",name:nm,gone:1}:{type:"item",name:nm,d:CARD_LIB[nm].d,use:CARD_LIB[nm].use,foe:CARD_LIB[nm].foe,gone:1}) }   /* foe — 불덩이를 아군에게 던지던 것 (점검 2026-10-07) */
-    if(got.length){ say(`사기꾼의 패 — 소멸 카드 ${got.join(", ")}`,"t2");
+    if(got.length){ say(`사기꾼의 패 — 임시 카드 ${got.join(", ")}`,"t2");
       /* 카드를 얻는 순간 (사용자 2026-10-13). 묶음 : 「카드 UI 위, 툴팁 아래」 · 80/80/80/90/90/100/110/140 */
       setTimeout(cheatCardFX,60) } }
   /* 콜로서스 — 바닥이 울리며 오른쪽에서 머리가 들어온다. 우두머리 알림(bossCard 2.9초)이 걷힐 무렵 (사용자 2026-10-07) */
@@ -57084,7 +57087,7 @@ function drawBattle(app){
     const S=(c.type==="summon")?SUMMONS[c.name]:null;
     const key=c.stock||c.name;                       /* 쌓아 둔 카드는 밑동 이름으로 본다 */
     const nm=hero?hero.name:c.name;
-    /* 소멸 — 이 카드만(c.gone : 차원문에서 나온 하수인 따위) 이거나 카드 종류가 소멸. 「적 대상」 표는 뺐다 (사용자 2026-12-29) */
+    /* 임시 — 이 카드만(c.gone : 차원문에서 나온 하수인 따위) 이거나 카드 종류가 임시. 「적 대상」 표는 뺐다 (사용자 2026-12-29) */
     const gone=!hero&&(!!c.gone||(c.type==="item"&&!!(CARD_META[key]||{}).gone));
     const art=hero?faceArt(hero.name):(c.type==="summon"?figure(c.name):cardArt(c.name));   /* 소환물 외형은 주인 대원이 파티에 있을 때만 (skinOwnerIn) — 폭식의 군주로 할 땐 카드도 바뀌어도 된다 (사용자 2026-10-04) */   /* 대원 카드는 정면 얼굴 (사용자 2026-09-30) */
     const type=hero?CARD_TYPE_W.hero:(c.type==="summon"?CARD_TYPE_W.summon:esc(cardKind(c.name))+" "+CARD_TYPE_W.card);
@@ -59603,7 +59606,7 @@ function onSummon(h){
   if(h.name==="데린저"&&t.startShoes){
     /* 도착 연출이 없는 지급에는 arrive를 달지 않는다. 첫 턴부터 보이고 잡혀야 한다. */
     handAddCard("간이 신발",{gone:1},t.startShoes);
-    say(`야전신발 — 소멸 간이 신발 ${t.startShoes}장`,"t2");
+    say(`야전신발 — 임시적인 간이 신발 ${t.startShoes}장`,"t2");
   }
   if(run.stimOn&&!run.sandbox){ const v=run.stimOn;   /* 각성제 */
     bumpTmp(h,"atk",v); bumpTmp(h,"mag",v); bumpTmp(h,"def",v);
@@ -60032,9 +60035,9 @@ function cardAnchor(slot){
   const L=onField().slice().sort((a,b)=>b.slot-a.slot);
   return L[0]||{slot:slot,name:"",hp:0,isAnchor:1};
 }
-/* 소멸 카드인가 — 이 카드만(c.gone) 이거나 카드 종류가 소멸 */
+/* 임시 카드인가 — 이 카드만(c.gone) 이거나 카드 종류가 임시 */
 function cardGone(c){ return !!c&&c.type!=="hero"&&(!!c.gone||!!(CARD_META[c.stock||c.name]||{}).gone) }
-/* 소멸 카드를 낸 자리 — 보랏빛 고리와 가루가 피어올라 흩어진다 (사용자 2026-10-06) */
+/* 임시 카드를 낸 자리 — 보랏빛 고리와 가루가 피어올라 흩어진다 (사용자 2026-10-06) */
 function goneFX(side,slot){
   const p=ctrOf(side,slot); if(!p) return;
   at(spawn('<div class="ring" style="border-color:#b07cff"></div>'),p);
@@ -64364,7 +64367,7 @@ function runEffect0(h,i,s,target){
     const side=target<0?"mine":"foe", slot=Math.abs(target);
     const ex=B.portals.find(p=>p.side===side&&p.slot===slot);
     if(ex){
-      /* 리메이크 (사용자 2026-09-15) — 차원문을 닫고, 손패에 소멸 [악마 하수인] 카드 한 장.
+      /* 리메이크 (사용자 2026-09-15) — 차원문을 닫고, 손패에 임시 [악마 하수인] 카드 한 장.
          보유 카드(run.cards)에는 넣지 않는다 — 이 전투가 끝나면 사라진다. 보상으로 얻은 것은 여느 카드처럼 남는다. */
       const cn=impCardName();
       B.portals.splice(B.portals.indexOf(ex),1);
