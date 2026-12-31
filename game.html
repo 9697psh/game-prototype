@@ -8342,6 +8342,12 @@ body:has(.sdh:hover) #sdpeek{display:none}
 /* 점검 판 (?deck=1) */
 .sandbar.sandbar-new#sdbar{left:12px;top:104px;bottom:auto;width:330px;box-sizing:border-box;padding:7px 9px;gap:5px} #sdbar .sandbar-label{flex-basis:100%} #sdbar button{font-size:12px;padding:4px 8px} #sdbar button.on{color:#ffe1a0;border-color:#c99a4a} #sdbar>i{flex-basis:100%;height:0}
 #sdbar .sdrw{flex-basis:100%;display:grid;gap:4px} #sdbar .sdrw button{text-align:left}
+/* 카드 고르기 — 덱이나 손의 기술 카드 (창조자의 설계도, 풍향 재기) */
+.golempick.sdtake{width:min(1240px,96vw)} .golempick.sdtake .gpcards{--z:1.25;flex-wrap:wrap;justify-content:center;align-items:center;gap:22px} .golempick.sdtake.many .gpcards{--z:.94;gap:12px 18px}
+.golempick.sdtake .gpcard{width:calc(160px*var(--z));height:calc(252px*var(--z));box-sizing:border-box;padding:0;border:0;background:none;box-shadow:none} .golempick.sdtake .gpcard .sdcard{transition:transform .12s,filter .12s}
+.golempick.sdtake .gpcard .ccard.cf{transform:scale(var(--z));top:calc(14px*var(--z))} .golempick.sdtake .gpcard:hover .ccard.cf{transform:scale(calc(var(--z)*1.04)) translateY(-4px)}
+.golempick.sdtake .gpcard:hover .sdcard{transform:scale(1.04) translateY(-4px);filter:drop-shadow(0 8px 14px #0009) drop-shadow(0 0 10px #c9a2278c)}
+.golempick.sdtake .cc-st .sdow{position:absolute;left:8.8%;top:0;width:35.7%;height:100%;display:flex;align-items:center;justify-content:center;color:#3a2a1a}
 /* ═══ 기술 카드 — 덱과 대기소, 펼쳐보기, 나는 카드 (수형님 2026-12-31, 받은 시안 previews/skill-card/flow) — 미리보기에서만 쓴다 ═══
    받은 그림 : skill-deck-pocket 가죽 주머니 · closed 닫힌 덮개 · socket 청동 받침 · back-naikos 뒷면 · spark 금빛 한 톨 (tools/skill-card-art.py)
    받침과 창의 윗줄이 한 줄로 이어진다 — 받침의 아래 몰딩은 가려서 겹치지 않는다 */
@@ -18712,6 +18718,7 @@ function golemPlaced(m){
   setTimeout(()=>golemDropFX(m.slot),30);   /* 칸이 그려진 뒤에 떨군다 */
   const h=(run.heroes||[]).find(x=>x.name==="파벨"); if(!h||!h.tag) return;
   const T=h.tag;
+  sdPlate(h,m);   /* 기술 카드 「보강 판금」 */
   if(T.golemHp){ m.maxHp+=T.golemHp; m.hp+=T.golemHp;
     say(`골렘의 심장 — ${m.name} 최대 체력 +${T.golemHp}`,"t2") }
   if(T.golemAtk){ m.atk+=T.golemAtk; say(`돌파편 — ${m.name} 공격력 +${T.golemAtk}`,"t2") }
@@ -35822,6 +35829,7 @@ const GAME_VER="0.8";   /* 0.8 — 대체 막(고철의 무덤 · 광기의 투�
 /* 업데이트 기록 — 타이틀 오른쪽 패널. 새 줄은 배포 때 tools/changelog-add.py 가 맨 앞에 더한다 (메시지 앞에 ★ 를 두면 중요 표시).
    옛 기록은 pages 저장소의 배포 커밋에서 뽑았다 (2026-09-16). 판이 바뀐 첫 빌드는 저절로 중요 */
 const CHANGELOG=[
+ {"b": 575, "v": "0.8", "d": "2027-01-01", "t": "기술 카드 : 대원 열다섯의 기본 덱", "big": 0},
  {"b": 574, "v": "0.8", "d": "2026-12-31", "t": "나이코스가 자기 덱의 기술 카드로 싸웁니다. 정령숲 적 15종의 그림과 전투 연출을 새로 바꿨습니다", "big": 1},
  {"b": 573, "v": "0.8", "d": "2026-12-29", "t": "카드 특성 「소멸」이 「임시」로 바뀌었습니다", "big": 0},
  {"b": 572, "v": "0.8", "d": "2026-12-29", "t": "대원 기술 창과 기술 설명창이 새 디자인으로 바뀌었습니다", "big": 0},
@@ -37589,7 +37597,7 @@ const CHANGELOG=[
  {"b": 2, "v": "0.1", "d": "2026-09-07", "t": "필드 격자 맵, 시간/일차/오염도, 주둔지, 상점/미지의 구역 UI, 보상 36종, 디버프 시스템", "big": 0},
  {"b": 1, "v": "0.1", "d": "2026-09-07", "t": "균열 전투 프로토타입 첫 배포", "big": 1},
 ];
-const BUILD_NO=574;
+const BUILD_NO=575;
 const UI_TXT={
   title:"균 열",
   sub:"갈라진 세상을 닫으러 간다",
@@ -43596,6 +43604,7 @@ function winTaintAmount(d){
 }
 function dungeonCleared(){
   if(run&&run.oilDefDn) run.oilDefDn=0;   /* 폐유 — 그 한 전투만 (2026-10-21) */
+  sdBattleOff();   /* 기술 카드 — 적용해 둔 몫을 걷는다 */
   srcAnalysisOff();   /* 원천 분석 — 이번 전투 동안만 (노트 17-4) */
   /* 파수꾼의 시험 · 폐품 처리 — **4라운드 이상 일반 전투**를 이겼을 때만 (사용자 2026-12-01 : 라운드가 2~8 이 되어 3 은 거의 다였다) */
   { const d0=run.dun||{};
@@ -45878,7 +45887,7 @@ function pirateCall(){
    그래도 그 자리에 적이 서 있으면 배는 서지 못한다. 배는 저주받은 성벽과 같은 길(B.foes 의 isPhantom · wallFoe)로 서고,
    부서지면 잔해 없이 사라지며 1단계 물자 한 장을 손패로 준다 (obolShipDown — hurt 가 부른다) */
 const OBOL_SHIP_HP=15;
-function obolWreck(h,f,slot){
+function obolWreck(h,f,slot,s){
   const live=!!(f&&f.alive), sl=live?f.slot:slot;
   if(!(sl>=1&&sl<=SLOTS)) return;
   if(!live&&foeBlock(sl)) return;   /* 빈 칸에 쓸 때 — 잔해 · 다른 몸이 있으면 못 선다 (doSkill 이 먼저 막는다) */
@@ -45904,6 +45913,8 @@ function obolWreck(h,f,slot){
   { const v=(h.tag&&h.tag.bowHit)||0;   /* 뱃머리 충격 — 좌초할 때 모든 적에게 */
     if(v){ say(`뱃머리 충격 — 모든 적에게 피해 ${v}`,"t1");
       B.foes.filter(x=>x.alive&&!x.isPhantom).forEach(x=>{ fx({side:"foe",slot:x.slot,ring:"#5fd8cf",gap:0}); asSrc(h,()=>hurt(x,v,"뱃머리 충격","boom")) }) } }
+  { const v=sdAdd(h,s,"wave"), L=v?B.foes.filter(x=>x.alive&&x!==ship&&Math.abs(x.slot-sl)===1):[];   /* 기술 카드 「거센 파도」 */
+    if(L.length){ say(`거센 파도 — 유령선 양옆의 적에게 피해 ${v}`,"t1"); L.forEach(x=>{ fx({side:"foe",slot:x.slot,ring:"#5fd8cf",gap:0}); asSrc(h,()=>hurt(x,v,"거센 파도","boom")) }) } }
   rollIntents();
 }
 /* 유령선이 주는 물자의 단계 — 기술 글은 1단계, 망자의 보물이 올린다. 죽음 효과 글(obolShipPas)과 같은 셈 */
@@ -45983,6 +45994,7 @@ function obolShipUp(n,why){
 }
 /* 물자 카드를 낸 뒤 — 숙련된 갑판장 · 미끼 물자 */
 function obolSupAfter(){
+  sdSupUsed();   /* 기술 카드 「뱃노래」 — 이번 턴에 낸 물자 수 */
   const o=obolHero(); if(!o||!o.tag) return;
   if(o.tag.supShield&&o.slot>0&&o.hp>0){ addShield(o,o.tag.supShield);
     fx({side:"mine",slot:o.slot,s:"shield",txt:"+"+o.tag.supShield,cls:"shd",gap:40}); say(`숙련된 갑판장 — ${o.name} 보호막 +${o.tag.supShield}`,"t2") }
@@ -47209,7 +47221,7 @@ function pebbleSwingCrit(h,s,f){
 /* 휘두르기 한 번 — 모든 적에게 피해 · 준 만큼 이번 적 차례 피해 감소 · 1칸 밀침 · 거인의 팔 */
 const PB_FX_SLOW=1.6;   /* 페블 이펙트 띠를 받은 빠르기보다 느리게 (사용자 2026-11-02 「전체적으로 너무 빨리 지나감」) — 큐의 때도 이것으로 맞춘다 */
 function pebbleSwingOnce(h,s){
-  const T=pbT(h), v=(s.dmg||0)+mod(s,"dmg")+cfDmg(h,s);
+  const T=pbT(h), v=(s.dmg||0)+mod(s,"dmg")+cfDmg(h,s)+sdDmgAdd(h,s,null);
   const L=B.foes.filter(f=>f.alive);
   /* 옆 휘두르기 띠 8칸 — 3칸째 끝(290ms)에 닿는다. 궤적은 220ms 에, 적마다 타격 섬광 */
   if(pbFxOn()&&h.slot>0){ const sl=h.slot;
@@ -47708,7 +47720,7 @@ function monteSpin(p){
 }
 function monteRoulette(h,s){
   const T=h.tag||{};
-  let r=monteSpin(monteJpRate(h));
+  let r=sdAdd(h,s,"rig")?[5,5,5]:monteSpin(monteJpRate(h));   /* 기술 카드 「조작」 */
   if(T.mtReroll&&!(r[0]===7&&r[1]===7&&r[2]===7)){   /* 추가 기회 — 가장 낮은 숫자를 한 번 더 */
     let k=0; r.forEach((x,i)=>{ if(x<r[k]) k=i });
     const was=r[k]; r=r.slice(); r[k]=Math.floor(Math.random()*10);
@@ -47875,7 +47887,9 @@ function monteDown(t){
    ── 상태 h.sdk ── (전투마다 새로. 라운드가 바뀌면 소멸한 것만 빼고 다시 섞는다)
      deck · hand · wait(대기소) · out(소멸)   카드 {id,k,left}
      cells[기술]                              홈 {k,id,used} — 빈 홈은 적지 않는다
-     next {dmg,free}                          「다음 베기」 — 쓸 때까지, 그 라운드 동안
+     next {dmg,free,f,any}                    다음에 쓸 1번 기술(dmg · free), 다음에 쓸 기술 자리(f), 다음에 쓸 아무 기술(any). 그 라운드 동안
+     tg   지금 h.tag 에 얹어 둔 몫 (sdTagSync)    pre  값을 치르기 전의 탄알과 체력 (sdPre)    mv  이번 턴에 옮긴 횟수
+     soon 다음 턴 첫 기술 · prone 엎드리기 · thin 옅은 안개 · back 다시 선 전장 · plate 보강 판금 · sup 이번 턴에 낸 물자
    ── 셈 ──
      sdNow(h,s)  이번에 이 기술을 쓰면 쓰일 홈. 예고 · 기술 칸 숫자 · 실제가 모두 이것 하나를 본다
      쓰인 표시(sdSpend)는 doSkill 이 효과를 낸 **뒤에 한 번** — 불발이면 거기까지 오지 않는다. 화면은 셈을 바꾸지 않는다
@@ -47906,6 +47920,191 @@ const SD_CARDS={
  "항시 대비":{kind:"전투",tg:"self",armor:1,once:1,d:"무작위 방어구 카드를 얻습니다.",ic:"skillcard_naikos_always_ready"},
  "처세술":{kind:"기술",use:1,to:[1],nextFree:1,d:"다음 베기의 비용이 0이 됩니다.",ic:"skillcard_naikos_worldly_wisdom"},
  "잔혹한 일격":{kind:"기술",use:1,to:[3],execPlus:2,d:"승리의 일격으로 얻을 수 있는 베기의 추가 피해량이 2 증가합니다.",ic:"skillcard_naikos_cruel_strike"}};
+/* ═══ 대원별 기본 덱의 카드 (수형님 2027-01-01, 총괄 노트 systems-045) ═══
+   skill-deck.js 가 가운데에 끼워 넣는다. 카드 그림은 아직 없다 — 받기 전까지 적용할 기술의 아이콘이 뜬다 (skill-deck.js 화면 쪽 sdArt).
+   ── 기술 카드의 열쇠 ──
+     셈에 얹는 몫   dmg shield wheal weak eshield houndHeal evade (기술 칸 숫자에도 함께 뜬다) · half last mist (조건부 피해) · vs [조건,몫] (대상에 걸린 피해)
+     값             cut 비용 감소 · free 비용 0
+     tag            쓰기 전까지 그 대원의 보상 스위치(h.tag)에 얹어 두는 몫 (sdTagSync 가 얹고 걷는다)
+     쓴 뒤          sh 보호막 · heal 회복 · lose 체력 잃기 · draw 뽑기 · step 1칸 이동 · nextDmg nextFree · after(h,target,s,x,i)
+     나머지         그 기술의 자리에서 sdAdd 로 읽는다 (effect.js 와 대원 파일)
+     need(h)        적용할 수 없는 까닭
+   ── 전투 카드의 열쇠 ──
+     tg             self · ally(아군 대원) · unit(아군) · other(다른 아군) · min(아군 소환물) · golem · foe
+     why(h)         지금 쓸 수 없는 까닭 · tOk(u,h) 그 대상에게 쓸 수 없는 까닭 · act(h,u,c) 효과 · solo 반복해도 한 번 */
+Object.assign(SD_CARDS,{
+ /* 이라 */
+ "생살 찢기":{kind:"기술",use:1,to:[0],dmg:1,heal:1,d:"피해량이 1 증가합니다. 체력을 1 회복합니다."},
+ "굶주린 이빨":{kind:"기술",use:1,to:[0],half:4,d:"이라의 체력이 절반 이하라면 피해량이 4 증가합니다."},
+ "이 악물기":{kind:"기술",use:2,to:[1],shield:2,lose:1,d:"보호막량이 2 증가합니다. 체력을 1 잃습니다."},
+ "되묻기":{kind:"기술",use:1,to:[1],tag:{payShield:1},d:"충전 상태라면, 피해를 줄 때마다 보호막을 1 얻습니다."},
+ "거친 숨":{kind:"기술",use:1,to:[2],sh:3,d:"보호막을 3 얻습니다."},
+ "발톱 갈아놓기":{kind:"기술",use:1,to:[2],once:1,after:h=>{ h.sdk.soon=1 },d:"다음 턴에 처음 사용하는 이라의 기술 비용이 0이 됩니다."},
+ "멈추지 않는 발톱":{kind:"기술",use:1,to:[3],keep:1,once:1,free:1,d:"비용이 0이 됩니다."},
+ "피의 대가":{kind:"전투",tg:"self",once:1,act:h=>{ sdLose(h,5,"피의 대가"); if(h.hp>0){ h.mana+=1; say(`피의 대가 — ${h.name} 마나 +1`,"t2") } },d:"체력을 5 잃고, 마나를 1 얻습니다."},
+ "오래된 흉터":{kind:"전투",tg:"self",keep:1,why:h=>h.hp*2<=h.maxHp?"":"이라의 체력이 절반 이하일 때만 쓸 수 있습니다.",act:h=>sdDraw(h,2),d:"이라의 체력이 절반 이하라면 기술 카드를 2장 뽑습니다."},
+ /* 카제 */
+ "바람 가르기":{kind:"기술",use:2,to:[0],dmg:1,d:"피해량이 1 증가합니다."},
+ "흘러가기":{kind:"기술",use:1,to:[0],step:1,d:"공격한 뒤 1칸 이동합니다."},
+ "가벼운 발":{kind:"기술",use:2,to:[1],tag:{gustPlus:1},d:"다음 진선풍도의 피해량이 추가로 1 증가합니다."},
+ "방어의 바람":{kind:"기술",use:2,to:[1],sh:2,d:"보호막을 2 얻습니다."},
+ "되몰이 바람":{kind:"기술",use:1,to:[2],cut:1,d:"비용이 1 감소합니다."},
+ "고요한 눈":{kind:"기술",use:1,to:[2],once:1,noEvade:1,draw:3,d:"회피를 얻는 대신 기술 카드를 3장 뽑습니다."},
+ "깨어난 바람":{kind:"기술",use:1,to:[3],after:h=>{ h.sdk.next.f={0:1,2:1} },d:"진선풍도와 기류 흘리기의 비용이 다음 1회만 0이 됩니다."},
+ "바람의 눈":{kind:"전투",tg:"self",act:h=>sdDraw(h,sdMoves(h)>=2?2:1),d:"기술 카드를 1장 뽑습니다. 이번 턴에 2번 이상 이동했다면 1장 더 뽑습니다."},
+ "바람 두르기":{kind:"전투",tg:"self",why:h=>h.mom>0?"":"추진력이 없습니다.",act:h=>{ const v=h.mom; h.mom=0; sdShd(h,v,"바람 두르기") },d:"추진력을 모두 소모하고, 그만큼 보호막을 얻습니다."},
+ /* 굴라 */
+ "큰입":{kind:"기술",use:1,to:[0],dmg:3,d:"피해량이 3 증가합니다."},
+ "폭식가":{kind:"기술",use:1,to:[0],glut:2,d:"회복량의 2배만큼 보호막도 얻습니다."},
+ "공포스러운 차원문":{kind:"기술",use:1,to:[1],tag:{portalFear:1},d:"적 전장에 열면, 차원문 위의 대상에게 공포를 1 부여합니다."},
+ "빠른 소환":{kind:"기술",use:1,to:[1],once:1,impMore:1,d:"차원문을 닫으면 악마 하수인 카드를 1장 더 가져옵니다."},
+ "부푸는 배":{kind:"기술",use:1,to:[2],shield:4,d:"보호막량이 4 증가합니다."},
+ "가시 돋힌 피부":{kind:"기술",use:1,to:[2],thorn:3,d:"폭발하기 전까지 가시를 3 얻습니다."},
+ "배부른 섭취":{kind:"기술",use:1,to:[3],keep:1,fuseSh:4,d:"처치한 소환물 하나당 보호막을 4 얻습니다."},
+ "하수인 부르기":{kind:"전투",tg:"self",once:1,act:h=>{ const n=impCardName(); handAdd({type:"summon",name:n,gone:1}); say(`하수인 부르기 — ${n} 카드를 가져옵니다.`,"t2") },d:"임시적인 악마 하수인 카드를 1장 가져옵니다."},
+ "악마적 허용":{kind:"전투",once:1,tg:"min",act:(h,m)=>{ fx({side:"mine",slot:m.slot,art:"chomp",s:sfxOr(gulaSnd("씹어먹기"),"blunt"),txt:"처치",cls:"heal",gap:90}); m.echo=0; m.hp=0; unitDown(m); lifeAuraSync(); sdHeal(h,5,"악마적 허용") },d:"아군 소환물 하나를 처치하고, 굴라가 체력을 5 회복합니다."},
+ /* 헥토 */
+ "단단한 방패":{kind:"기술",use:2,to:[0],dmg:1,shield:1,d:"방패 막기의 보호막량이나 방패 밀치기의 피해량이 1 증가합니다."},
+ "든든한 방패":{kind:"기술",use:1,to:[0],after:(h,t,s,x)=>{ sdShd(h,2*x,"든든한 방패"); const a=allUnits().filter(u=>u!==h&&u.hp>0).sort((p,q)=>p.hp-q.hp)[0]; if(a) sdShd(a,2*x,"든든한 방패") },d:"헥토와 체력이 가장 낮은 다른 아군에게 보호막을 2 부여합니다."},
+ "심판의 무게":{kind:"기술",use:1,to:[1],aim:1,d:"대상을 선택할 수 있습니다."},
+ "굳센 정의":{kind:"기술",use:1,to:[1],once:1,justStun:1,d:"헥토의 보호막이 10 이상이라면 대상을 기절시킵니다."},
+ "선두 돌격":{kind:"기술",use:1,to:[2],after:(h,t,s,x)=>{ const f=nearestFoe(h); if(!f) return; const sl=f.slot; say(`선두 돌격 — ${f.name}에게 피해 ${6*x}`,"t2"); fx({side:"foe",slot:sl,fn:()=>hectoBashFX(sl,1),gap:420}); asSrc(h,()=>hurt(f,6*x,"선두 돌격","slash",0,0,1)) },d:"가장 가까운 적에게 피해를 6 줍니다."},
+ "등 뒤를 맡겨라":{kind:"기술",use:1,to:[2],after:(h,t,s,x)=>allUnits().filter(u=>u!==h&&u.hp>0&&Math.abs(u.slot-h.slot)===1).forEach(u=>sdShd(u,6*x,"등 뒤를 맡겨라")),d:"이동 후 거리 1 내의 아군에게 보호막을 6 부여합니다."},
+ "이중 성벽":{kind:"기술",use:1,to:[3],keep:1,once:1,wallMore:1,d:"성벽 카드를 1장 더 가져옵니다."},
+ "수호 맹세":{kind:"전투",tg:"other",act:(h,a)=>sdShd(a,5,"수호 맹세"),d:"다른 아군에게 보호막을 5 부여합니다."},
+ "진형 정비":{kind:"전투",tg:"ally",why:h=>onField().filter(a=>a.hp>0&&!a.isMin).length>1?"":"자리를 바꿀 다른 아군 대원이 없습니다.",tOk:a=>sdBound(a)?`${a.name}${jo(a.name,"eun")} 움직일 수 없습니다.`:"",act:(h,a)=>{ B.step={id:uid(a),from:a.slot,by:"진형 정비",spots:onField().filter(u=>u!==a&&u.hp>0&&!u.isMin).map(u=>u.slot)}; say(`진형 정비 — ${a.name}${jo(a.name,"gwa")} 자리를 바꿀 대원을 고르세요.`,"t1") },d:"아군 대원 둘의 자리를 서로 바꿉니다."},
+ "보호막 나누기":{kind:"전투",tg:"self",once:1,why:h=>!(h.shield>1)?"나눌 보호막이 없습니다.":allUnits().some(u=>u!==h&&u.hp>0)?"":"보호막을 받을 다른 아군이 없습니다.",act:h=>{ const L=allUnits().filter(u=>u!==h&&u.hp>0).sort((a,b)=>b.slot-a.slot), v=Math.floor(h.shield/2); h.shield-=v; say(`보호막 나누기 — ${h.name} 보호막 −${v}`,"t2"); L.forEach((u,i)=>{ const g=Math.floor(v/L.length)+(i<v%L.length?1:0); if(g) sdShd(u,g,"보호막 나누기") }) },d:"헥토의 보호막 절반을 다른 아군에게 나누어 부여합니다."},
+ /* 트리스탄 */
+ "먼 겨냥":{kind:"기술",use:2,to:[0],dmg:1,d:"피해량이 1 증가합니다."},
+ "조각난 화살":{kind:"기술",use:2,to:[0],tag:{splitShot:1},d:"가장 가까이 있는 적에게도 피해를 1 줍니다."},
+ "발목 강화":{kind:"기술",use:1,to:[1],once:1,step:1,d:"1칸 이동합니다."},
+ "깊이 박힌 화살":{kind:"기술",use:1,to:[2],dmg:4,d:"피해량이 4 증가합니다."},
+ "살점 파괴":{kind:"기술",use:1,to:[2,3],vs:["noShield",4],d:"대상에게 보호막이 없다면, 피해량이 4 증가합니다."},
+ "마지막 화살":{kind:"기술",use:1,to:[3],once:1,vs:["far",12],d:"대상이 가장 멀리 있는 적이라면 피해량이 12 증가합니다."},
+ "화살 고르기":{kind:"전투",tg:"self",why:h=>h.sdk.wait.length?"":"대기소에 카드가 없습니다.",act:h=>{ const W=h.sdk.wait, c=W.splice(Math.floor(Math.random()*W.length),1)[0]; sdToHand(h,c); say(`화살 고르기 — ${sdN(c.k)} 카드를 가져옵니다.`,"t2") },d:"대기소에서 무작위 카드를 1장 가져옵니다."},
+ "물러나기":{kind:"전투",tg:"self",once:1,why:h=>sdBound(h)?"지금은 움직일 수 없습니다.":stepSpots(h).includes(h.slot-1)?"":"뒤로 물러설 자리가 없습니다.",act:h=>{ moveTo(h,h.slot-1); h.sdk.next.dmg+=2 },d:"1칸 뒤로 이동하고, 다음 페일노트의 피해량이 2 증가합니다."},
+ "풍향 재기":{kind:"전투",tg:"self",act:(h,u,c)=>{ sdDraw(h,2); sdPickCards(h,"toss",h.sdk.hand.filter(x=>x!==c).map(x=>x.id)) },d:"기술 카드를 2장 뽑고, 손의 카드 1장을 버립니다."},
+ /* 오리온 */
+ "날카로운 쇠뇌촉":{kind:"기술",use:1,to:[0],dmg:2,d:"피해량이 2 증가합니다."},
+ "피 냄새":{kind:"기술",use:1,to:[0],keepScent:1,d:"사냥감 냄새 표식을 제거하지 않습니다."},
+ "먹이 주기":{kind:"기술",use:1,to:[1],houndHeal:3,houndSh:3,d:"사냥개의 체력을 3 더 회복시킵니다. 사냥개 카드를 가져왔다면 대신 보호막을 3 얻습니다."},
+ "물어뜯기 훈련":{kind:"기술",use:1,to:[1],after:(h,t,s,x)=>houndsOn().forEach(m=>{ m.atk=(m.atk||0)+2*x; fx({side:"mine",slot:m.slot,ring:"#e0705a",txt:"공격력 +"+2*x,cls:"buf",gap:80}); say(`물어뜯기 훈련 — ${m.name} 이번 전투 공격력 +${2*x}`,"t2") }),d:"전장의 사냥개에게 이번 전투 동안 공격력을 2 부여합니다."},
+ "날카로운 사슬":{kind:"기술",use:1,to:[2],lassoSide:4,d:"옮긴 자리의 양옆 적에게 피해를 4 줍니다."},
+ "쇠사슬 목줄":{kind:"기술",use:1,to:[2],lassoScent:1,d:"옮긴 적에게 사냥감 냄새 표식을 남깁니다."},
+ "남은 먹이":{kind:"기술",use:1,to:[3],keep:1,once:1,baitScent:1,d:"미끼로 피해를 받은 적에게 사냥감 냄새 표식을 남깁니다."},
+ "흔적 찾기":{kind:"전투",tg:"foe",act:(h,f)=>scentMark(f,"흔적 찾기",1),d:"대상 적에게 사냥감 냄새 표식을 남깁니다."},
+ "휘파람":{kind:"전투",tg:"foe",why:h=>houndsOn().length?"":"전장에 사냥개가 없습니다.",act:(h,f)=>houndsOn().forEach(m=>{ if(f.alive) orionFree(m,"상처 남기기",f,1,"휘파람") }),d:"전장의 사냥개가 대상 적을 공격합니다. 사냥개가 없으면 사용할 수 없습니다."},
+ /* 도미니코 */
+ "따뜻한 빛":{kind:"기술",use:1,to:[0],dmg:1,wheal:1,d:"회복량과 피해량이 1 증가합니다."},
+ "의지의 지팡이":{kind:"기술",use:1,to:[0],halfSide:1,d:"대상의 양옆 대상에게도 회복량과 피해량이 절반만큼 적용됩니다."},
+ "밑줄 긋기":{kind:"기술",use:1,to:[1],rd:1,d:"독서 중첩을 1 더 얻습니다."},
+ "꺾인 의지":{kind:"기술",use:1,to:[1],weak:4,d:"능력치 감소량이 4 증가합니다."},
+ "조이는 족쇄":{kind:"기술",use:1,to:[2],dmg:5,d:"피해량이 5 증가합니다."},
+ "축복의 힘":{kind:"기술",use:1,to:[0,2],once:1,blessStun:1,d:"축복 상태라면, 취약 상태가 아닌 적도 기절시킵니다."},
+ "참회의 길":{kind:"기술",use:1,to:[3],keep:1,once:1,penClean:1,d:"기류가 지나간 아군의 무작위 부정적인 효과를 1개 제거합니다."},
+ "책장 넘기기":{kind:"전투",tg:"self",act:h=>{ addRead(h,1); sdDraw(h,1) },d:"독서 중첩을 1 얻고, 기술 카드를 1장 뽑습니다."},
+ "짧은 기도":{kind:"전투",keep:1,tg:"ally",act:(h,a)=>sdHeal(a,2,"짧은 기도"),d:"아군 대원의 체력을 2 회복시킵니다."},
+ /* 쿠렘타이 */
+ "죽음의 손길":{kind:"기술",use:2,to:[0],dmg:1,d:"피해량이 1 증가합니다."},
+ "영혼 거두기":{kind:"기술",use:1,to:[0],soulKill:2,d:"적을 처치하면 영혼을 2개 더 얻습니다."},
+ "떠도는 영혼":{kind:"기술",use:1,to:[1],phDie:5,d:"이 환영이 죽으면 보호막을 5 얻습니다."},
+ "흐릿한 경계":{kind:"기술",use:1,to:[1],once:1,cut:1,d:"비용이 1 감소합니다."},
+ "깊은 통증":{kind:"기술",use:1,to:[2],painPct:40,d:"피해량이 40% 증가합니다."},
+ "치명적인 고통":{kind:"기술",use:1,to:[2],once:1,tag:{painCrit:1},d:"치명타로 적중합니다."},
+ "영혼 등불":{kind:"전투",tg:"self",why:h=>(run.souls||0)>=1?"":"영혼이 모자랍니다.",act:h=>{ sdSouls(1,"영혼 등불"); sdDraw(h,2) },d:"영혼을 1개 소모하고, 기술 카드를 2장 뽑습니다."},
+ "저승의 발소리":{kind:"전투",once:1,tg:"foe",act:(h,f)=>addDeb(f,"fear",1,h),d:"대상 적에게 공포를 1 부여합니다."},
+ "영혼 불사르기":{kind:"전투",tg:"self",once:1,why:h=>(run.souls||0)>=2?"":"영혼이 모자랍니다.",act:h=>{ sdSouls(2,"영혼 불사르기"); h.mana+=1; say(`영혼 불사르기 — ${h.name} 마나 +1`,"t2") },d:"영혼을 2개 소모하고, 마나를 1 얻습니다."},
+ "죽음의 문턱":{kind:"전투",tg:"self",once:1,why:h=>h.sdk.wait.length?"":"대기소에 카드가 없습니다.",act:h=>{ const D=h.sdk, n=D.wait.length; D.out=D.out.concat(D.wait); D.wait=[]; say(`죽음의 문턱 — 카드 ${n}장이 소멸합니다.`,"t1"); if(n>=5) gainSouls(1,"죽음의 문턱") },d:"대기소의 카드를 모두 소멸시킵니다. 5장 이상 소멸시켰다면 영혼을 1 얻습니다."},
+ /* 데린저 */
+ "화약 채우기":{kind:"기술",use:1,to:[0],dmg:1,d:"피해량이 1 증가합니다."},
+ "마지막 한 발":{kind:"기술",use:1,to:[0],last:2,d:"남은 탄알이 1개라면 피해량이 2 증가합니다."},
+ "익숙한 손동작":{kind:"기술",use:1,to:[1],sh:2,d:"보호막을 2 얻습니다."},
+ "구르기":{kind:"기술",use:1,to:[1],step:1,d:"1칸 이동합니다."},
+ "매캐한 연기":{kind:"기술",use:1,to:[2],tag:{smokeWeak:1},d:"거리 2 내의 적들에게 공격약화를 1 부여합니다."},
+ "이테리오의 연막탄":{kind:"기술",use:1,to:[2],once:1,tag:{smokeEsh:3},d:"에너지 보호막을 3 얻습니다."},
+ "침착한 호흡":{kind:"기술",use:1,to:[3],keep:1,once:1,cut:1,d:"비용이 1 감소합니다."},
+ "예비 탄알":{kind:"전투",tg:"self",once:1,why:h=>(h.ammo||0)<ammoMaxOf(h)?"":"탄알이 가득 차 있습니다.",act:h=>{ h.ammo=(h.ammo||0)+1; say(`예비 탄알 — ${h.name} 탄알 ${h.ammo}/${ammoMaxOf(h)}`,"t2") },d:"탄알을 1개 장전합니다."},
+ "엎드리기":{kind:"전투",tg:"self",act:h=>{ h.sdk.prone=(h.sdk.prone||0)+1; say(`엎드리기 — 다음 상대 턴 동안 ${h.name}${jo(h.name,"ig")} 받는 피해가 ${h.sdk.prone} 감소합니다.`,"t2") },d:"다음 상대 턴 동안 데린저가 받는 피해가 1 감소합니다."},
+ /* 오토 */
+ "다정한 손길":{kind:"기술",use:2,to:[0],shield:1,d:"보호막량이 1 증가합니다."},
+ "물 주기":{kind:"기술",use:1,to:[0],tag:{waterPat:4},d:"아군 소환물에게 사용할 수 있습니다. 피해 대신 체력을 4 회복시킵니다."},
+ "포근한 품":{kind:"기술",use:1,to:[1],eshield:2,d:"에너지 보호막을 2 더 부여합니다."},
+ "자가강화":{kind:"기술",use:1,to:[1],after:(h,t,s,x)=>{ if(!allUnits().some(u=>u!==h&&u.hp>0&&Math.abs(u.slot-h.slot)===1)) sdEsh(h,4*x,"자가강화") },d:"이동 후 거리 1 내에 아군이 없다면, 오토가 에너지 보호막을 4 얻습니다."},
+ "기름진 흙":{kind:"기술",use:1,to:[2],tag:{sproutHp:3},d:"새싹의 체력이 3 증가합니다."},
+ "깊은 뿌리":{kind:"기술",use:1,to:[2],sproutTaunt:1,d:"새싹이 도발을 얻습니다."},
+ "고대의 에너지":{kind:"기술",use:1,to:[3],once:1,halfEsh:1,d:"에너지 보호막을 절반만 소모합니다."},
+ "햇볕 쬐기":{kind:"전투",tg:"min",act:(h,m)=>sdHeal(m,4,"햇볕 쬐기"),d:"아군 소환물 하나의 체력을 4 회복시킵니다."},
+ "기계화 보호":{kind:"전투",tg:"unit",act:(h,a)=>sdEsh(a,3,"기계화 보호"),d:"아군에게 에너지 보호막을 3 부여합니다."},
+ /* 레이 */
+ "번뜩이는 칼날":{kind:"기술",use:2,to:[0],dmg:1,d:"피해량이 1 증가합니다."},
+ "되울림":{kind:"기술",use:1,to:[0],vs:["alone",3],d:"거리 1 내에 다른 적이 없는 대상에게 피해량이 3 증가합니다."},
+ "굳은 다짐":{kind:"기술",use:2,to:[1],shield:1,after:(h,t,s,x)=>{ if(s.rayVow) sdShd(h,x,"굳은 다짐") },d:"보호막량이 1 증가합니다."},
+ "칼과 방패":{kind:"기술",use:1,to:[1],nextDmg:3,d:"다음 벼락칼날의 피해량이 3 증가합니다."},
+ "천둥의 보호막":{kind:"기술",use:1,to:[2],tag:{reiThShield:3},d:"보호막을 3 얻습니다."},
+ "천둥의 마력":{kind:"기술",use:1,to:[2],tag:{reiThMana:1},d:"마나를 1 얻습니다."},
+ "다시 선 전장":{kind:"기술",use:1,to:[3],keep:1,after:(h,t,s,x)=>{ h.sdk.back={t:B.turn,v:5*x} },d:"이번 턴에 레이를 다시 배치하면 보호막을 5 얻습니다."},
+ "자세 바꾸기":{kind:"전투",tg:"self",why:h=>sdBound(h)?"지금은 움직일 수 없습니다.":stepSpots(h).length?"":"움직일 자리가 없습니다.",act:h=>sdStep(h,"자세 바꾸기"),d:"레이가 1칸 이동합니다."},
+ "벼락 부르기":{kind:"전투",tg:"foe",act:(h,f)=>{ while(f&&f.alive){ const n=foeBehind(f); sdHit(f,2,"벼락 부르기"); f=n } },d:"대상 적에게 피해를 2 줍니다. 1칸 뒤에 적이 있다면, 그 적에게 반복합니다."},
+ /* 파벨 */
+ "묵직한 주먹":{kind:"기술",use:1,to:[0],dmg:2,d:"피해량이 2 증가합니다."},
+ "무너지는 지면":{kind:"기술",use:1,to:[0],slamAll:1,d:"모든 적을 공중에 뜸 상태로 만듭니다."},
+ "암석 피부":{kind:"기술",use:2,to:[1],shield:1,d:"보호막량이 1 증가합니다."},
+ "골렘 움직이기":{kind:"기술",use:1,to:[1],golem:1,need:()=>sdGolems().length?"":"움직일 아군 골렘이 없습니다.",d:"파벨 대신 아군 골렘 하나를 선택하여 1칸 이동시킵니다."},
+ "쾌속 창조":{kind:"기술",use:1,to:[2],once:1,cut:1,d:"비용이 1 감소합니다."},
+ "보강 판금":{kind:"기술",use:1,to:[2],after:(h,t,s,x)=>{ h.sdk.plate=(h.sdk.plate||0)+6*x },d:"창조한 골렘의 체력이 6 증가합니다."},
+ "다시 분석하기":{kind:"전투",tg:"self",once:1,solo:1,why:h=>(h.items||[]).some(it=>it&&it.tmpBattle)?"":"원천 분석으로 착용한 장신구가 없습니다.",act:h=>{ srcAnalysisOff(); const i=h.sk.findIndex(k=>k&&k.srcAnalysis), u=(h.limitUsed||{})[i]||0; if(srcAnalysisStart(h)) h.limitUsed[i]=u },d:"원천 분석으로 착용한 완성 장신구를 다시 선택합니다."},
+ "골렘 정비":{kind:"전투",tg:"golem",act:(h,m)=>sdHeal(m,4,"골렘 정비"),d:"아군 골렘 하나의 체력을 4 회복시킵니다."},
+ "창조자의 설계도":{kind:"전투",tg:"self",why:h=>h.sdk.deck.length?"":"덱에 카드가 없습니다.",act:h=>{ const k={}, L=h.sdk.deck.filter(c=>k[c.k]?0:(k[c.k]=1)).sort((a,b)=>sdN(a.k)<sdN(b.k)?-1:1); sdPickCards(h,"take",L.map(c=>c.id)) },d:"덱의 카드 1장을 가져옵니다. 이번 턴에 그 카드를 내면, 반복합니다."},
+ /* 오볼 */
+ "선장의 검":{kind:"기술",use:1,to:[0],tag:{cutExtra:1},d:"1번 더 공격합니다."},
+ "안개화":{kind:"기술",use:2,to:[0],mist:1,d:"오볼에게 회피가 있다면 피해량이 1 증가합니다."},
+ "안개 장막":{kind:"기술",use:1,to:[1],noEvade:1,after:(h,t,s,x)=>{ const v=Math.max(0,h.atk||0)*x; if(v) sdShd(h,v,"안개 장막") },d:"회피 대신 오볼의 추가 공격력만큼 보호막을 얻습니다."},
+ "옅은 안개":{kind:"기술",use:1,to:[1],evade:1,after:h=>{ h.sdk.thin=1 },d:"회피를 1 더 얻습니다. 대신, 다음 턴에 회피를 모두 잃습니다."},
+ "목록 확인":{kind:"기술",use:1,to:[2],tag:{rumPick:1},d:"보유한 무작위 물자 카드 2장 중에서 1장을 선택하여 가져옵니다."},
+ "두둑한 짐칸":{kind:"기술",use:1,to:[2],once:1,tag:{rumMore:1},d:"물자 카드를 1장 더 가져옵니다."},
+ "거센 파도":{kind:"기술",use:1,to:[3],wave:20,d:"난파된 후 유령선의 양옆 적에게 피해를 20 줍니다."},
+ "럼주 한 모금":{kind:"전투",tg:"self",act:h=>{ sdShd(h,4,"럼주 한 모금"); addDeb(h,"defDn",2,null) },d:"보호막을 4 얻습니다. 보호약화를 2 얻습니다."},
+ "물자 교체":{kind:"전투",tg:"self",why:()=>sdSupplies().length?"":"손에 물자 카드가 없습니다.",act:h=>{ const c=rnd(sdSupplies()), nm=c.name; sdHandDrop(c); say(`물자 교체 — ${nm} 카드를 버립니다.`,"t2"); for(let q=0;q<2;q++) sdSupply(nm) },d:"손의 무작위 물자 카드 1장을 버리고, 다른 무작위 물자 카드를 2장 얻습니다."},
+ "뱃노래":{kind:"전투",tg:"self",once:1,why:h=>{ const S=h.sdk.sup; return S&&S.t===B.turn&&S.n>=3?"":`이번 턴에 물자 카드를 3장 이상 내야 합니다. (지금 ${S&&S.t===B.turn?S.n:0}장)` },act:h=>{ (h.limBonus=h.limBonus||{})[3]=((h.limBonus||{})[3]||0)+1; say("뱃노래 — 난파의 사용한도 +1","t1") },d:"이번 턴에 물자 카드를 3장 이상 냈다면 낼 수 있습니다. 난파의 사용한도를 1 얻습니다."},
+ "명분":{kind:"전투",tg:"self",why:h=>h.sdk.hand.length>2?"":"소멸시킬 다른 카드가 2장 필요합니다.",act:(h,u,c)=>{ sdToss(h,2,c,1); sdSupply() },d:"손의 무작위 카드를 2장 소멸시키고, 선박 상점과 동일한 단계의 무작위 물자 카드를 얻습니다."},
+ /* 페블 */
+ "단단히 쥐기":{kind:"기술",use:2,to:[0],once:1,shield:1,need:h=>h.sk[0].pbPrep?"":"내려찍기 준비 상태에서만 적용할 수 있습니다.",d:"보호막량이 1 증가합니다."},
+ "온 힘 모으기":{kind:"기술",use:1,to:[0],need:h=>h.sk[0].pbPrep?"":"내려찍기 준비 상태에서만 적용할 수 있습니다.",after:(h,t,s)=>{ if(s.pbPrep) h.pbPrep=Math.max(1,h.pbPrep||0) },d:"내려찍기를 모두 준비합니다. 내려찍기 준비 상태에서만 적용할 수 있습니다."},
+ "밝은 광부":{kind:"기술",use:1,to:[1],tag:{veinOpts:1},d:"광맥의 선택지가 1개 증가합니다."},
+ "깊은 광맥":{kind:"기술",use:1,to:[1],after:(h,t,s,x)=>{ for(let q=0;q<x;q++) if(h.sk[0].pbPrep) pebbleAfter(h,0,h.sk[0],0) },d:"내려찍기를 1번 준비합니다."},
+ "묵직한 망치":{kind:"기술",use:1,to:[2],dmg:2,d:"피해량이 2 증가합니다."},
+ "관자놀이 타격":{kind:"기술",use:1,to:[2],tag:{temple:1},d:"적을 밀쳐낼 수 없으면, 그 적에게 치명타로 적중합니다."},
+ "영웅의 꿈":{kind:"기술",use:1,to:[3],once:1,tag:{heroFast:-1},sh:20,d:"변신까지 걸리는 턴이 1 증가합니다. 대신 보호막을 20 얻습니다."},
+ "낙석":{kind:"전투",tg:"foe",act:(h,f)=>{ sdHit(f,3,"낙석"); if(f.alive) addDeb(f,"dmgDn",3,null) },d:"대상 적에게 피해를 3 줍니다. 다음 턴 동안 대상의 피해량이 3 감소합니다."},
+ "보석 조각":{kind:"전투",once:1,tg:"ally",act:(h,a)=>{ say(`보석 조각 — ${a.name}의 턴 종료 효과가 발동합니다.`,"t1"); heroEndOnce(a,()=>{}) },d:"대상 아군의 턴이 끝날 때 발동하는 효과들을 발동시킵니다."},
+ "땅 울리기":{kind:"전투",tg:"self",act:()=>B.foes.filter(f=>f.alive).forEach(f=>sdHit(f,2,"땅 울리기")),d:"모든 적에게 피해를 2 줍니다."},
+ /* 몬테 */
+ "칼날 튕기기":{kind:"기술",use:2,to:[0],dmg:1,d:"피해량이 1 증가합니다."},
+ "피의 흔적":{kind:"기술",use:1,to:[0],vs:["bleed",2],d:"출혈 중인 적에게 피해량이 2 증가합니다."},
+ "소매 속 손":{kind:"기술",use:2,to:[1],sh:2,d:"보호막을 2 얻습니다."},
+ "블랙잭":{kind:"기술",use:1,to:[1],tag:{mtJack21:1},d:"카드를 1장 더 뽑습니다."},
+ "조작":{kind:"기술",use:1,to:[2],rig:1,d:"룰렛의 숫자를 5 5 5로 고정합니다."},
+ "추가 기회":{kind:"기술",use:1,to:[2],tag:{mtReroll:1},d:"나온 숫자 중 가장 낮은 숫자를 한 번 더 돌립니다."},
+ "큰판":{kind:"기술",use:1,to:[3],keep:1,tag:{mtShufN:1},after:(h,t,s,x,i)=>{ if(h.lock[i]) h.lock[i]+=x },d:"1턴 더 잠금됩니다. 카드를 1장 더 사용합니다."},
+ "판돈 올리기":{kind:"전투",tg:"self",once:1,why:h=>h.sdk.hand.length>1?"":"버릴 다른 카드가 없습니다.",act:(h,u,c)=>{ const g=3*sdToss(h,2,c,0); run.gold+=g; if(sfxHas("금화 얻기")) SFX.play("금화 얻기"); say(`판돈 올리기 — 금화 +${g}`,"t1") },d:"손의 무작위 카드 2장을 버리고, 버린 카드 1장당 금화를 3 얻습니다."},
+ "동전 던지기":{kind:"전투",tg:"self",act:h=>{ if(Math.random()<.5){ say("동전 던지기 — 앞면!","t1"); sdDraw(h,2) } else say("동전 던지기 — 뒷면. 아무 일도 없습니다.","t2") },d:"50% 확률로 기술 카드를 2장 뽑습니다."},
+ "소매치기":{kind:"전투",tg:"foe",tOk:f=>f.shield>0?"":"보호막이 있는 적에게만 쓸 수 있습니다.",act:(h,f)=>{ const v=Math.min(3,f.shield); f.shield-=v; fx({side:"foe",slot:f.slot,txt:"보호막 −"+v,cls:"miss",gap:60}); sdShd(h,v,"소매치기") },d:"대상 적의 보호막을 최대 3 빼앗아 옵니다."}});
+const SD_HERO_MORE={
+ "이라":{max:[3,3,1,1],deck:[["생살 찢기",2,0],["굶주린 이빨",1,0],["이 악물기",2,1],["되묻기",1,1],["거친 숨",2,2],["발톱 갈아놓기",1,2],["멈추지 않는 발톱",1,3],["피의 대가",1,0],["오래된 흉터",1,0]],rw:{}},
+ "카제":{max:[3,2,2,1],deck:[["바람 가르기",2,0],["흘러가기",1,0],["가벼운 발",2,1],["방어의 바람",1,1],["되몰이 바람",1,2],["고요한 눈",2,2],["깨어난 바람",1,3],["바람의 눈",1,0],["바람 두르기",1,0]],rw:{}},
+ "굴라":{max:[2,2,1,1],deck:[["큰입",2,0],["폭식가",1,0],["공포스러운 차원문",1,1],["빠른 소환",2,1],["부푸는 배",2,2],["가시 돋힌 피부",1,2],["배부른 섭취",1,3],["하수인 부르기",1,0],["악마적 허용",1,0]],rw:{}},
+ "헥토":{max:[3,1,2,1],deck:[["단단한 방패",2,0],["든든한 방패",1,0],["심판의 무게",1,1],["굳센 정의",1,1],["선두 돌격",2,2],["등 뒤를 맡겨라",1,2],["이중 성벽",1,3],["수호 맹세",1,0],["진형 정비",1,0],["보호막 나누기",1,0]],rw:{}},
+ "트리스탄":{max:[3,1,1,1],deck:[["먼 겨냥",2,0],["조각난 화살",1,0],["발목 강화",2,1],["깊이 박힌 화살",1,2],["살점 파괴",1,2],["마지막 화살",1,3],["화살 고르기",1,0],["물러나기",1,0],["풍향 재기",1,0]],rw:{}},
+ "오리온":{max:[3,2,2,1],deck:[["날카로운 쇠뇌촉",2,0],["피 냄새",1,0],["먹이 주기",2,1],["물어뜯기 훈련",1,1],["날카로운 사슬",2,2],["쇠사슬 목줄",1,2],["남은 먹이",1,3],["흔적 찾기",1,0],["휘파람",1,0]],rw:{}},
+ "도미니코":{max:[3,2,1,1],deck:[["따뜻한 빛",2,0],["의지의 지팡이",1,0],["밑줄 긋기",2,1],["꺾인 의지",1,1],["조이는 족쇄",2,2],["축복의 힘",1,2],["참회의 길",1,3],["책장 넘기기",1,0],["짧은 기도",1,0]],rw:{}},
+ "쿠렘타이":{max:[3,1,1,1],deck:[["죽음의 손길",2,0],["영혼 거두기",1,0],["떠도는 영혼",1,1],["흐릿한 경계",1,1],["깊은 통증",1,2],["치명적인 고통",1,2],["영혼 등불",1,0],["저승의 발소리",1,0],["영혼 불사르기",1,0],["죽음의 문턱",1,0]],rw:{}},
+ "데린저":{max:[3,2,1,1],deck:[["화약 채우기",2,0],["마지막 한 발",1,0],["익숙한 손동작",2,1],["구르기",1,1],["매캐한 연기",1,2],["이테리오의 연막탄",1,2],["침착한 호흡",1,3],["예비 탄알",1,0],["엎드리기",1,0]],rw:{}},
+ "오토":{max:[3,2,2,1],deck:[["다정한 손길",2,0],["물 주기",1,0],["포근한 품",2,1],["자가강화",1,1],["기름진 흙",2,2],["깊은 뿌리",1,2],["고대의 에너지",1,3],["햇볕 쬐기",1,0],["기계화 보호",1,0]],rw:{}},
+ "레이":{max:[3,3,2,1],deck:[["번뜩이는 칼날",2,0],["되울림",1,0],["굳은 다짐",2,1],["칼과 방패",1,1],["천둥의 보호막",2,2],["천둥의 마력",1,2],["다시 선 전장",1,3],["자세 바꾸기",1,0],["벼락 부르기",1,0]],rw:{}},
+ "파벨":{max:[2,3,1,1],deck:[["묵직한 주먹",2,0],["무너지는 지면",1,0],["암석 피부",2,1],["골렘 움직이기",1,1],["쾌속 창조",1,2],["보강 판금",1,2],["다시 분석하기",1,3],["골렘 정비",1,0],["창조자의 설계도",1,0]],rw:{}},
+ "오볼":{max:[3,1,2,1],deck:[["선장의 검",1,0],["안개화",2,0],["안개 장막",1,1],["옅은 안개",1,1],["목록 확인",1,2],["두둑한 짐칸",1,2],["거센 파도",1,3],["럼주 한 모금",2,0],["물자 교체",1,0],["뱃노래",1,0],["명분",1,0]],rw:{}},
+ "페블":{max:[3,1,1,1],deck:[["단단히 쥐기",2,0],["온 힘 모으기",1,0],["밝은 광부",1,1],["깊은 광맥",1,1],["묵직한 망치",2,2],["관자놀이 타격",1,2],["영웅의 꿈",1,3],["낙석",1,0],["보석 조각",1,0],["땅 울리기",1,0]],rw:{}},
+ "몬테":{max:[3,2,1,1],deck:[["칼날 튕기기",2,0],["피의 흔적",1,0],["소매 속 손",2,1],["블랙잭",1,1],["조작",1,2],["추가 기회",1,2],["큰판",1,3],["판돈 올리기",1,0],["동전 던지기",1,0],["소매치기",2,0]],rw:{}}};
 const SD_KEYS=Object.keys(SD_CARDS);
 const sdN=k=>(SD_CARDS[k]&&SD_CARDS[k].n)||k;
 /* 대원마다 — max 기술마다 한 턴의 홈 수 · deck [카드,장수,필요한 기술 자리(열려 있어야 들어온다)] · rw 보상 이름 → [카드,장수] */
@@ -47916,6 +48115,7 @@ const SD_HERO={
   rw:{"갑옷 장착 강화":["갑옷 장착 강화",4],"튼튼한 방어구":["튼튼한 방어구",2],"근거리 타격":["근거리 타격",2],"승리의 연격":["승리의 연격",1],
       "늘어가는 실력":["늘어가는 실력",1],"아드레날린 분비":["아드레날린 분비",2],"준비 태세":["준비 태세",1],"갑옷 고르기":["갑옷 고르기 (보상)",1],
       "항시 대비":["항시 대비",2],"처세술":["처세술",3],"잔혹한 일격":["잔혹한 일격",2]}}};
+Object.assign(SD_HERO,SD_HERO_MORE);
 /* 보상 글 — 「[근거리 타격] 기술 카드를 나이코스의 덱에 2장 넣습니다.」 */
 function sdRwText(who,rn){ const r=SD_HERO[who]&&SD_HERO[who].rw[rn]; if(!r) return "";
   return `[${sdN(r[0])}] ${SD_CARDS[r[0]].kind==="기술"?"기술":"전투"} 카드를 ${who}의 덱에 ${r[1]}장 넣습니다.` }
@@ -47924,14 +48124,14 @@ function sdRwText(who,rn){ const r=SD_HERO[who]&&SD_HERO[who].rw[rn]; if(!r) ret
 Object.keys(SD_HERO).forEach(who=>Object.keys(SD_HERO[who].rw).forEach(n=>{ const r=(HERO_REWARDS[who]||[]).find(x=>x.n===n); if(r){ r.d=sdRwText(who,n); r.sd=SD_HERO[who].rw[n][0] } }));
 /* 옛 저장본 — 그 보상들이 예전에 남긴 효과를 걷는다. 받은 이름은 그대로라 카드가 덱에 들어간다 (save.js 의 renameOld) */
 const SD_OLD_TAG=["armorShield","armorTeam","nearHit","execMana","killGrow","killShield","guardThen","armorPick","gearPlus","freeCut","execPlus"];
-function sdOldTags(h){ if(SD_HERO[h.name]&&h.tag) SD_OLD_TAG.forEach(k=>{ delete h.tag[k] }) }
+function sdOldTags(h){ if(h.name==="나이코스"&&h.tag) SD_OLD_TAG.forEach(k=>{ delete h.tag[k] }) }
 
 const sdHas=h=>!!(typeof run!=="undefined"&&run&&h&&!h.isMin&&SD_HERO[h.name]);
 const sdOn=h=>sdHas(h)&&!!h.sdk;
 const sdLive=()=>!!(typeof run!=="undefined"&&run&&run.heroes&&run.heroes.some(sdOn));   /* 이 판에 덱을 가진 대원이 있는가 */
 const sdIx=(h,s)=>{ const i=h.sk.indexOf(s); return i>=0?i:h.sk.findIndex(x=>x&&s&&x.n===s.n) };
-/* 이 기술의 홈 수 — 지속 기술과 아직 안 열린 기술에는 없다 */
-function sdMax(h,i){ const s=h&&h.sk[i]; if(!sdHas(h)||!s||s.el==="지속"||s.auto||skLocked(h,i)) return 0; return SD_HERO[h.name].max[i]||0 }
+/* 이 기술의 홈 수 — 저절로 도는 기술과 아직 안 열린 기술에는 없다 */
+function sdMax(h,i){ const s=h&&h.sk[i]; if(!sdHas(h)||!s||s.auto||skLocked(h,i)) return 0; return SD_HERO[h.name].max[i]||0 }
 
 /* ── 덱 ── */
 function sdShuffle(a){ for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); const t=a[i]; a[i]=a[j]; a[j]=t } return a }
@@ -47941,15 +48141,15 @@ function sdList(h){   /* 지금 이 대원의 덱 [카드,…] */
   H.deck.forEach(([k,n,i])=>{ if(!skLocked(h,i)) put(k,n) });
   sdRewards(h).forEach(n=>{ const r=H.rw[n]; if(r) put(r[0],r[1]) });
   return out }
-const sdFresh=c=>{ c.left=SD_CARDS[c.k].use||1; return c };
+const sdFresh=c=>{ c.left=SD_CARDS[c.k].use||1; delete c.x; return c };   /* x — 창조자의 설계도로 꺼낸 턴에만 (반복) */
 /* 전투 시작(fresh) · 라운드 시작 — startBattle 이 부른다 */
 function sdBattle(fresh){
   if(typeof sdFlowFX==="function") sdFlowFX();   /* 남은 연출을 치운다 */
   run.heroes.forEach(h=>{ if(!sdHas(h)){ return }
     if(fresh||!h.sdk) return sdFill(h);
     const D=h.sdk; D.deck=D.deck.concat(D.hand,D.wait).map(sdFresh); D.hand=[]; D.wait=[]; sdReset(h) }) }
-function sdReset(h){ const D=h.sdk; D.cells=h.sk.map(()=>[]); D.next={dmg:0,free:0}; D.drawn=0; sdShuffle(D.deck) }
-function sdFill(h){ let id=0; h.sdk={deck:sdList(h).map(k=>sdFresh({id:++id,k:k})),hand:[],wait:[],out:[],first:1}; sdReset(h) }
+function sdReset(h){ const D=h.sdk; D.cells=h.sk.map(()=>[]); D.next={dmg:0,free:0}; D.drawn=0; ["soon","prone","thin","back","mv","sup","pre"].forEach(k=>{ delete D[k] }); sdTagSync(h); sdShuffle(D.deck) }
+function sdFill(h){ let id=0; sdTagOff(h); h.sdk={deck:sdList(h).map(k=>sdFresh({id:++id,k:k})),hand:[],wait:[],out:[],first:1}; sdReset(h) }
 /* 싸우는 도중에 덱을 새로 — 덱이 없던 옛 저장본을 이어할 때(save.js), 연습장에서 보상을 바꿀 때(practice.js) */
 function sdRedeal(h){ if(!sdHas(h)) return; if(typeof sdFlowFX==="function") sdFlowFX(); sdFill(h); sdTurnDraw(h) }
 function sdDraw(h,n){
@@ -47964,14 +48164,17 @@ function sdDraw(h,n){
   return got }
 /* 턴마다 한 번 — 배치한 순간과 내 턴이 시작될 때. 물러났다 다시 서도 그 턴에는 더 뽑지 않는다 */
 function sdTurnDraw(h){ if(!sdOn(h)||!(h.slot>0)||h.down||h.hp<=0||h.sdk.drawn===B.turn) return; h.sdk.drawn=B.turn; sdDraw(h,SD_DRAW) }
-function sdTurnStart(){ if(run) run.heroes.forEach(sdTurnDraw) }
+function sdTurnStart(){ if(run) run.heroes.forEach(h=>{ if(sdOn(h)){ const D=h.sdk; D.next.any=D.soon||0; D.soon=0 } sdTurnDraw(h) }) }
+/* 내 턴이 열리는 맨 앞 — 상대 턴까지만 가던 것을 걷는다 */
+function sdTurnTop(){ if(run) run.heroes.forEach(h=>{ if(!sdOn(h)) return; const D=h.sdk; D.prone=0;
+  if(D.thin){ D.thin=0; if(h.evade>0){ h.evade=0; say(`옅은 안개 — ${h.name}${jo(h.name,"ig")} 회피를 모두 잃습니다.`,"t2") } } }) }
 /* 내 턴이 끝날 때 — 유지가 아니면 대기소로, 홈은 비운다 */
 function sdTurnEnd(){ if(!sdLive()) return;
   if(typeof sdUiClear==="function") sdUiClear();
   run.heroes.forEach(h=>{ if(!sdOn(h)) return; const D=h.sdk;
     if(typeof sdDropFX==="function") sdDropFX(h,D.hand.filter(c=>!SD_CARDS[c.k].keep));
-    D.hand=D.hand.filter(c=>{ if(SD_CARDS[c.k].keep) return true; D.wait.push(sdFresh(c)); return false });
-    D.cells=h.sk.map(()=>[]) }) }
+    D.hand=D.hand.filter(c=>{ delete c.x; if(SD_CARDS[c.k].keep) return true; D.wait.push(sdFresh(c)); return false });
+    D.next.any=0; delete D.pre; D.cells=h.sk.map(()=>[]); sdTagSync(h) }) }
 function sdLeave(h,c){ const D=h.sdk; if(!SD_CARDS[c.k].once&&typeof sdDropFX==="function") sdDropFX(h,[c]); D.hand=D.hand.filter(x=>x!==c); (SD_CARDS[c.k].once?D.out:D.wait).push(sdFresh(c)) }
 
 /* ── 적용 ── */
@@ -47983,57 +48186,143 @@ function sdWhy(h,c,i){ const C=c&&SD_CARDS[c.k]; if(!C) return "카드를 먼저
   const m=sdMax(h,i); if(!m) return `${h.sk[i].n}에는 카드를 적용할 수 없습니다.`;
   if(h.lock[i]) return `${h.sk[i].n}${jo(h.sk[i].n,"eun")} 잠겨 있어 적용할 수 없습니다.`;
   if(h.sdk.cells[i].length>=m) return `${h.sk[i].n}에는 이번 턴에 더 적용할 수 없습니다.`;
-  return "" }
+  return C.need?C.need(h):"" }
 function sdApply(h,id,i){
   if(B.over||B.busy) return false;
   const c=sdFind(h,id), why=sdWhy(h,c,i); if(why){ say(why,"t2"); return false }
-  h.sdk.cells[i].push({k:c.k,id:c.id,used:0}); c.left--; B._prC=null;
+  h.sdk.cells[i].push(c.x>1?{k:c.k,id:c.id,used:0,x:c.x}:{k:c.k,id:c.id,used:0}); c.left--; B._prC=null; sdTagSync(h);
   say(`${sdN(c.k)} — ${h.sk[i].n}에 적용합니다.${c.left>0?` (남은 적용 ${c.left}회)`:""}`,"t1");
   if(c.left<=0) sdLeave(h,c);
   return true }
+/* 바로 내는 카드 — 지금 못 내는 까닭과, 그 칸의 대상에게 못 쓰는 까닭. 비었으면 된다 (화면의 밝은 칸도 이것을 본다) */
+function sdUseWhy(h,c){ const C=c&&SD_CARDS[c.k]; if(!C||C.to) return "바로 내는 카드가 아닙니다."; return C.why?C.why(h,c):"" }
+const SD_TG={ally:s=>allyAt(s),unit:s=>unitAt(s),other:s=>unitAt(s),min:s=>minAt(s),golem:s=>{ const m=minAt(s); return m&&m.golem?m:null },foe:s=>foeAt(s)};
+const SD_TG_N={ally:"아군 대원을",unit:"아군을",other:"다른 아군을",min:"아군 소환물을",golem:"아군 골렘을",foe:"적을"};
+const sdTgt=(h,C,slot)=>SD_TG[C.tg]?SD_TG[C.tg](slot):h;
+function sdTgtWhy(h,C,slot){ if(!SD_TG[C.tg]) return "";
+  const u=sdTgt(h,C,slot), no=`카드를 쓸 ${SD_TG_N[C.tg]} 고르세요.`;
+  if(!u||u.hp<=0||u.down||(C.tg==="foe"&&!u.alive)||(C.tg==="other"&&u===h)) return no;
+  if(C.mark){ if(u.isPhantom) return no; if(!rivalOf()) return "맞수가 없어 쓸 수 없습니다."; if(B.rival===u.id) return `${u.name}${jo(u.name,"eun")} 이미 맞수입니다.` }
+  return C.tOk?C.tOk(u,h):"" }
 /* 바로 내는 카드. slot 대상 칸 */
 function sdUse(h,id,slot){
-  if(B.over||B.busy) return false;
+  if(B.over||B.busy||B.sdPick||lassoWait()) return false;
   const c=sdFind(h,id), C=c&&SD_CARDS[c.k]; if(!C||C.to) return false;
-  if(C.tg==="ally"){ const a=allyAt(slot); if(!a||a.hp<=0||a.down){ say("카드를 쓸 아군 대원을 고르세요.","t2"); return false }
+  const why=sdUseWhy(h,c)||sdTgtWhy(h,C,slot); if(why){ say(why,"t2"); return false }
+  const a=sdTgt(h,C,slot);
+  if(C.give){
     addShield(a,C.give); fx({side:"mine",slot:a.slot,s:"shield",glow:1,gap:60}); say(`${sdN(c.k)} — ${a.name} 보호막 +${C.give}`,"t1");
     if(h.tag.armorHeal&&h.hp>0){ const got=healUp(h,h.tag.armorHeal); if(got) say(`낡은 투구끈 — ${h.name} 체력 +${got}`,"t2") } }
-  else if(C.tg==="foe"){ const f=foeAt(slot); if(!f||!f.alive||f.isPhantom){ say("카드를 쓸 적을 고르세요.","t2"); return false }
-    if(!rivalOf()){ say("맞수가 없어 쓸 수 없습니다.","t2"); return false }
-    if(B.rival===f.id){ say(`${f.name}${jo(f.name,"eun")} 이미 맞수입니다.`,"t2"); return false }
-    const was=rivalOf().slot; B.rival=f.id; fx({side:"foe",slot:f.slot,rivalMark:1,rivalFrom:was,gap:120}); say(`${sdN(c.k)} — ${f.name}${jo(f.name,"ig")} 맞수가 됩니다.`,"t1") }
+  else if(C.mark){
+    const was=rivalOf().slot; B.rival=a.id; fx({side:"foe",slot:a.slot,rivalMark:1,rivalFrom:was,gap:120}); say(`${sdN(c.k)} — ${a.name}${jo(a.name,"ig")} 맞수가 됩니다.`,"t1") }
   else if(C.armor) giveArmor(h,rnd(h.tag.armors));
-  B._prC=null; sdLeave(h,c); return true }
+  else if(C.act){ say(`${h.name} — ${sdN(c.k)} 카드를 냅니다.`,"t1");
+    for(let q=0;q<(C.solo?1:c.x||1);q++){ if(q&&(B.over||sdUseWhy(h,c)||sdTgtWhy(h,C,slot))) break; C.act(h,a,c) } }
+  B._prC=null; sdLeave(h,c);
+  if(C.act){ hpCostFall(); checkEnd() }
+  return true }
+/* 이 카드를 놓을 수 있는 칸들 */
+function sdTargets(h,c){ const C=SD_CARDS[c.k], L=[]; if(sdUseWhy(h,c)) return L; if(!SD_TG[C.tg]) return [h.slot];
+  for(let s=1;s<=SLOTS;s++) if(!sdTgtWhy(h,C,s)) L.push(s); return L }
+
+/* ── 카드의 효과가 함께 쓰는 손 ── */
+function sdShd(u,v,n){ const g=addShield(u,v); fx({side:"mine",slot:u.slot,s:"shield",txt:"+"+g,cls:"shd",gap:60}); say(`${n} — ${u.name} 보호막 +${g}`,"t2") }
+function sdEsh(u,v,n){ u.eshield=(u.eshield||0)+v; fx({side:"mine",slot:u.slot,ring:"#5fd8cf",txt:"에너지 보호막 +"+v,cls:"shd",gap:60}); say(`${n} — ${u.name} 에너지 보호막 +${v}`,"t2") }
+function sdHeal(u,v,n){ const g=healUp(u,v); fx({side:"mine",slot:u.slot,s:"heal",txt:"+"+g,cls:"heal",gap:60}); say(`${n} — ${u.name} 체력 +${g}`,"t2") }
+/* 체력 잃기 — 기술의 체력 비용(payHpCost)과 같은 길. 모자라면 다 끝난 뒤 쓰러진다 (hpCostFall) */
+function sdLose(h,v,n){ h.hp-=v; fx({side:"mine",slot:h.slot,txt:"-"+v,cls:"miss",gap:60}); say(`${n} — ${h.name} 체력 −${v} (남은 체력 ${Math.max(0,h.hp)})`,"t2");
+  if(h.hp<=0){ h.hp=0; B.hpCostDown=(B.hpCostDown||[]).concat([h]) } }
+/* 전투 카드의 피해 — 플레이어가 낸 카드라 되받을 몸이 없다 */
+function sdHit(f,v,n){ fx({side:"foe",slot:f.slot,ring:"#c9a227",gap:0}); asCard(()=>hurt(f,v,n,"slash")) }
+function sdSouls(n,by){ run.souls=Math.max(0,(run.souls||0)-n); say(`${by} — 영혼 −${n} (남은 영혼 ${run.souls})`,"t2") }
+const sdGolems=()=>liveMins().filter(m=>m.golem&&m.hp>0);
+/* 손의 물자 카드 (오볼) */
+const sdSupplies=()=>((B&&B.hand)||[]).filter(c=>c&&CARD_LIB[c.name]&&CARD_LIB[c.name].obolSup);
+function sdSupply(not){ let r=null; for(let q=0;q<30;q++){ r=supRand(); if(!r||!not||supCardName(r.n,r.lv)!==not) break } if(!r) return;
+  const nm=supCardName(r.n,r.lv); handAddCard(nm,{gone:1}); say(`${nm} 카드를 얻습니다.`,"t2") }
+function sdSupUsed(){ const h=run&&run.heroes.find(x=>x.name==="오볼"&&sdOn(x)); if(!h) return; const S=h.sdk.sup; h.sdk.sup=S&&S.t===B.turn?{t:S.t,n:S.n+1}:{t:B.turn,n:1} }
+function sdHandDrop(c){ const i=B.hand.indexOf(c); if(i<0) return; if(c.n>1) c.n--; else B.hand.splice(i,1); handRefill() }
+function sdToHand(h,c){ sdFresh(c); c.at=B.turn; h.sdk.hand.push(c) }
+/* 손의 다른 카드 n장을 무작위로 버린다 (out 이면 소멸). 버린 장수를 돌려준다 */
+function sdToss(h,n,not,out){ const D=h.sdk, L=sdShuffle(D.hand.filter(x=>x!==not)).slice(0,n); if(!L.length) return 0;
+  if(!out&&typeof sdDropFX==="function") sdDropFX(h,L); D.hand=D.hand.filter(x=>L.indexOf(x)<0); L.forEach(x=>(out?D.out:D.wait).push(sdFresh(x)));
+  say(`${L.map(x=>sdN(x.k)).join(", ")} 카드를 ${out?"소멸시킵니다":"버립니다"}.`,"t2"); return L.length }
+/* 이번 턴에 옮긴 횟수 — moveTo 가 부른다 */
+function sdMoved(h){ if(!sdOn(h)) return; const M=h.sdk.mv; h.sdk.mv=M&&M.t===B.turn?{t:M.t,n:M.n+1}:{t:B.turn,n:1} }
+const sdMoves=h=>{ const M=h.sdk.mv; return M&&M.t===B.turn?M.n:0 };
+/* 1칸 이동 — 갈 자리는 플레이어가 고른다 (움직이기와 같은 B.step). 갈 데가 없으면 지나간다. 겹치면 차례로 */
+const sdBound=u=>!!(aimBound(u)||deb(u,"bind")||u.noMove);
+function sdStep(u,by){ if(!B||B.over||!u||u.hp<=0||!(u.slot>0)) return; const G={id:uid(u),by:by};
+  if(B.step||B.lasso) (B.stepQ=B.stepQ||[]).push(G); else sdStepOpen(G) }
+function sdStepOpen(G){ const u=allUnits().find(x=>uid(x)===G.id&&x.hp>0), L=u&&!sdBound(u)?stepSpots(u):[];
+  if(!L.length){ if(u) say(`${G.by} — ${u.name}${jo(u.name,"ig")} 움직일 자리가 없습니다.`,"t2"); return sdStepNext() }
+  B.step={id:G.id,from:u.slot,by:G.by,spots:L}; say(`${G.by} — ${u.name}${jo(u.name,"ig")} 갈 자리를 고르세요 (1칸).`,"t1") }
+function sdStepNext(){ if(B&&!B.over&&!B.step&&!B.lasso&&B.stepQ&&B.stepQ.length) sdStepOpen(B.stepQ.shift()) }
+/* 배치한 순간 — 다시 선 전장 (onSummon) */
+function sdBack(h){ const K=sdOn(h)&&h.sdk.back; if(!K) return; h.sdk.back=null; if(K.t===B.turn) sdShd(h,K.v,"다시 선 전장") }
+/* 창조한 골렘이 설 때 — 보강 판금 (golemPlaced) */
+function sdPlate(h,m){ const v=sdOn(h)&&h.sdk.plate; if(!v) return; h.sdk.plate=0; m.maxHp+=v; m.hp+=v; say(`보강 판금 — ${m.name} 최대 체력 +${v}`,"t2") }
+
+/* ── 보상 스위치에 얹는 몫 ── 기술마다 다음에 쓰일 홈의 tag 를 h.tag 에 얹어 둔다. 예고 · 기술 글 · 실제가 보상과 같은 길로 읽는다.
+   얹은 만큼(D.tg)을 적어 두고 그만큼만 걷으므로 보상으로 얻은 몫은 그대로다 */
+function sdTagStrip(h){ const D=h&&h.sdk, T=h&&h.tag; if(!D||!T||!D.tg) return; for(const k in D.tg){ const v=(+T[k]||0)-D.tg[k]; if(v) T[k]=v; else delete T[k] } delete D.tg }
+function sdTagSync(h){ const D=h&&h.sdk, T=h&&h.tag; if(!D||!T) return; sdTagStrip(h); const now={}; let any=0;
+  D.cells.forEach(L=>{ const x=L.find(y=>!y.used), t=x&&SD_CARDS[x.k]&&SD_CARDS[x.k].tag; if(t) for(const k in t){ now[k]=(now[k]||0)+t[k]*(x.x||1); any=1 } });
+  if(any){ for(const k in now) T[k]=(+T[k]||0)+now[k]; D.tg=now } }
+function sdTagOff(h){ if(h&&h.sdk){ h.sdk.cells=(h.sk||[]).map(()=>[]); sdTagStrip(h) } }
+/* 전투가 끝날 때 — 이긴 쪽, 진 쪽 모두 (srcAnalysisOff 옆) */
+function sdBattleOff(){ if(run&&run.heroes) run.heroes.forEach(sdTagOff) }
 
 /* ── 효과 — 예고 · 기술 칸 · 실제가 함께 쓴다 ── 기술을 한 번 쓰면 왼쪽 홈부터 한 칸씩 (수형님 2026-12-30) */
 function sdNow(h,s){ if(!sdOn(h)) return [];
   return ((h.sdk.cells||[])[sdIx(h,s)]||[]).filter(x=>!x.used).slice(0,1) }
-const sdAdd=(h,s,key)=>sdNow(h,s).reduce((a,x)=>a+(SD_CARDS[x.k][key]||0),0);
-const sdCut=(h,s)=>sdOn(h)&&sdIx(h,s)===0;   /* 베기 — 「다음 베기」 가 보는 자리 */
+const sdAdd=(h,s,key)=>sdNow(h,s).reduce((a,x)=>a+(SD_CARDS[x.k][key]||0)*(x.x||1),0);
+const sdCut=(h,s)=>sdOn(h)&&!(s&&s.rayOrb)&&sdIx(h,s)===0;   /* 1번 기술 — 「다음 베기」 가 보는 자리 (레이는 벼락칼날만) */
+/* 값을 치르기 전의 탄알과 체력 — 「남은 탄알이 1개라면」 을 쏘기 직전으로 묻는다. doSkill 이 세우고 걷는다 */
+function sdPre(h){ if(sdOn(h)) h.sdk.pre={ammo:h.ammo||0,hp:h.hp} }
+const sdProne=u=>(u&&u.sdk&&u.sdk.prone)||0;   /* 엎드리기 — 받는 피해 감소 (hurtAlly 와 예고) */
+function sdPreOff(h){ if(sdOn(h)) delete h.sdk.pre }
+const SD_IF={half:h=>((h.sdk.pre||h).hp||0)*2<=h.maxHp,last:h=>((h.sdk.pre||h).ammo||0)===1,mist:h=>(h.evade||0)>0};
 /* 대상과 상관없는 몫 — 기술 칸 숫자의 까닭 (extraParts) */
-function sdParts(h,s,key){ if(!sdOn(h)||(key!=="dmg"&&key!=="shield")) return [];
-  const out=sdNow(h,s).filter(x=>SD_CARDS[x.k][key]).map(x=>({n:sdN(x.k),v:SD_CARDS[x.k][key]}));
-  if(key==="dmg"&&sdCut(h,s)&&h.sdk.next.dmg) out.push({n:"다음 베기",v:h.sdk.next.dmg});
+function sdParts(h,s,key){ if(!sdOn(h)||!s||s[key]==null) return [];
+  const out=[]; sdNow(h,s).forEach(x=>{ const C=SD_CARDS[x.k], m=x.x||1; if(C[key]) out.push({n:sdN(x.k),v:C[key]*m});
+    if(key==="dmg") for(const q in SD_IF) if(C[q]&&SD_IF[q](h)) out.push({n:sdN(x.k),v:C[q]*m}) });
+  if(key==="dmg"&&sdCut(h,s)&&h.sdk.next.dmg) out.push({n:`다음 ${s.n}`,v:h.sdk.next.dmg});
   return out }
 /* 이 적에게 더해지는 피해 — runEffect 와 predictDmg 가 같은 자리에서 부른다 */
 function sdDmgAdd(h,s,tgt){ if(!sdOn(h)) return 0;
   let v=sdParts(h,s,"dmg").reduce((a,p)=>a+p.v,0);
   if(tgt&&B.rival!=null&&tgt.id===B.rival) v+=sdAdd(h,s,"rival");
   if(tgt&&dist(h.slot,tgt.slot)===1) v+=sdAdd(h,s,"near");
+  if(tgt) sdNow(h,s).forEach(x=>{ const W=SD_CARDS[x.k].vs; if(W&&SD_VS[W[0]](h,tgt)) v+=W[1]*(x.x||1) });
   return v }
-const sdFree=(h,i)=>sdOn(h)&&i===0?h.sdk.next.free:0;
+const SD_VS={noShield:(h,f)=>shieldSum(f)<=0,far:(h,f)=>!B.foes.some(x=>x.alive&&dist(h.slot,x.slot)>dist(h.slot,f.slot)),alone:(h,f)=>!foeTouch(f),bleed:(h,f)=>deb(f,"bleed")>0};
+/* 비용 — 앞으로 비용 없이 나갈 횟수와, k번째로 쓸 때의 값 (payCost 와 canPay 가 같이 쓴다) */
+const sdFree=(h,i)=>{ if(!sdOn(h)) return 0; const N=h.sdk.next; return (i===0?N.free||0:0)+((N.f||{})[i]||0)+(N.any||0) };
+function sdFreeUse(h,i){ const N=h.sdk.next; if(N.any) N.any--; else if((N.f||{})[i]) N.f[i]--; else if(i===0&&N.free) N.free-- }
+function sdPay(h,i,k,c){ if(!sdOn(h)) return c; if(sdFree(h,i)>k) return 0;
+  const x=((h.sdk.cells||[])[i]||[]).filter(y=>!y.used)[k]; if(!x) return c; const C=SD_CARDS[x.k]; return C.free?0:Math.max(0,c-(C.cut||0)*(x.x||1)) }
 /* 이 기술로 적을 처치했을 때 */
 function sdKill(h,s){ if(!sdOn(h)) return; const i=sdIx(h,s), g=sdAdd(h,s,"killGrow"), v=sdAdd(h,s,"killShield"), m=sdAdd(h,s,"killMana");
   if(g){ h.cutGrow=(h.cutGrow||0)+g; say(`늘어가는 실력 — 이번 전투 베기 피해 +${h.cutGrow}`,"t1") }
   if(v){ addShield(h,v); say(`아드레날린 분비 — 보호막 +${v}`,"t1") }
   if(m){ h.mana+=m; say(`승리의 연격 — ${h.name} 이번 턴 추가 마나 +${m}`,"t1") }
   if(sdAdd(h,s,"unlock")){ delete h.lock[i]; if(h.lockNew) delete h.lockNew[i]; say(`승리 선언 — ${s.n}의 잠금이 해제됩니다.`,"t1") } }
-/* 효과가 나간 뒤 한 번 (doSkill) — 쓰인 홈을 적고, 다음 베기에 걸 것을 건다 */
-function sdSpend(h,s){ if(!sdOn(h)) return; const L=sdNow(h,s), N=h.sdk.next, d=sdAdd(h,s,"nextDmg"), f=sdAdd(h,s,"nextFree");
+/* 효과가 나간 뒤 한 번 (doSkill) — 쓰인 홈을 적고, 카드의 「쓴 뒤」 몫과 다음 기술에 걸 것을 건다 */
+function sdSpend(h,s,target){ if(!sdOn(h)) return; const D=h.sdk, i=sdIx(h,s), L=sdNow(h,s), N=D.next, d=sdAdd(h,s,"nextDmg"), f=sdAdd(h,s,"nextFree");
   if(sdCut(h,s)) N.dmg=0;
-  if(L.length&&typeof sdUseFX==="function") sdUseFX(h,sdIx(h,s),h.sdk.cells[sdIx(h,s)].indexOf(L[0]));
+  N.any=0; delete D.pre;
+  if(L.length&&typeof sdUseFX==="function") sdUseFX(h,i,D.cells[i].indexOf(L[0]));
   N.dmg+=d; N.free+=f; L.forEach(x=>{ x.used=1 });
-  if(L.length) say(`${L.map(x=>sdN(x.k)).join(", ")} — ${s.n}에 적용한 카드를 사용했습니다.`,"t2") }
+  if(!L.length) return;
+  say(`${L.map(x=>sdN(x.k)).join(", ")} — ${s.n}에 적용한 카드를 사용했습니다.`,"t2"); sdTagSync(h);
+  L.forEach(c=>{ const C=SD_CARDS[c.k], x=c.x||1, n=sdN(c.k); if(h.hp<=0||h.down||B.over) return;
+    if(C.sh) sdShd(h,C.sh*x,n);
+    if(C.heal) sdHeal(h,C.heal*x,n);
+    if(C.lose) sdLose(h,C.lose*x,n);
+    if(C.draw) sdDraw(h,C.draw*x);
+    if(C.after) C.after(h,target,s,x,i);
+    if(C.step) for(let q=0;q<x;q++) sdStep(h,n) }) }
 
 /* ── 방어구 ── 더한 만큼(plus) 다른 카드로 쌓인다 */
 function sdArmorDesc(nm,h,plus){ return armorDesc(nm,h).replace(nm==="강철 투구"?/(8)( 부여)/g:/(보호막을? )(\d+)/,nm==="강철 투구"?(m,a,b)=>(+a+plus)+b:(m,a,n)=>a+(+n+plus)) }
@@ -48043,9 +48332,18 @@ function sdArmorUse(a,h,nm,plus){ const A=h.tag.armorUp=h.tag.armorUp||{}, was=A
 /* 셋 중 하나 고르기 — 여러 번 썼으면 차례로 */
 function sdPickOpen(h,plus){ const pool=h.tag.armors.slice(), o=[]; while(o.length<3&&pool.length) o.push(pool.splice(Math.floor(Math.random()*pool.length),1)[0]);
   const G={by:h.name,opts:o,plus:plus,t0:Date.now()}; if(B.sdPick) (B.sdPickQ=B.sdPickQ||[]).push(G); else B.sdPick=G }
+/* 카드 고르기 — take 덱에서 가져온다(창조자의 설계도) · toss 손에서 버린다(풍향 재기). opts 는 카드의 id */
+function sdPickCards(h,kind,ids){ if(!ids.length||B.over) return; const G={by:h.name,kind:kind,opts:ids,t0:Date.now()}; if(B.sdPick) (B.sdPickQ=B.sdPickQ||[]).push(G); else B.sdPick=G }
+const sdPickCard=(G,h,id)=>(G.kind==="take"?h.sdk.deck:h.sdk.hand).find(x=>x.id===id);
+const sdPickSay=()=>B&&B.sdPick&&B.sdPick.kind?"먼저 카드를 고르세요.":"먼저 방어구 카드를 고르세요.";
 function sdPickTake(j){ const G=B&&B.sdPick; if(!G) return; const h=run.heroes.find(x=>x.name===G.by), nm=G.opts[j];
   B.sdPick=(B.sdPickQ||[]).shift()||null; if(B.sdPick) B.sdPick.t0=Date.now();
-  if(h&&nm) giveArmor(h,nm,G.plus); render() }
+  if(h&&nm!=null&&!G.kind) giveArmor(h,nm,G.plus);
+  else if(h&&nm!=null&&sdOn(h)){ const D=h.sdk, from=G.kind==="take"?D.deck:D.hand, c=sdPickCard(G,h,nm);
+    if(c){ from.splice(from.indexOf(c),1); B._prC=null;
+      if(G.kind==="take"){ sdToHand(h,c); c.x=2; say(`창조자의 설계도 — ${sdN(c.k)} 카드를 가져옵니다. 이번 턴에 내면 반복합니다.`,"t1") }
+      else { if(typeof sdDropFX==="function") sdDropFX(h,[c]); D.wait.push(sdFresh(c)); say(`${sdN(c.k)} 카드를 버립니다.`,"t2") } } }
+  render() }
 /* ═══════════ 몬테 연출 (GameProject2/art/heroes/대원-몬테 — 받은 그림 그대로, 사용자 2026-11-25) ═══════════
  * · 룰렛 — roulette-slot-v2 의 3릴 슬롯 장치(512×256 파츠)를 캔버스에 겹쳐 그린다. 순서 · 시간은 받은 미리보기(prototype/scene.js) 그대로 :
  *     등장 · 레버(0~450) → 세 릴 감속 · 차례로 멈춤(1750 · 2250 · 2850) → 잭팟이면 점등 7 · 날개 · 충격(3080~) →
@@ -58627,6 +58925,7 @@ function extraParts(h,sk,key){
     if(sk.shackle){ const v=domShackleAdd(h,sk)-cfDmg(h,sk); if(v) out.push({n:"영광의 족쇄 변환",v:v}) }
     if(sk.shackle&&!domDemon(h)&&h.tag&&h.tag.strict&&!h.blessed) out.push({n:"엄격한 규율",v:h.tag.strict});   /* 보통 족쇄는 속박시키고 때린다 (축복이면 기절이라 아님) */
     if(h.wandChg) out.push({n:"충전의 지팡이",v:h.wandChg});
+    out.push(...sdParts(h,sk,key));   /* 기술 카드 */
     return out }
   const t=h.tag||{}, fst=h.first||{};
   out.push(...sdParts(h,sk,key));   /* 기술 카드 */
@@ -58766,7 +59065,8 @@ function livePlace(h,sk){
   let total=0;
   if(n==="환상통"){
     total=cfn(h,"환상통","mag");                       /* '추가 마법력' 은 글에 이미 있다 — 까닭에 또 안 적는다 */
-    if(T.painX2){ total*=2; parts.push({n:"환상폭발",v:"×2"}) }
+    if(T.painX2) parts.push({n:"환상폭발",v:"×2"});
+    { const c=sdAdd(h,sk,"painPct"), p=painUp(h,sk); if(c) parts.push({n:"깊은 통증",v:c+"%"}); if(p) total=Math.round(total*(1+p/100)) }
     if(T.painNear){ total*=3; parts.push({n:"의식 제거",v:"×3"}) }
     if(T.painCrit){ total=critUp(total); parts.push({n:"치명적인 고통",v:"×"+CRIT_X}) }
     return {total:total,parts:parts};
@@ -59456,10 +59756,12 @@ const sdHero=n=>run.heroes.find(h=>h.name===n);
 const sdHeld=()=>{ const S=SDU.sel, h=S&&sdHero(S.who); return h?sdFind(h,S.id):null };
 
 /* ── 카드 ── 기술 카드는 받은 틀, 바로 내는 카드는 지금 전투 카드 틀. 맨 아래 왼쪽은 나중에 강화한 내용을 적을 칸 — 평소에는 비워 둔다 (수형님 2026-12-30) */
-const sdArt=k=>iconImg(SD_CARDS[k].ic)||rewardIcon0({n:k,d:SD_CARDS[k].d});
+/* 카드 그림이 아직 없으면 (2027-01-01 — 대원 15명의 그림은 나중에 받는다) 적용할 기술의 아이콘, 전투 카드는 글에 맞는 보상 아이콘 */
+const SD_OWN={}; Object.keys(SD_HERO).forEach(w=>SD_HERO[w].deck.forEach(x=>{ SD_OWN[x[0]]=w }));
+const sdArt=k=>{ const C=SD_CARDS[k], S=!C.ic&&C.to&&SD_OWN[k]&&HEROES[SD_OWN[k]].skills[C.to[0]]; return (C.ic&&iconImg(C.ic))||(S&&skillIcon(S.n,1))||rewardIcon0({n:k,d:C.d}) };
 /* 카드 오른쪽 칸 — 적용되는 기술의 무테 아이콘. 베기만 카드용 보정본 (왼쪽 끝을 이은 것). 기술 창의 아이콘은 그대로다 */
 const SD_PK={"베기":"skillcard_naikos_slash"}, sdPkImg=(h,i)=>{ const n=h.sk[i].n; return SD_PK[n]?iconImg(SD_PK[n]):skillIcon(n,1,h) };
-const sdTrait=C=>C.open?"개전":C.keep?"유지":C.once?"소멸":"";
+const sdTrait=C=>[C.open&&"개전",C.keep&&"유지",C.once&&"소멸"].filter(Boolean).join(" ");
 function sdCard(h,k,left){
   const C=SD_CARDS[k], n=sdN(k), tr=sdTrait(C);
   if(!C.to) return `<div class="cc-top"></div><div class="cc-art">${sdArt(k)}</div><div class="cc-n">${esc(n)}</div>
@@ -59496,8 +59798,7 @@ const sdPile=(h,L)=>{ const n={}; L.forEach(c=>{ const k=sdN(c.k); n[k]=(n[k]||0
 function sdAfter(app){
   sdPiles(app); cfEnds(); cfFlush();
   const c=sdHeld(), C=c&&SD_CARDS[c.k]; app.querySelectorAll(".sddrop").forEach(e=>e.classList.remove("sddrop"));
-  if(C&&!C.to) app.querySelectorAll((C.tg==="foe"?"#foeSide":"#mySide")+" .slot[data-slot]").forEach(e=>{ const s=+e.dataset.slot, a=allyAt(s);
-    if(C.tg==="foe"?(foeAt(s)&&rivalOf()&&B.rival!==foeAt(s).id):C.tg==="self"?(a&&a.name===SDU.sel.who):a) e.classList.add("drop","sddrop") });
+  if(C&&!C.to){ const L=sdTargets(sdHero(SDU.sel.who),c); app.querySelectorAll((C.tg==="foe"?"#foeSide":"#mySide")+" .slot[data-slot]").forEach(e=>{ if(L.includes(+e.dataset.slot)) e.classList.add("drop","sddrop") }) }
   sdPeek() }
 
 /* ── 엿보기 ── */
@@ -59584,17 +59885,19 @@ if(typeof window!=="undefined"&&window.addEventListener){
   addEventListener("keydown",e=>{ if(e.key!=="Escape"||view!=="battle"||!sdLive()||!(SDU.sel||SDU.pin)) return;
     e.preventDefault(); e.stopImmediatePropagation(); sdUiClear(); render() },true) }
 
-/* ── 방어구 고르기 ── 셋 중 하나 (「갑옷 고르기」). 몬테 점찍기와 같은 화면 */
+/* ── 카드 고르기 ── 방어구 셋 중 하나 (「갑옷 고르기」), 덱에서 가져오기 (「창조자의 설계도」), 손에서 버리기 (「풍향 재기」). 몬테 점찍기와 같은 화면 */
 function sdPickBox(app){
   const G=B.sdPick; if(!G||!G.opts.length) return; const h=sdHero(G.by), age=Date.now()-(G.t0||0);
-  const box=el(`<div class="golempick"><div class="gpcards"></div><div class="gpcap">가져올 방어구 카드를 선택하세요</div></div>`);
+  const box=el(`<div class="golempick"><div class="gpcards"></div><div class="gpcap">${G.kind==="toss"?"버릴 카드를 선택하세요":G.kind?"가져올 카드를 선택하세요":"가져올 방어구 카드를 선택하세요"}</div></div>`);
+  if(G.kind){ box.classList.add("sdtake"); if(G.opts.length>5) box.classList.add("many") }
   if(age<700) box.style.animationDelay=(-age)+"ms"; else box.classList.add("shown");
-  G.opts.forEach((n,j)=>{ const c=el(`<div class="gpcard">${cardCard(n,null,1)}</div>`); if(G.plus) c.querySelector(".cc-di").innerHTML=rich(sdArmorDesc(n,h,G.plus));
+  G.opts.forEach((n,j)=>{ const x=G.kind&&sdPickCard(G,h,n)||null, k=x?x.k:null; if(G.kind&&!x) return;
+    const c=el(`<div class="gpcard">${!k?cardCard(n,null,1):SD_CARDS[k].to?sdCard(h,k,SD_CARDS[k].use||1):`<div class="ccard cf c-item sdtipc">${sdCard(h,k,0)}</div>`}</div>`); if(G.plus) c.querySelector(".cc-di").innerHTML=rich(sdArmorDesc(n,h,G.plus));
     c.onclick=()=>{ SFX.play("click"); sdPickTake(j) }; box.querySelector(".gpcards").appendChild(c) });
   app.appendChild(el(`<div class="pickveil"></div>`)); app.appendChild(box) }
 
 /* ── 점검 판 ── ?deck=1 (run.sdStage). 덱의 단계와 보상을 바로 바꿔 보는 자리. 훈련장 위에 실제에 가까운 체력과 마나로 세운다 */
-const SD_FOES=["작은 죄수","사슬 광인","부서진 파수병"], SD_PARTY=["나이코스","카제","굴라"];
+const SD_FOES=["작은 죄수","사슬 광인","부서진 파수병"], SD_PARTY=["나이코스","이테리오","그슨대"];
 function sdRestart(){ if(B.busy) return; sdUiClear(); B.foes=[]; SD_FOES.forEach((n,i)=>spawnFoeNamed(n,i+1)); sandRestartBattle(); pickUnit(5) }
 function sdPreview(){
   startSandbox(SD_PARTY); run.sandFoeReal=1; run.sdStage=2;
@@ -59615,7 +59918,7 @@ try{ if(typeof location!=="undefined"&&/[?&]deck=1(&|$)/.test(location.search)) 
    기술 창 왼쪽 위 가죽 주머니가 덱, 오른쪽 위 닫힌 덮개가 대기소. sdAfter 가 화면을 다 그린 뒤 세운다.
    장수는 cfCount 가 있으면 그것 — 카드가 나는 동안 숫자를 움직임에 맞춰 보여 주는 값이다 (fx/card-flow.js). 진짜 장수는 늘 h.sdk */
 const SD_PILES=["덱","대기소"], SD_BACK={"나이코스":"naikos"};
-const sdBackSrc=h=>`ui/skill-deck-back-${SD_BACK[h.name]}.png`;
+const sdBackSrc=h=>`ui/skill-deck-back-${SD_BACK[h.name]||"naikos"}.png`;
 const sdPilesOf=h=>cfCount(h)||[h.sdk.deck,h.sdk.wait];
 const sdByName=(a,b)=>sdN(a).localeCompare(sdN(b),"ko");
 /* 카드마다 한 줄 — 이름순. 뽑힐 순서는 드러내지 않는다 */
@@ -59832,7 +60135,7 @@ function pinnedFoe(h,sk){
      ⚠️ 이중 조준경이면 **둘**이라 여기서 하나로 못 묶는다 — validTarget 쪽에서 가린다 */
   if(sk.farshot) return (h.tag&&h.tag.nearShot)?nearestFoe(h):farthestFoe(h);
   if(sk.nearest) return nearestFoe(h);
-  if(sk.pushNear||sk.justice) return nearestFoe(h);   /* 방패 밀치기 · 정의의 기운 — '가장 가까운 적' (pushNear 를 읽는 곳이 없었다) (점검 2026-10-07) */
+  if(sk.pushNear||(sk.justice&&!sdAdd(h,sk,"aim"))) return nearestFoe(h);   /* 방패 밀치기 · 정의의 기운 — '가장 가까운 적' (pushNear 를 읽는 곳이 없었다) (점검 2026-10-07) */
   return null;
 }
 /* 쇠사슬 올가미 — 그 적을 끌어갈 수 있는 자리 (거리 1, 빈 칸) */
@@ -59872,14 +60175,14 @@ function stepSpots(a,r){
 function stepDrop(slot){
   const G=B&&B.step; if(!G) return false;
   if(!G.spots.includes(slot)) return false;
-  const a=(typeof onField==="function")&&onField().find(x=>uid(x)===G.id);
+  const a=(typeof allUnits==="function")&&allUnits().find(x=>uid(x)===G.id);   /* 골렘도 (기술 카드 「골렘 움직이기」) */
   B.step=null;
-  if(!a){ render(); return true }
+  if(!a){ sdStepNext(); render(); return true }
   moveTo(a,slot);
   /* 움직이기 — 실제로 옮겨 갔을 때만 마나를 치른다 (속박 따위로 막히면 그대로) */
   if(G.cost&&a.slot===slot&&G.from!==slot){ a.mana-=G.cost; a.manaUsed=(a.manaUsed||0)+G.cost; mpAbsorbHook(a,G.cost);
     if(!a.isMin&&typeof fatAdd==="function") fatAdd(a,FAT_MOVE) }   /* 피로도 — 「행동」 (사용자 2026-11-29) */
-  render();
+  sdStepNext(); render();
   return true;
 }
 /* 올가미가 「어디로 끌까」를 묻는 동안에는 **다른 짓을 할 수 없다** (사용자 2026-10-15).
@@ -59911,16 +60214,17 @@ function lassoDrop(slot){
   /* ── 오리온의 올가미 보상 (노트 2026-10-15) — 끌어간 **뒤**에 걸린다 ── */
   { const o=orionOn(), T=(o&&o.tag)||{};
     if(o){
-      if(T.lassoScent&&f.alive) scentMark(f,"쇠사슬 목줄",1);
-      if(T.lassoSide){ [slot-1,slot+1].forEach(sl=>{ const nb=foeAt(sl);
-          if(nb&&nb.alive&&nb!==f){ asSrc(o,()=>hurt(nb,T.lassoSide,"날카로운 사슬","slash")) } });
-        say(`날카로운 사슬 — 양옆의 적에게 피해 ${T.lassoSide}`,"t2") }
+      if((T.lassoScent||G.scent)&&f.alive) scentMark(f,"쇠사슬 목줄",1);
+      const side=(T.lassoSide||0)+(G.side||0);   /* 보상 + 기술 카드 */
+      if(side){ [slot-1,slot+1].forEach(sl=>{ const nb=foeAt(sl);
+          if(nb&&nb.alive&&nb!==f){ asSrc(o,()=>hurt(nb,side,"날카로운 사슬","slash")) } });
+        say(`날카로운 사슬 — 양옆의 적에게 피해 ${side}`,"t2") }
       if(driftHas(slot)){
         if(T.lassoDriftAtk){ bumpTmp(o,"atk",T.lassoDriftAtk);
           say(`몰이 — ${o.name} 추가 공격력 +${T.lassoDriftAtk}`,"t2") }
         if(T.lassoDriftBolt&&f.alive) orionFree(o,"악마뼈 쇠뇌",f,T.lassoDriftBolt,"표적 확인") }
     } }
-  rollIntents(true); render();
+  sdStepNext(); rollIntents(true); render();
   return true;
 }
 /* 쏘기 전에 **발마다** 다시 묻는 것 — 대상에게 달린 밑천(사냥감 냄새처럼 한 발에 하나씩 거둬지는 것).
@@ -59963,11 +60267,11 @@ function payCost(h,i){
         (사용자 2026-10-15 : 「스킬 창에서도 안 내려가고 실제로도 2 를 쓴다」) */
   const C=Math.max(0,(s.cost||0)+mod(s,"cost"));
   if(h===0) return C;
-  if(s.costType==="mom") return C+(s.rise?h.airUp:0);
+  if(s.costType==="mom") return sdPay(h,i,0,C+(s.rise?h.airUp:0));
   if(s.costType==="scale") return C;
   /* 이라 — 충전이면 할퀴기가 공짜 (2026-10-12). 그 밖에는 **이번 턴에 쌓인 몫**(clawCost)이 얹힌다 (사용자 2026-10-16).
      ⚠️ 치르는 자리(payHpCost)도 이 함수를 쓴다 — 보이는 값과 치르는 값이 한 곳에서 나온다 */
-  if(s.costType==="hp") return iraClawFree(h,s)?0:C+((s.claw&&h.clawCost)||0);
+  if(s.costType==="hp") return iraClawFree(h,s)?0:sdPay(h,i,0,C+((s.claw&&h.clawCost)||0));
   if(h.name==="카제"&&i===1&&h.free>0) return 0;
   if(h.tag.freeCut&&i===0&&h.guarded) return 0;
   if(sdFree(h,i)) return 0;   /* 기술 카드 「처세술」 */
@@ -59979,16 +60283,15 @@ function payCost(h,i){
     if(s.rayVow&&(h.reiVowFree||0)>0) return 0;
   }
   /* 정령의 전언 — 손패의 레이가 다른 아군의 그 턴 첫 기술을 깎는다 (상급) */
-  { const w=(typeof reiWordCut==="function")?reiWordCut(h):0; if(w) return Math.max(0,C-w) }
-  return C;
+  { const w=(typeof reiWordCut==="function")?reiWordCut(h):0; if(w) return Math.max(0,sdPay(h,i,0,C)-w) }
+  return sdPay(h,i,0,C);   /* 기술 카드의 비용 감소 */
 }
 function canPay(h,i,n){
   const s=h.sk[i];
   if(s.limit&&(h.limitUsed[i]||0)+n>skLimit(h,i,s)) return false;
   if(s.costType==="mom"){
     const mc=Math.max(0,(s.cost||0)+mod(s,"cost"));   /* 값 덤 — payCost 와 같은 바탕 (상승 기류, 2026-11-09) */
-    if(!s.rise) return h.mom>=mc*n;
-    let need=0,up=h.airUp; for(let k=0;k<n;k++){need+=mc+up;up++} return h.mom>=need }
+    let need=0,up=s.rise?h.airUp:0; for(let k=0;k<n;k++){ need+=sdPay(h,i,k,mc+up); if(s.rise) up++ } return h.mom>=need }
   if(s.costType==="scale") return (h.scale||0)>=s.cost*n;
   /* 체력 비용은 **막지 않는다** — 사용자가 고른 광전사 결이다 (2026-10-12 : 「쓰고 쓰러진다」).
      그래서 모자라도 참이다. 치르고 쓰러지는 것은 payHpCost 가 맡는다 */
@@ -60015,7 +60318,7 @@ function canPay(h,i,n){
     if(ro>0){ ro--; continue }
     if(rv>0){ rv--; continue }
     if(mw>0){ mw--; continue }
-    let c=Math.max(0,(s.cost||0)+mod(s,"cost"));   /* 비용 덤 (2026-10-15) */
+    let c=sdPay(h,i,k,Math.max(0,(s.cost||0)+mod(s,"cost")));   /* 비용 덤 (2026-10-15) · 기술 카드 */
     if(rw>0){ c=Math.max(0,c-rw); rw=0 }
     need+=c;
   }
@@ -60084,7 +60387,7 @@ function pickSkill(i,count){
    대상을 스스로 정하는 것(페일노트 — 가장 먼 적). 막기는 사용자 2026-09-12 — 또 누르면 한 번 더 나간다 */
 const AUTO_SK={"성장":1,"축복":1,"중무장":1,"대가 치르기":1,"준비 자세 취하기":1,"생명 에너지 전환":1,"에너지 과부하":1,"막기":1,"환상통":1,"갑옷 장착":1,"페일노트":1,"피부 강화":1,"화살비":1,"응축 폭발":1,"융합":1,"기류 흘리기":1,"잠재력 활성":1,   /* 카제 둘 (사용자 2026-09-16) */
   "변환":1,"물과 불":1,"균형":h=>!ffFlare(h),
-  "방패 막기":1,"방패 밀치기":1,"정의의 기운":1,"선두 방어":1,"후미 준비":1,"굳건한 성벽":1,"최후의 보루":1,   /* 헥토 — 한 번 눌러 바로 (사용자 2026-10-06) */
+  "방패 막기":1,"방패 밀치기":1,"정의의 기운":(h,s)=>!sdAdd(h,s,"aim"),"선두 방어":1,"후미 준비":1,"굳건한 성벽":1,"최후의 보루":1,   /* 헥토 — 한 번 눌러 바로 (사용자 2026-10-06) */
   "영광의 족쇄":1,"참회의 기류":1,   /* 도미니코 — 한 번 눌러 바로 (사용자 2026-10-06) */
   "시공간 폭탄":1,   /* 이테리오 — 겨눌 것이 없다. 한 번 눌러 바로 (사용자 2026-10-07) */
   "지면 내려치기":1,"골렘 창조":1,   /* 파벨 — 겨눌 것이 없다. 한 번 눌러 바로 (사용자 2026-10-13) */
@@ -60866,6 +61169,7 @@ function onSummon(h){
   naiDeploy(h);     /* 나이코스 — 맞수 (2026-11-21) */
   monteDeploy(h);   /* 몬테 — 빠른 손목 · 손재주 · 에이스 인 더 홀 (2026-12-04) */
   sdTurnDraw(h);    /* 기술 카드 — 배치한 턴의 손 */
+  sdBack(h);        /* 기술 카드 「다시 선 전장」 */
   gsdDeploy(h);     /* 그슨대 — 고통먹이 · 어둠 적응 · 움직일 시간 (2026-11-03) */
   try{ colTrophyDeploy(h) }catch(e){ console.error(e) }   /* 콜로서스 전리품 — 팔 · 보호막 충전기 (2026-10-23) */
   const t=h.tag;
@@ -61847,7 +62151,7 @@ function predictDmg(h,s,tgt){
   else if(s.burst)       dmg=bs("dmg")+MAG+(tgt.infect||0)*((h.tag&&h.tag.burstX)||2);
   else if(s.phantomPain){   /* phantomPain() 과 같은 셈 (2026-10-01 — 보상 몫이 예고에 빠져 있었다) */
     const T=h.tag||{}; dmg=cfn(h,"환상통","mag",ST.mag); if(!dmg) return null;
-    if(T.painX2) dmg*=2;
+    { const p=painUp(h,s); if(p) dmg=Math.round(dmg*(1+p/100)) }
     if(T.painNear){ if(near0&&tgt!==near0) return null; dmg*=3 }
     if(T.painCrit){ dmg=critUp(dmg); crit=1 } }
   else if(s.verdict){ if(tgt.boss) return null; dmg=tgt.hp+(tgt.shield||0); tail="즉사" }
@@ -61861,12 +62165,13 @@ function predictDmg(h,s,tgt){
     if(T.armorShot&&h.armor>0) dmg+=T.armorShot;
     if(T.roundShot&&(h.first||{}).shot!==1) dmg+=T.roundShot+cfRound(ST.atk,15);
     dmg+=(h.shotBonus||0);
+    dmg+=sdDmgAdd(h,s,tgt);   /* 기술 카드 */
     if(critWhy(h,s,tgt)){ dmg=critUp(dmg,critMul(h)); crit=1 }   /* 반전활 · 대상 포착 — critWhy 한 곳에서 (2026-10-09) */
   }
   else if(s.nearest)     dmg=bs("dmg")+MAG;
   else if(s.magnet)      dmg=bs("dmg")+MAG;
   else if(s.scaleGain)   dmg=bs("dmg")+MAG;
-  else if(s.drain){ dmg=bs("dmg")+MAG; if((run.souls||0)>=200) times=2 }
+  else if(s.drain){ dmg=bs("dmg")+MAG+sdDmgAdd(h,s,tgt); if((run.souls||0)>=200) times=2 }
   else if(s.wand){ dmg=domWandDmg(h,s,tgt); if(domDemon(h)&&h.blessed){ dmg=critUp(dmg); crit=1 }
     if(h.tag.worldWand){ times=2;
       /* 세계의 지팡이 — 두 번 나간다. 충전의 지팡이는 첫 타에 다 쓰여 둘째 타에는 없다 (domWand 와 같은 셈) */
@@ -61879,7 +62184,7 @@ function predictDmg(h,s,tgt){
   else if(s.allHit){
     if(h.tag.pressAtk&&dist(h.slot,tgt.slot)>2) return null;
     if(s.bait&&driftHas(tgt.slot)) return null;   /* 미끼 던지기 — 기류 자리는 안 맞는다 (2026-10-14) */
-    dmg=bs("dmg")+ADD;   /* 지면 내려치기 — 실제(runEffect)와 같은 셈 */
+    dmg=bs("dmg")+ADD+sdDmgAdd(h,s,tgt);   /* 지면 내려치기 — 실제(runEffect)와 같은 셈 */
     /* 다중 내려치기 — 실제는 **한 번 더**(1 + slamTwice 번) 쏜다. 예고가 한 번 몫만 보였다
        (probe-foretell : 예고 22 / 실제 44, 2026-10-29) */
     if(s.slam&&h.tag&&h.tag.slamTwice) times=1+h.tag.slamTwice;
@@ -61890,7 +62195,7 @@ function predictDmg(h,s,tgt){
   /* 그슨대 — 그림자가 있으면 기습 · 잠식 · 증식은 적을 치지 않는다 (src/rules/gsd.js) */
   else if((s.gsStrike||s.gsFear||s.gsBloom)&&h.shadowAt) return null;
   else if(s.gsFear){ dmg=1; times=3 }
-  else if(s.pbSwing){ dmg=bs("dmg")+ATK; if(pebbleSwingCrit(h,s,tgt)){ dmg=critUp(dmg); crit=1 } }   /* 관자놀이 타격 · 세계핵의 망치(철 광맥) — pebbleSwingOnce 와 같은 물음 */   /* 페블 휘두르기 — 모든 적 (pebbleCast 와 같은 셈) */   /* 두려움 잠식 — 1씩 3번 (추가 능력치 없음) */
+  else if(s.pbSwing){ dmg=bs("dmg")+ATK+sdDmgAdd(h,s,tgt); if(pebbleSwingCrit(h,s,tgt)){ dmg=critUp(dmg); crit=1 } }   /* 관자놀이 타격 · 세계핵의 망치(철 광맥) — pebbleSwingOnce 와 같은 물음 */   /* 페블 휘두르기 — 모든 적 (pebbleCast 와 같은 셈) */   /* 두려움 잠식 — 1씩 3번 (추가 능력치 없음) */
   else if(s.gsBloom){ dmg=gsdBloomOne(h)+((h.tag&&h.tag.prey&&deb(tgt,"fear")>0)?h.tag.prey:0); times=(h.dark||0); if(!(h.atk>0)||!times) return null }   /* 어둠 증식 — 추가 공격력씩, 조각 수만큼 */
   else if(s.dmg==null) return null;
   else if(h.name==="카제"&&(s.n==="진선풍도"||s.n==="회오리")){
@@ -61898,7 +62203,7 @@ function predictDmg(h,s,tgt){
     const bonus=h.windBuff||0;
     const reach=strong?(s.rng||3):99;   /* 진선풍도는 어디든 · 회오리는 바람길 거리 3 (열 개편 2026-11-27) */
     if(dist(h.slot,tgt.slot)>reach) return null;
-    dmg=bs("dmg")+(h.windDmg||0)+ATK;
+    dmg=bs("dmg")+(h.windDmg||0)+ATK+sdDmgAdd(h,s,null);
     if(h.tag.firstWind&&(h.first||{}).wind!==1) dmg+=h.tag.firstWind;
     /* 회오리에 뜬 적은 '바람처럼 사라져라'가 뒤이어 때린다 */
     if(strong){
@@ -61975,7 +62280,7 @@ function predictDmg(h,s,tgt){
     if(h.name==="굴라"&&s.n==="씹어먹기"&&T.gas&&dist(h.slot,tgt.slot)<=2) add.push("가스 "+T.gas);   /* 가스 방출 */
     if(s.farshot&&T.splitShot&&tgt===nearestFoe(h)) add.push("조각 "+T.splitShot);   /* 조각난 화살 — 가장 가까운 적에게 한 대 더 (2026-10-09) */
     /* ── 번지는 기술 — 「여기를 겨누면 옆도 맞는다」 (사용자 2026-10-09) ── */
-    if(T.willWand&&s.wand&&[foeAt(tgt.slot-1),foeAt(tgt.slot+1)].some(x=>x&&x.alive)) add.push("양옆도");   /* 의지의 지팡이 */
+    if((T.willWand||sdAdd(h,s,"halfSide"))&&s.wand&&[foeAt(tgt.slot-1),foeAt(tgt.slot+1)].some(x=>x&&x.alive)) add.push("양옆도");   /* 의지의 지팡이 */
     if(s.drain&&!(typeof guideOn==="function"&&guideOn(h))){ const sp=(typeof run!=="undefined"&&run&&run.souls)||0;
       const n=[sp>=80&&foeAt(tgt.slot+1), sp>=120&&foeAt(tgt.slot-1)].filter(x=>x&&x.alive).length;
       if(n) add.push(n>1?"앞뒤도":"뒤도") }                                                                /* 착취 — 영혼이 쌓이면 */
@@ -62118,6 +62423,7 @@ function incoming(){
       if(T.waveGuard&&f&&foeAil(f)>0) raw=Math.max(0,raw-T.waveGuard) }
     /* 부착: 방탄판 — 조준 중에는 받는 피해가 줄어든다 (노트 2026-10-15) */
     if(u.name==="데린저"&&u.aimAt!=null&&raw>0){ const g=(u.tag&&u.tag.aimGuard)||0; if(g) raw=Math.max(0,raw-g) }
+    raw=Math.max(0,raw-sdProne(u));   /* 기술 카드 「엎드리기」 */
     if(u.armor>0&&raw>u.armor) raw=u.armor;   /* 갑피는 한 방을 잘라낸다 */
     if(m._v>0){ m._v--; m.ev++; m.src.push({f,n:lab,ev:1}); return }      /* 회피는 한 방을 통째로 흘린다 */
     const e1={f,n:lab,v:raw,pierce:!!pierce}; m.raw+=raw; m.src.push(e1);
@@ -62925,7 +63231,7 @@ function hurt(f,amt,tag,art,pierce,crit,ownFx){
       { const sl=f.slot; fx({side:"foe",slot:sl,fn:()=>wallCollapseFX("foe",sl,true),gap:0}) }
       f.wreck=1; f.dieHold=0;
     } else if(f.isPhantom){
-      phantomGone();
+      phantomGone(f);
       const src=B.foes.find(x=>x.id===f.phantomOf&&x.alive);
       if(src) asSrc(run.heroes.find(x=>x.name==="쿠렘타이"),()=>hurt(src,phantomBackOf(f,src),"환영의 반동","mag"));
     }
@@ -63294,7 +63600,8 @@ function gimWatch(){
       say(`${h.name}의 ${h.sk[i].n}${jo(h.sk[i].n,"ig")} 2턴 동안 잠깁니다.`,"t2") } }
 }
 /* 떠도는 영혼 — 환영(내 쪽이든 적 쪽이든)이 죽으면 쿠렘타이가 보호막을 얻는다 */
-function phantomGone(){
+function phantomGone(u){
+  { const o=u&&u.sdDie&&run&&run.heroes.find(h=>h.name==="쿠렘타이"&&h.slot>0&&h.hp>0); if(o) sdShd(o,u.sdDie,"떠도는 영혼") }   /* 기술 카드로 만든 환영 */
   const k=run&&run.heroes.find(h=>h.name==="쿠렘타이"&&h.slot>0&&h.hp>0&&h.tag&&h.tag.phantomDieShield);
   if(!k) return;
   addShield(k,k.tag.phantomDieShield);
@@ -63474,9 +63781,10 @@ function pavelGrace(){
 }
 /* 기동 — 한 칸 움직이고 보호막. 그 칸에 아군이 있으면 moveTo 가 **자리를 바꾼다** — 그 아군도 받는다 */
 function pavelMobil(h,s,target){
-  const from=h.slot;
+  const from=h.slot, gm=sdAdd(h,s,"golem")?sdGolems():[];   /* 기술 카드 「골렘 움직이기」 — 파벨은 서 있고 골렘이 1칸 */
   let to=0;
-  if(target&&target!==h.slot) to=Math.max(1,Math.min(SLOTS,h.slot+(target>h.slot?1:-1)));
+  if(gm.length){ const m=gm.find(x=>x.slot===target)||gm.slice().sort((a,b)=>Math.abs(a.slot-(target||from))-Math.abs(b.slot-(target||from)))[0]; for(let q=0;q<sdAdd(h,s,"golem");q++) sdStep(m,"골렘 움직이기") }
+  else if(target&&target!==h.slot) to=Math.max(1,Math.min(SLOTS,h.slot+(target>h.slot?1:-1)));
   const occ=to?unitAt(to):null;
   if(to&&to!==h.slot) moveTo(h,to);
   if(to&&h.slot===from) say("그쪽으로는 움직일 수 없습니다.","t2");
@@ -63486,7 +63794,7 @@ function pavelMobil(h,s,target){
   if(h.slot!==from){
     fx({side:"mine",slot:h.slot,hop:from,hopUp:26,poseMs:420,gap:0});
     hopSparkFX("mine",h.slot) }
-  const v=(s.shield||0)+mod(s,"shield")+cfv(h,s,"def");
+  const v=(s.shield||0)+mod(s,"shield")+cfv(h,s,"def")+sdAdd(h,s,"shield");
   addShield(h,v);
   fx({side:"mine",slot:h.slot,s:"shield",glow:1,txt:"보호막 +"+v,cls:"shd",gap:60});
   say(`기동 — ${h.name} 보호막 +${v}`,"t2");
@@ -63549,7 +63857,7 @@ function doSkill(target){
   if(B.busy) return;
   if(sel&&sel.hero&&fatTired(sel.hero)){ say(`${sel.hero.name}${jo(sel.hero.name,"ig")} 지쳐 아무것도 할 수 없습니다.`,"t2"); return }   /* 피로 (사용자 2026-11-29) */
   if(B.golem||B.srcPick||B.veinPick||B.sdPick){   /* 고르는 화면이 먼저다 — 둘이 겹쳐 뜨면 포개진다 */
-    say(B.sdPick?"먼저 방어구 카드를 고르세요.":B.srcPick?"먼저 장신구를 고르세요.":B.veinPick?"먼저 광맥을 고르세요.":"먼저 부속을 고르세요.","t2"); return }
+    say(B.sdPick?sdPickSay():B.srcPick?"먼저 장신구를 고르세요.":B.veinPick?"먼저 광맥을 고르세요.":"먼저 부속을 고르세요.","t2"); return }
   const h=sel.hero,i=sel.skill,n=sel.count,s0=h.sk[i];
   alwaysSync(h);
   if(!skZoneOk(h,s0)){ say(`${s0.n} — ${skZoneWhy(h,s0)}`,"t2"); render(); return }   /* 열 (2026-11-27) — 값을 치르기 전에 */
@@ -63658,7 +63966,7 @@ function doSkill(target){
       if(re.slot!==target){ target=re.slot; say(`${s.n}${jo(s.n,"eun")} 물러선 자리에서 닿는 ${re.name}(${foeNo(re.slot)}번)에게 나갑니다.`,"t2") }
     }
     /* 전환(방패 막기 ↔ 방패 밀치기)처럼 도중에 대상 종류가 바뀌면 겨눌 적을 다시 고른다 */
-    if(s.tg==="foe"&&!(s.obolWreck&&target>=1&&!foeAt(target))&&!(target<0&&waterOk(h,s,-target))&&(target==null||!foeAt(target)||!inReach(h,s,target))){   /* 난파 — 빈 칸은 그대로 (2026-10-31) · 물 주기 — 아군 소환물을 고른 것은 그대로 */
+    if(s.tg==="foe"&&!(s.obolWreck&&target>=1&&!foeAt(target))&&!(target<0&&s.n==="쓰담쓰담")&&(target==null||!foeAt(target)||!inReach(h,s,target))){   /* 난파 — 빈 칸은 그대로 (2026-10-31) · 물 주기 — 아군 소환물을 고른 것은 그대로 */
       const re=pinnedFoe(h,s)
         || openFoes().filter(f=>inReach(h,s,f.slot))
                      .sort((a,b)=>dist(h.slot,a.slot)-dist(h.slot,b.slot))[0];
@@ -63666,22 +63974,24 @@ function doSkill(target){
       if(re.slot!==target){ target=re.slot;
         say(`${s.n}${jo(s.n,"eun")} ${re.name}(${foeNo(re.slot)}번)에게 나갑니다.`,"t2") }
     }
+    if(target<0&&s.n==="쓰담쓰담"&&!waterOk(h,s,-target)){ say(`${s.n} — 아군 소환물에게는 물 주기를 적용한 만큼만 쓸 수 있습니다.`,"t2"); break }
     { const pn=pinnedFoe(h,s); if(pn) target=pn.slot; else if(s.farshot||s.nearest) break }
     if(!canPay(h,i,1)){ say("자원이 부족해 중단합니다.","t2"); break }
     /* 손아귀 강화 — 쟁여 둔 공짜 페일노트가 있으면 먼저 쓴다 */
     const freeArrow=(i===0&&h.name==="트리스탄"&&(h.shotFree||0)>0)?1:0;
     /* 비용 지불 */
-    if(s.costType==="hp"){ payHpCost(h,s) }   /* 이라 — 체력으로 치른다 (2026-10-12) */
+    sdPre(h);
+    if(s.costType==="hp"){ payHpCost(h,s); if(sdFree(h,i)) sdFreeUse(h,i) }   /* 이라 — 체력으로 치른다 (2026-10-12) */
     else if(s.costType==="scale"){ h.scale-=s.cost }
     else if(s.costType==="mom"){
-      h.mom-=payCost(h,i); if(s.rise) h.airUp++ }   /* 보이는 값과 같은 셈(payCost — 값 덤 · 오름 몫) — 상승 기류가 칸에서만 줄던 것 (2026-11-09) */
+      h.mom-=payCost(h,i); if(sdFree(h,i)) sdFreeUse(h,i); if(s.rise) h.airUp++ }   /* 보이는 값과 같은 셈(payCost — 값 덤 · 오름 몫) — 상승 기류가 칸에서만 줄던 것 (2026-11-09) */
     else if(h.name==="카제"&&i===1&&h.free>0){ h.free-- }
     /* 레이 — 공짜 한 번을 닳린다 (payCost 와 같은 셈) */
     else if(h.name==="레이"&&s.rayOrb&&(h.reiOrbFree||0)>0){ h.reiOrbFree-- }
     else if(h.name==="레이"&&s.rayVow&&(h.reiVowFree||0)>0){ h.reiVowFree-- }
     else if(monteFreeDag(h,s)>0){ h.mtWrist--; say("빠른 손목 — 이번 단검 투척은 비용이 0입니다.","t2") }
     else if(h.tag.freeCut&&i===0&&h.guarded){ h.guarded-- }
-    else if(sdFree(h,i)){ h.sdk.next.free-- }   /* 기술 카드 「처세술」 */
+    else if(sdFree(h,i)){ sdFreeUse(h,i) }   /* 기술 카드 「처세술」, 「발톱 갈아놓기」, 「깨어난 바람」 */
     else if(h.freeBlock&&s.n==="방패 막기"){ h.freeBlock=0;
       say("방어 후 막기 — 이번 방패 막기는 공짜입니다.","t2") }
     else if(h.freePush&&s.n==="방패 밀치기"){ h.freePush=0;
@@ -63725,8 +64035,8 @@ function doSkill(target){
       (h.lockNew=h.lockNew||{})[i]=1;
     }
     if(deb(h,"chill")){ dotAlly(h,h.deb.chill,"냉각",null);
-      if(h.hp<=0||h.down){ render(); return } }
-    if(deb(h,"stun")){ h.deb.stun--;   /* 중첩 하나에 기술 하나가 불발 */
+      if(h.hp<=0||h.down){ sdPreOff(h); render(); return } }
+    if(deb(h,"stun")){ sdPreOff(h); h.deb.stun--;   /* 중첩 하나에 기술 하나가 불발 */
       { const sl=h.slot, off=!(h.deb.stun>0); fx({side:"mine",slot:sl,s:sfxOr("기절","deb"),fn:off?()=>stunOffFX("mine",sl):null,txt:off?"기절 풀림":"기절 "+h.deb.stun,cls:"miss",gap:off?760:300}) }   /* 기술이 불발되며 기절이 풀린다 (사용자 2026-10-06) */
       say(`${h.name}${jo(h.name,"eun")} 기절해 ${s.n}${jo(s.n,"ig")} 불발됩니다.`,"t3");
       continue }
@@ -63780,7 +64090,8 @@ function doSkill(target){
         say(`되감기 — ${h.name}의 ${s.n}${jo(s.n,"ig")} 한 번 더 발동합니다.${h.rew>0?` (남은 되감기 ${h.rew})`:""}`,"t1");
         fx({side:"mine",slot:h.slot,ring:"#c9a227",txt:"되감기",cls:"buf",gap:90});
         try{ if(h.name==="오토") ottoEshTally(()=>runEffect(h,i,s,target)); else runEffect(h,i,s,target) } finally { B._ownSnd=0 } } }
-    if(sdGo) sdSpend(h,s);   /* 되감기까지 끝난 뒤 한 번 */
+    const rd=sdGo?sdAdd(h,s,"rd"):0;   /* 기술 카드 「밑줄 긋기」 — 쓰인 홈이 지워지기 전에 */
+    if(sdGo) sdSpend(h,s,target); else sdPreOff(h);   /* 되감기까지 끝난 뒤 한 번 */
     hpCostFall();   /* 이라 — 체력으로 치르다 모자랐으면 여기서 쓰러진다 (기술은 이미 나갔다) */
     disciplineTick(h,i);
     /* 떠드는 마도서 「학습」 — 대원이 마법 기술을 쓴 뒤 마법력 +1 (사용자 2026-10-07) */
@@ -63789,7 +64100,7 @@ function doSkill(target){
       fx({side:"foe",slot:x.slot,s:"buffup",ring:"#6aa8e0",txt:"마법력 +"+(p.v||1),cls:"buf",gap:110});
       say(`학습 — ${x.name}${jo(x.name,"ig")} ${h.name}의 마법을 받아 적습니다. 마법력 +${p.v||1}`,"t2") });
     idleSkillUsed(h);   /* 대기 대사 · 특수 대기 행동 — 이 대원만 처음부터 */
-    if(s.read&&!s.penance) addRead(h,s.read);   /* 참회의 기류는 독서 중첩을 주지 않는다 (사용자 2026-10-06 — 설명에 없다. 옛 저장본의 read 도 무시) */
+    if(s.read&&!s.penance) addRead(h,s.read+rd);   /* 참회의 기류는 독서 중첩을 주지 않는다 (사용자 2026-10-06 — 설명에 없다. 옛 저장본의 read 도 무시) */
     /* mobileGo — 물러서기를 이미 줄에 세웠다. 횟수를 쌓아 여러 번 쓰면 이 자리를 여러 번 지나는데,
        기동은 물러서는 연출(fn) 안에서야 풀리므로 그 전에 또 세워 두 번 물러섰다 (사용자 2026-09-30 버그) */
     if(h.mobile&&!h.mobileGo&&!s.jumpback){
@@ -63984,7 +64295,7 @@ function moveTo(h,to){
     if(h.tag&&h.tag.quickMove){
       if(ffFlare(h)){ const f=nearestFoe(h); if(f){ say(`재빠른 이동 — ${f.name}에게 피해 1`,"t2"); ffHit(h,f,1,"재빠른 이동") } }
       else { addShield(h,1); say("재빠른 이동 — 보호막 +1","t2") } } }
-  { const direct=!!(B&&!B.foeAct&&from!==to);
+  { const direct=!!(B&&!B.foeAct&&from!==to); if(direct) sdMoved(h);   /* 기술 카드 「바람의 눈」 */
     itemSync(h);   /* 군마의 발굽 — 전열에 섰나 */
     const ms=(h.tag&&h.tag.moveShield)||0; if(ms) addShield(h,ms);
     /* 에메랄드 수정 따위 — 「내 턴에 이동시 추진력」. 산들바람 안에만 있어서 점프백 같은 다른 이동에서는 안 올랐다 (사용자 2026-10-03) */
@@ -64111,18 +64422,19 @@ function domBlessed(h){
 /* 라이티늄 지팡이 — 적이면 빛줄기 + 폭발, 아군이면 그 자리에서 빛이 터지며 회복 (통찰력이면 보호막) */
 function domWandDmg(h,s,tgt){
   const T=h.tag||{};
-  return (s.dmg!=null?s.dmg:2)+mod(s,"dmg")+cfDmg(h,s)+(h.wandChg||0)+(T.strict&&tgt&&domBound(tgt)?T.strict:0);
+  return (s.dmg!=null?s.dmg:2)+mod(s,"dmg")+cfDmg(h,s)+(h.wandChg||0)+(T.strict&&tgt&&domBound(tgt)?T.strict:0)+sdDmgAdd(h,s,tgt);
 }
 function domWand(h,s,target){
   const T=h.tag||{}, dem=domDemon(h), bl=domBless(h), crit=dem&&bl, times=T.worldWand?2:1;
   if(bl&&!dem){ h.evade=(h.evade||0)+1; h.evadeTmp=(h.evadeTmp||0)+1;   /* 다음 턴에 사라지는 회피 — 쌓이지 않는다 (사용자 2026-10-08) */
     fx({side:"mine",slot:h.slot,ring:"#e0c85a",txt:"회피 +1",cls:"shd",gap:80}); say("축복 — 회피 +1 (다음 턴에 사라집니다)","t1") }
+  const half=!T.willWand&&sdAdd(h,s,"halfSide")>0, side=T.willWand||half, 몫=(v,j)=>half&&j?Math.round(v/2):v;   /* 기술 카드 「의지의 지팡이」 — 양옆은 절반 */
   if(crit) say("축복 — 치명타로 적중합니다.","t1");
   for(let k=0;k<times;k++){
     if(target<0){
       const a=unitAt(-target); if(!a){ say("그 칸에는 아군이 없습니다.","t2"); return }
-      const L=[a].concat(T.willWand?[unitAt(a.slot-1),unitAt(a.slot+1)].filter(u=>u&&u.hp>0):[]);   /* 의지의 지팡이 — 양옆도 */
-      L.forEach(u=>{ let v=(s.wheal!=null?s.wheal:1)+mod(s,"wheal")+(T.strict&&domBound(u)?T.strict:0); if(crit) v=critUp(v);
+      const L=[a].concat(side?[unitAt(a.slot-1),unitAt(a.slot+1)].filter(u=>u&&u.hp>0):[]);   /* 의지의 지팡이 — 양옆도 */
+      L.forEach((u,j)=>{ let v=(s.wheal!=null?s.wheal:1)+mod(s,"wheal")+(T.strict&&domBound(u)?T.strict:0)+sdAdd(h,s,"wheal"); if(crit) v=critUp(v); v=몫(v,j);
         const sl=u.slot; fx({side:"mine",slot:sl,fn:()=>domSheet(h,"burst","mine",sl,{px:110,y:.45}),gap:0});
         if(T.insight){ const g=addShield(u,v+cfRound(h.def,20)); fx({side:"mine",slot:sl,s:"shield",txt:"+"+g,cls:"shd",gap:130}); say(`${u.name} 보호막 +${g} (통찰력)`) }
         else { healUp(u,v); fx({side:"mine",slot:sl,s:"heal",txt:"+"+v,cls:"heal",gap:130}); say(`${u.name} 체력 +${v}`) } });
@@ -64130,13 +64442,14 @@ function domWand(h,s,target){
       if(bl&&k===0&&T.darkPower){ a.negShield=(a.negShield||0)+T.darkPower; fx({side:"mine",slot:a.slot,s:"guard",ring:"#7fd39a",txt:"부정 보호막 +"+T.darkPower,cls:"shd",gap:80}); say(`어둠의 힘 — ${a.name} 부정 보호막 +${T.darkPower}`,"t2") }
     } else {
       const f=foeAt(target); if(!f||!f.alive){ if(!k) say("그 칸에는 적이 없습니다.","t2"); return }
-      const L=[f].concat(T.willWand?[foeAt(f.slot-1),foeAt(f.slot+1)].filter(x=>x&&x.alive):[]);
+      const L=[f].concat(side?[foeAt(f.slot-1),foeAt(f.slot+1)].filter(x=>x&&x.alive):[]);
       let v=domWandDmg(h,s,f); h.wandChg=0; if(crit) v=critUp(v);
       B._ownSnd=1;   /* 라이티늄 발사 · 피격 녹음 — 합성 타격음은 뺀다 (사용자 2026-10-06) */
       L.forEach((x,j)=>{ const sl=x.slot;
         if(!j) fx({side:"mine",slot:h.slot,s:sfxOr("도미니코 라이티늄 발사",null),fn:()=>domBeamFX(h,"foe",sl),gap:170});
         fx({side:"foe",slot:sl,s:sfxOr("도미니코 라이티늄 피격",null),fn:()=>domSheet(h,"burst","foe",sl,{px:120,y:.45}),gap:0});
-        hurt(x,v,"라이티늄 지팡이","mag",0,crit?1:0,1) });   /* 받은 이펙트만 */
+        hurt(x,몫(v,j),"라이티늄 지팡이","mag",0,crit?1:0,1);   /* 받은 이펙트만 */
+        if(bl&&x.alive&&sdAdd(h,s,"blessStun")){ addDeb(x,"stun",1,h); say(`축복의 힘 — ${x.name} 기절`,"t2") } });   /* 기술 카드 */
       if(bl&&k===0&&T.darkPower){ h.negShield=(h.negShield||0)+T.darkPower; say(`어둠의 힘 — ${h.name} 부정 보호막 +${T.darkPower}`,"t2") }
     }
   }
@@ -64144,7 +64457,7 @@ function domWand(h,s,target){
 /* 의지 약화 — 다음 턴 동안 모든 추가 능력치(공격력 · 보호력) −8. 죄수의 일기면 기절한 적 모두에게도 */
 function domWeaken(h,s,target){
   const f=foeAt(target); if(!f){ say("그 칸에는 적이 없습니다.","t2"); return }
-  const T=h.tag||{}, dem=domDemon(h), bl=domBless(h), v=(s.weak!=null?s.weak:8)+mod(s,"weak");
+  const T=h.tag||{}, dem=domDemon(h), bl=domBless(h), v=(s.weak!=null?s.weak:8)+mod(s,"weak")+sdAdd(h,s,"weak");
   const L=[f].concat(T.prisonDiary?B.foes.filter(x=>x.alive&&x!==f&&domStunned(x)):[]);
   L.forEach((x,k)=>{ x.weakAtk=(x.weakAtk||0)+v; x.weak=(x.weak||0)+v; x.willAtk=(x.willAtk||0)+v; x.willDef=(x.willDef||0)+v;
     const sl=x.slot; fx({side:"foe",slot:sl,fn:()=>{ domSheet(h,"weaken","foe",sl,{px:190,y:.42}); x.willWeak=1; wkShrinkFX(sl) },s:k?null:"deb",txt:"추가 능력치 −"+v,cls:"wkn",gap:k?90:220});
@@ -64162,7 +64475,7 @@ const domBound=u=>!!(u&&deb(u,"bind")>0);
 function domShackleAdd(h,s){ return cfv(h,s,domDemon(h)?"atk":"def",(h.atk||0)+(h.def||0)+(h.mag||0)) }
 function domShackleDmg(h,s,tgt,exec){
   const T=h.tag||{}, dem=domDemon(h);
-  return (s.dmg!=null?s.dmg:5)+mod(s,"dmg")+domShackleAdd(h,s)+(h.wandChg||0)+(T.strict&&tgt&&(domBound(tgt)||(!exec&&!dem&&!h.blessed))?T.strict:0);   /* 엄격한 규율 — 기절한 대상 (축복 족쇄는 맞히기 전에 기절시킨다) */
+  return (s.dmg!=null?s.dmg:5)+mod(s,"dmg")+domShackleAdd(h,s)+(h.wandChg||0)+sdDmgAdd(h,s,tgt)+(T.strict&&tgt&&(domBound(tgt)||(!exec&&!dem&&!h.blessed))?T.strict:0);   /* 엄격한 규율 — 기절한 대상 (축복 족쇄는 맞히기 전에 기절시킨다) */
 }
 function domShackle(h,s){
   const T=h.tag||{}, dem=domDemon(h), alive=B.foes.filter(f=>f.alive);
@@ -64175,7 +64488,8 @@ function domShackle(h,s){
   ctl.forEach((f,k)=>{ const sl=f.slot;   /* 족쇄를 던진다 — 빙글 돌며 날아가 대상에게 채워진다 (사용자 2026-10-06) */
     fx({side:"mine",slot:h.slot,fn:()=>domThrowFX(h,sl,()=>{ domSheet(h,"shackle","foe",sl,{px:150,y:.5,from:1,k:2.1,lock:700}); if(!k) SFX.play(sfxOr("도미니코 족쇄 기절","block")) }),gap:k<ctl.length-1?90:1650});   /* 축복이면 모두에게 거의 함께 던지고, 마지막 뒤에 기다린다. 던짐 0.36초 + 채워짐 1.3초 — 다 채워진 뒤에 기절 · 피해 */
     if(dem){ addDeb(f,"defDn",1,h);                 /* 악마판 — 공포 대신 보호 약화 (사용자 2026-10-12) */
-      if(bl) addDeb(f,"fear",1,h) }                  /* 축복이면 공포도 1 (전에는 도미니코가 공격력 +1 이었다) */
+      if(bl) addDeb(f,"fear",1,h);
+      if(bl&&sdAdd(h,s,"blessStun")) addDeb(f,"stun",1,h) }   /* 기술 카드 「축복의 힘」 — 악마판도 기절 */                  /* 축복이면 공포도 1 (전에는 도미니코가 공격력 +1 이었다) */
     else if(bl) addDeb(f,"stun",1,h);   /* 부정 보호막을 거친다 (점검 2026-10-07) */   /* 축복 — 속박 대신 기절 (사용자 2026-10-06) */
     else addDeb(f,"bind",1,h) });
   if(bl&&dem){ say("축복 — 공포도 1","t1") }   /* 악마판 축복 — 공포는 위에서 적마다 걸었다 (사용자 2026-10-12) */   /* 악마판 축복 (사용자 2026-10-06) */
@@ -64212,7 +64526,8 @@ function domPenance(h,s,main){
     if(p.side==="mine"){ if(u.hp>0){
         if(dem){ bumpRnd(u,"atk",3*(1+b)); fx({side:"mine",slot:sl,s:sfxOr("도미니코 기류 보호막","pulse"),ring:"#c0405a",txt:"공격력 +"+3*(1+b),cls:"dmg",gap:160}) }
         else { const g=addShield(u,vs+b); fx({side:"mine",slot:sl,s:sfxOr("도미니코 기류 보호막","shield"),txt:"+"+g,cls:"shd",gap:160}) }
-        if(T.penanceCleanse&&u.deb&&Object.keys(u.deb).length){ u.deb={}; say(`참회의 길 — ${u.name}의 부정적인 효과를 모두 제거`,"t2") } } }
+        if(T.penanceCleanse&&u.deb&&Object.keys(u.deb).length){ u.deb={}; say(`참회의 길 — ${u.name}의 부정적인 효과를 모두 제거`,"t2") }
+        else if((!back||u===h)&&sdAdd(h,s,"penClean")&&u.deb&&!B.sim){ const K=Object.keys(u.deb).filter(k=>u.deb[k]); if(K.length){ delete u.deb[rnd(K)]; say(`참회의 길 — ${u.name}의 부정적인 효과를 1개 제거`,"t2") } } } }   /* 기술 카드. 같은 아군을 오가며 두 번 지나도 1개만 */
     else if(u.alive){ const v=vd+b+chg+(T.strict&&domBound(u)?T.strict:0); chg=0;
       const wv=typeof ICON_PNG!=="undefined"&&!!ICON_PNG[dem?"fx_dom_wave_d":"fx_dom_wave"];   /* 닿으면 검기 8칸 — 악마화는 붉은 판 (사용자 2026-10-07) */
       fx({side:"foe",slot:sl,s:sfxOr("도미니코 기류 피해",null),fn:wv?()=>domCurWave(CUR,sl,back,dem):undefined,gap:0});
@@ -64455,11 +64770,13 @@ function phantomFullMsg(h){ const c=phantomCap(h);
 /* 환상통 — 추가 마법력만큼 모든 적에게. 보상이 닿는 자리는 다 여기다.
      환상통 강화(계수) · 환상폭발 painX2 · 의식 제거 painNear(3배·가장 가까운 적만)
      치명적인 고통 painCrit · 산 자의 고통 painLeech(흡수 50%) */
+/* 환상통의 피해 증가 — 퍼센트는 합연산 (환상폭발 100% · 기술 카드 「깊은 통증」). 실제 · 예고 · 설명창이 같이 쓴다 */
+const painUp=(h,s)=>((h.tag||{}).painX2?100:0)+sdAdd(h,s,"painPct");
 function phantomPain(h,s,label){
   const T=h.tag||{};
   let v=cfn(h,"환상통","mag");
   if(!v){ say("아직 추가 마법력이 없습니다.","t2"); return 0 }
-  if(T.painX2) v*=2;
+  { const p=painUp(h,s); if(p) v=Math.round(v*(1+p/100)) }
   if(T.painNear) v*=3;
   const crit=!!T.painCrit; if(crit) v=critUp(v);
   let list=B.foes.filter(f=>f.alive);
@@ -64753,7 +65070,9 @@ function runEffect0(h,i,s,target){
        art:"mag" 에 걸면 마법사 전원에게 쿠렘타이의 어둠이 내려온다 — 여기서 직접 띄운다.
        두 번 때릴 때도 그림은 한 번만 (겹쳐 뜨면 지저분하다) */
     list.forEach(f=>{ if(f.alive) fx({side:"foe",slot:f.slot,drain:so>=200?2:1,gap:0}) });
-    for(let q=0;q<times;q++) list.forEach(f=>{ if(f.alive) hurt(f,dmg,"착취","mag",so>=160?50:0,0,1) });
+    const live0=list.filter(f=>f.alive);
+    for(let q=0;q<times;q++) list.forEach(f=>{ if(f.alive) hurt(f,dmg+sdDmgAdd(h,s,f),"착취","mag",so>=160?50:0,0,1) });
+    { const k=sdAdd(h,s,"soulKill"), n=k?live0.filter(f=>!f.alive).length:0; if(n) gainSouls(k*n,"영혼 거두기") }   /* 기술 카드 */
     soulDrainFX(h,list,so0);
     return;
   }
@@ -64771,6 +65090,7 @@ function runEffect0(h,i,s,target){
       m.maxHp=php; m.hp=php; m.owner=h.name; m.phantomOf=src.id; m.backlash=back;
       m.of=src.name; m.name=src.name+"의 환영";
       m.taunt=1; m.perma=1;                 /* 내 전장의 환영은 도발한다 */
+      { const v=sdAdd(h,s,"phDie"); if(v) m.sdDie=v }   /* 기술 카드 「떠도는 영혼」 */
       m.formWait=Date.now();                /* 혼이 날아와 맺힐 때까지 숨긴다 (2026-10-03) */
       B.mins.push(m); lifeAuraSync();
     }else{
@@ -64778,7 +65098,7 @@ function runEffect0(h,i,s,target){
       const php=src.hp;   /* 적 전장 — 적과 같은 체력 그대로 (상한은 내 전장만, 사용자 2026-10-03) */
       B.foes.push({name:src.name+"의 환영",of:src.name,slot:slot,maxHp:php,hp:php,atk:0,def:0,rng:0,exp:1,
         demon:0,boss:0,shield:0,air:0,alive:1,id:B.foes.length+100,infect:0,stun:0,weak:0,
-        isPhantom:1,phantomOf:src.id,backlash:back,formWait:Date.now()});
+        isPhantom:1,phantomOf:src.id,backlash:back,sdDie:sdAdd(h,s,"phDie"),formWait:Date.now()});
     }
     /* 뽑힘 → (soulFX 가 알갱이를 흘려보내는 동안) → 맺힘.
        gap 은 '그 뒤의 것을 미루는 값' 이라 380ms 사이에 알갱이가 건너간다.
@@ -64916,7 +65236,7 @@ function runEffect0(h,i,s,target){
         shakeAllFX() } }
     list.forEach(f=>{
       /* 정밀 표식 — 공격 계열이므로 표식이 있으면 치명타 (반전화면 거꾸로) */
-      let d=base, crit=0;
+      let d=base+sdDmgAdd(h,s,f), crit=0;
       /* 보상으로 늘 치명타가 되는 것(지진파 …) — **critWhy 한 곳**에서 묻는다 (규칙-기술숫자.md).
          여기서 안 묻던 탓에 기술 칸은 ×2 로 보이는데 실제 피해는 그대로였다 (2026-10-13) */
       if(critWhy(h,s,f)){ d=critUp(d,critMul(h)); crit=1 }
@@ -64928,6 +65248,7 @@ function runEffect0(h,i,s,target){
       hurt(f,d,press?"압축 공격":s.n,"slash",0,crit,rain||cleave);
       if(press) applyLeech(h,d);
       if(h.name==="이테리오"&&itMarksOn(h,s)&&f.alive) itMark(f,1);   /* 반전화 — 공격 피해가 표식을 남긴다 */
+      if(s.bait&&f.alive&&sdAdd(h,s,"baitScent")) scentMark(f,"남은 먹이",1);   /* 기술 카드 */
       if(s.bait&&f.alive) addDeb(f,"stun",1,h);   /* 미끼 던지기 — 지나간 자리의 적은 기절 (노트 18-4) */
       /* 침흘리는 사냥개 (중급) — 미끼에 맞은 적을 사냥개가 비용 없이 두 번 문다 */
       if(s.bait&&f.alive&&h.tag&&h.tag.baitHound)
@@ -64937,7 +65258,7 @@ function runEffect0(h,i,s,target){
        띄우는 것은 airborne 한 곳이다 — 파수꾼의 은총도 거기서 따라온다 */
     if(s.slam){
       /* 무게추 — 이번 한 번은 **거리를 가리지 않는다** (노트 midRewards) */
-      const 모두=!!h.weightOn; if(모두){ h.weightOn=0; say("무게추 — 땅이 통째로 솟구칩니다.","t2") }
+      const 모두=!!h.weightOn||sdAdd(h,s,"slamAll")>0; if(h.weightOn){ h.weightOn=0; say("무게추 — 땅이 통째로 솟구칩니다.","t2") }
       B.foes.filter(f=>f.alive&&(모두||dist(h.slot,f.slot)<=2)).forEach(f=>airborne(h,f));
       /* 지진파 — 모든 적을 기절시킨다 (치명타는 critWhy 가 쥔다) */
       if(h.tag&&h.tag.quakeWave){ const L2=B.foes.filter(f=>f.alive);
@@ -65155,13 +65476,13 @@ function runEffect0(h,i,s,target){
     { const ms=m.slot, from=h.slot; if(from>0) fx({side:"mine",slot:ms,fn:()=>ottoPatFX(ms,from,false,"mine"),gap:240}) }   /* 핵이 날아간다 */
     fx({side:"mine",slot:m.slot,s:"heal",ring:"#7fd39a",txt:"+"+g,cls:"heal",gap:80});
     say(`물 주기 — ${m.name} 체력 +${g}`,"t1");
-    const sv=s.shield+mod(s,"shield")+cfv(h,s,"def"); if(sv>0){ addShield(h,sv); say(`${h.name} 보호막 +${sv}`) }
+    const sv=s.shield+mod(s,"shield")+cfv(h,s,"def")+sdAdd(h,s,"shield"); if(sv>0){ addShield(h,sv); say(`${h.name} 보호막 +${sv}`) }
     return }
   if(s.soothe){
     pulseFX("mine",h.slot,"#e07b28",2,1);   /* 합성음 없이 — 녹음만 (사용자 2026-10-04) */
     const to=Math.max(1,Math.min(SLOTS,target||h.slot));
     if(to!==h.slot&&Math.abs(to-h.slot)<=2){ B._noStep=1; try{ moveTo(h,to) } finally { B._noStep=0 } }
-    const T=h.tag||{}, ev=s.eshield+mod(s,"eshield")+cfv(h,s,"mag"), mg=2+(T.sootheMom||0);
+    const T=h.tag||{}, ev=s.eshield+mod(s,"eshield")+cfv(h,s,"mag")+sdAdd(h,s,"eshield"), mg=2+(T.sootheMom||0);
     h.mom+=mg;
     allUnits().forEach(a=>{ if(Math.abs(a.slot-h.slot)<=1){ a.eshield=(a.eshield||0)+ev; buffQuiet(a,"에너지 보호막");
       { const sl=a.slot; fx({side:"mine",slot:sl,fn:()=>sheetFX("fx_ot_soothe","mine",sl,{cell:96,feet:1,z:OT_BIG()?1.8:1,ms:640}),gap:40}) } } });   /* 계단형 보호 오라 */
@@ -65172,17 +65493,19 @@ function runEffect0(h,i,s,target){
   }
   if(s.plant){
     const m=plantSprout(h,target); if(!m){ say("새싹을 심을 빈 칸을 고르세요.","t2"); return }
+    if(sdAdd(h,s,"sproutTaunt")){ m.taunt=1; say("깊은 뿌리 — 새싹이 도발을 얻습니다.","t2") }
     for(let q0=0;q0<((h.tag&&h.tag.lush)||0);q0++){ const q=emptyAllySlot(target); if(q) plantSprout(h,q,1) }   /* 무성한 숲 — 겹친 수만큼 (2026-10-11) */
     return;
   }
   if(s.lifeConv){
     const e=h.eshield||0, add=(s.dmg||0)+mod(s,"dmg"), v=e*2+add, keep=!!(h.tag&&h.tag.ancientEnergy);
-    if(!keep) h.eshield=0;
+    const half=!keep&&sdAdd(h,s,"halfEsh")>0;   /* 기술 카드 「고대의 에너지」 — 절반만 소모 */
+    if(!keep) h.eshield=half?Math.floor(e/2):0;
     pulseFX("mine",h.slot,"#7fd39a",3,1);
     { const fs=B.foes.filter(f=>f.alive).map(f=>f.slot), ms=h.slot;   /* 적마다 빔 · 발사 소리 */
       fx({side:"mine",slot:h.slot,s:ottoSnd("생명 에너지 전환 발사"),fn:()=>ottoSweepFX(ms),gap:560}) }
     fx({side:"mine",slot:h.slot,ring:"#9be0ad",glow:1,txt:"전환",cls:"crit",gap:120});
-    say(`생명 에너지 전환 — 에너지 보호막 ${e}${keep?" (고대의 에너지 — 소모하지 않음)":""}의 2배${add?` + ${add}`:""}, 모든 적에게 피해 ${v}`,"t1");
+    say(`생명 에너지 전환 — 에너지 보호막 ${e}${keep?" (고대의 에너지 — 소모하지 않음)":half?" (고대의 에너지, 절반만 소모)":""}의 2배${add?` + ${add}`:""}, 모든 적에게 피해 ${v}`,"t1");
     { const L=B.foes.filter(f=>f.alive); L.forEach(f=>hurt(f,v,"생명 에너지 전환","mag")); applyLeech(h,v*L.length) }   /* 흡수 (고대수목 축복 등) */
     if(h.tag&&h.tag.lifeEcho){ liveMins().forEach(m=>{ m.echo=1; fx({side:"mine",slot:m.slot,ring:"#c9d8ff",txt:"메아리",cls:"shd",gap:60}) });
       say("생명의 메아리 — 모든 아군 소환물에게 메아리","t2") }
@@ -65248,7 +65571,8 @@ function runEffect0(h,i,s,target){
   /* ── 헥토 ── */
   if(s.justice){
     const alive=B.foes.filter(f=>f.alive);
-    const list=h.tag.justiceAll?alive
+    const aim=sdAdd(h,s,"aim")&&target>0?foeAt(target):null;   /* 기술 카드 「심판의 무게」 — 고른 적 */
+    const list=h.tag.justiceAll?alive:aim?[aim]
       :alive.sort((a,b)=>dist(h.slot,a.slot)-dist(h.slot,b.slot)).slice(0,1);
     const times=1+(h.tag.justiceTwice||0), hs=h.slot;   /* 기본 한 번 + 겹친 수만큼 더 (2026-10-11) */
     for(let t=0;t<times;t++){
@@ -65257,6 +65581,7 @@ function runEffect0(h,i,s,target){
       { const sls=L.map(f=>f.slot); fx({side:"mine",slot:hs,fn:()=>hectoJusticeFX(hs,sls),gap:560+(sls.length-1)*60}) }   /* 적 머리 위로 떨어져 폭발 */
       L.forEach(f=>hurt(f,h.shield,"정의의 기운","slash",0,0,1));   /* 받은 이펙트만 — 참격 그림은 끈다 (ownFx) */
     }
+    if(sdAdd(h,s,"justStun")&&h.shield>=10) list.forEach(f=>{ if(f.alive){ addDeb(f,"stun",1,h); say(`굳센 정의 — ${f.name} 기절`,"t2") } });   /* 기술 카드 */
     return;
   }
   if(s.vanguard||s.rearguard){
@@ -65293,6 +65618,7 @@ function runEffect0(h,i,s,target){
   if(s.wall){
     const L=["성벽"];   /* 저주받은 성벽 — 겹친 수만큼 한 장씩 더 (노트 2026-10-06 · 2026-10-11) */
     for(let q=0;q<(h.tag.cursedWall||0);q++) L.push("저주받은 성벽");
+    for(let q=0;q<sdAdd(h,s,"wallMore");q++) L.push("성벽");   /* 기술 카드 「이중 성벽」 */
     L.forEach(nm=>handAdd({type:"summon",name:nm,arrive:1}));
     fx({side:"mine",slot:h.slot,s:"summon",ring:"#8fa2c9",gap:0});
     fx({side:"mine",slot:h.slot,cardGive:1,gap:1250+(L.length-1)*300});   /* 성벽 카드가 헥토에게서 떠올라 손패로 (사용자 2026-10-06) */
@@ -65314,6 +65640,7 @@ function runEffect0(h,i,s,target){
     if(t.roundShot&&h.first.shot!==1){ dmg+=t.roundShot+cfRound(h.atk,15); h.first.shot=1;
       say(`활시위 당기기 — 시위를 끝까지 당겼습니다.`,"t2") }
     dmg+=(h.shotBonus||0);
+    dmg+=sdDmgAdd(h,s,f);   /* 기술 카드 */
     if(critWhy(h,s,f)) CRIT=1;   /* 반전활 · 대상 포착 — critWhy 한 곳에서 (2026-10-09) */
     if(CRIT){ dmg=critUp(dmg); say(`${s.n} — 치명타!`,"t1") }
     if(isArcher(h)) fx({side:"foe",slot:f.slot,arrow:{side:"mine",slot:h.slot,who:h.name},gap:0});
@@ -65350,11 +65677,12 @@ function runEffect0(h,i,s,target){
       /* 카드가 오리온에게서 떠올라 손패에 꽂힌다 — 적이 카드를 끼워 넣는 길(cardGiveFX)을 그대로 쓴다 */
       fx({side:"mine",slot:h.slot,cardGive:1,gap:820});
       SFX.play("사냥개 부리기");
-      say(`${s.n} — 사냥개 카드를 가져옵니다.`,"t2"); }
+      say(`${s.n} — 사냥개 카드를 가져옵니다.`,"t2");
+      { const v=sdAdd(h,s,"houndSh"); if(v) sdShd(h,v,"먹이 주기") } }   /* 기술 카드 */
     /* 회복은 **사냥개가 받는다** (사용자 2026-10-14). 손에만 있고 전장에 없으면 받을 몸이 없다 */
     /* 노트 18-2 의 「5(추가 ¤ )」 — 추가 보호력만큼 더 회복한다 (사용자 2026-10-15).
        ⚠️ 보호막 쪽(s.shield)과 같은 꼴이다. 글은 richLive 가 keyBefore→houndHeal 로 살린다 */
-    if(섬수||손수){ const v=(s.houndHeal||0)+mod(s,"houndHeal")+cfv(h,s,"def");
+    if(섬수||손수){ const v=(s.houndHeal||0)+mod(s,"houndHeal")+cfv(h,s,"def")+sdAdd(h,s,"houndHeal");
       const L=houndsOn();
       if(!L.length) say(`${s.n} — 전장에 사냥개가 없어 회복할 몸이 없습니다.`,"t2");
       else L.forEach(m=>{
@@ -65682,7 +66010,7 @@ function runEffect0(h,i,s,target){
     say(`주술사의 다짐 — 다음 번개 구체가 지나간 적들에게도 피해를 줍니다.`,"t1");
   }
   if(s.obolRummage) obolRummage(h);            /* 오볼 — 물자 뒤지기 (src/rules/obol.js) */
-  if(s.obolWreck){ obolWreck(h,tgt,target); return }   /* 오볼 — 난파 (target 은 칸 번호 — 적은 tgt, 빈 칸이면 tgt 없이 칸에) */
+  if(s.obolWreck){ obolWreck(h,tgt,target,s); return }   /* 오볼 — 난파 (target 은 칸 번호 — 적은 tgt, 빈 칸이면 tgt 없이 칸에) */
   if(s.rayThunder){   /* 천둥의 기운 — 「이번 턴에」라 턴 번호를 쥔다 */
     h.rayThunderT=B.turn;
     /* 받은 세로 번개가 레이에게 떨어진다 (사용자 2026-10-22) */
@@ -65727,7 +66055,7 @@ function runEffect0(h,i,s,target){
     /* 도발적인 몸 — 도발을 쥐고 있는 동안 보호력 +2 (풀릴 때 endPhase 가 걷는다) */
     if(h.tag&&h.tag.tauntDef&&!h.tauntDefOn){ h.tauntDefOn=h.tag.tauntDef; bumpRnd(h,"def",h.tauntDefOn);
       say(`도발적인 몸 — ${h.name} 보호력 +${h.tauntDefOn}`,"t2") } }
-  if(s.evade){ const ev=(s.evade||0)+mod(s,"evade");   /* 연막탄 강화 — 2026-10-15 : mod 를 안 읽어 보상이 아무 일도 안 하고 있었다 */
+  if(s.evade){ const ev=sdAdd(h,s,"noEvade")?0:(s.evade||0)+mod(s,"evade")+sdAdd(h,s,"evade");   /* 연막탄 강화 — 2026-10-15 : mod 를 안 읽어 보상이 아무 일도 안 하고 있었다 */
     h.evade+=ev;
     if(h.tag.flowShield){ h.eshield=(h.eshield||0)+h.tag.flowShield;
       say(`기류 흘리기 — ${h.name} 에너지 보호막 +${h.tag.flowShield}`) }
@@ -65737,7 +66065,7 @@ function runEffect0(h,i,s,target){
     const obolOwn=h.name==="오볼"&&sfxHas("오볼 유령의 몸");
     if(obolOwn&&Date.now()%4===0&&sfxHas("오볼 웃음")) fx({side:"mine",slot:h.slot,s:"오볼 웃음",gap:0});
     fx({side:"mine",slot:h.slot,sheet:(h.name==="카제")?"fx_kaze_shield":null,sheetOpt:{z:2.0,ms:560},s:obolOwn?null:"wind",ring:"#5fd8cf",txt:"회피",cls:"shd"});   /* 기류 흘리기 = wind-shield 띠 (사용자 2026-09-16) */
-    say(`${h.name} 회피 +${ev}`) }
+    if(ev) say(`${h.name} 회피 +${ev}`) }
   /* 연막탄 — 노트 6-3 (2026-10-14). 은신만 여기서 — 회피는 **바로 위 s.evade** 가 건다.
      ⚠️ 이 덩이를 s.evade 앞에 두고 return 하면 **회피가 통째로 안 걸린다** (2026-10-14 에 그물이 잡았다).
      hideTurn 에 이번 턴을 적어 두고, 다음 내 턴 머리에서 걷는다 (startMyTurn) */
@@ -65796,7 +66124,8 @@ function runEffect0(h,i,s,target){
     hurt(t2,v,"찌르기","slash",0,0,1);   /* 끝의 1 — 옛 SVG 를 끈다 */
     return;
   }
-  if(s.bomb){ h.bomb=2;
+  if(s.bomb){ h.bomb=2; h.sdThorn=sdAdd(h,s,"thorn");   /* 기술 카드 「가시 돋힌 피부」 — 터질 때까지 */
+    if(h.sdThorn){ h.thornTmp=(h.thornTmp||0)+h.sdThorn; fx({side:"mine",slot:h.slot,thornIn:1,txt:"가시 +"+h.sdThorn,cls:"shd",gap:60}); say(`가시 돋힌 피부 — 터질 때까지 가시 ${h.sdThorn}`,"t2") }
     if(h.tag.bombThorn){ h.thornTmp=(h.thornTmp||0)+h.tag.bombThorn; fx({side:"mine",slot:h.slot,thornIn:1,txt:"가시 +"+h.tag.bombThorn,cls:"shd",gap:60});
       say(`가시 돋힌 피부 — 터질 때까지 가시 ${h.tag.bombThorn}`,"t2") }
     if(h.tag.bombSkin){ h.armor=(h.armor||0)+h.tag.bombSkin;
@@ -65826,6 +66155,7 @@ function runEffect0(h,i,s,target){
       if(m.owner!==h.name){ m.echo=0; m.hp=0; unitDown(m) } else { m.alive=0; m.slot=0 }
     });
     lifeAuraSync();
+    if(!mercy&&sdAdd(h,s,"fuseSh")) sdShd(h,sdAdd(h,s,"fuseSh")*g,"배부른 섭취");   /* 기술 카드 */
     if(!mercy) skinProg("fuseEat",g);   /* 폭식의 군주 해금 셈 — 융합으로 아군 소환물 처치 (사용자 2026-10-03) */
     bumpTmp(h,"atk",per*g); bumpTmp(h,"mag",per*g); bumpTmp(h,"def",per*g);
     fx({side:"mine",slot:h.slot,fuse:1,s:"summon",glow:1,txt:"융합",cls:"crit",quake:1,big:900,bigGlow:"red",gap:300});
@@ -65842,6 +66172,7 @@ function runEffect0(h,i,s,target){
       const cn=impCardName();
       B.portals.splice(B.portals.indexOf(ex),1);
       const 들어옴=handAdd({type:"summon",name:cn,gone:1});
+      for(let q=0;q<sdAdd(h,s,"impMore");q++){ const c2=impCardName(); if(handAdd({type:"summon",name:c2,gone:1})) say(`빠른 소환 — ${c2} 카드를 1장 더 가져옵니다.`,"t2") }   /* 기술 카드 */
       /* 칸에 놓을 때와 같은 소리 — 틈에서 나오는 놈이나 칸에 서는 놈이나 같은 놈이다 */
       fx({side:side,slot:slot,art:"rift",s:minionPlaceSnd(cn)||sfxOr("악마 하수인 배치","summon"),   /* 나오는 놈의 소리 — 장군은 예전 그대로 (사용자 2026-10-04) */
           txt:"하수인",cls:"crit"});
@@ -65875,14 +66206,15 @@ function runEffect0(h,i,s,target){
     fx({side:"mine",slot:h.slot,s:"heal",txt:"+"+v,cls:"heal",ring:"#7fd39a"});
     say(`${h.name} 체력 +${v}`);
     if(h.name==="굴라"&&s.n==="씹어먹기"&&h.tag.gluttonShield){ addShield(h,v);   /* 폭식가 */
-      say(`폭식가 — ${h.name} 보호막 +${v}`,"t2") } }
+      say(`폭식가 — ${h.name} 보호막 +${v}`,"t2") }
+    { const g=sdAdd(h,s,"glut"); if(g) sdShd(h,v*g,"폭식가") } }   /* 기술 카드 */
   /* 피해 */
   if(s.dmg!=null){
     if(h.name==="카제"&&i===0){
       const strong=(s.n==="회오리");   /* 노트 2026-09-17: 회오리는 제 기술 */
       const bonus=h.windBuff;
       const reach=strong?(s.rng||3):99;   /* 진선풍도는 어디든 · 회오리는 바람길 거리 3 (열 개편 2026-11-27) */
-      let dmg=s.dmg+mod(s,"dmg")+(h.windDmg||0)+cfDmg(h,s);
+      let dmg=s.dmg+mod(s,"dmg")+(h.windDmg||0)+cfDmg(h,s)+sdDmgAdd(h,s,null);
       if(h.tag.firstWind&&h.first.wind!==1){ dmg+=h.tag.firstWind; h.first.wind=1 }
       /* 회오리(강화)는 고른 적까지 — 지나가는 적을 다 치고 고른 적을 띄운다 (사용자 2026-09-16). 잠재력 활성이면 공격 범위 안 전부 */
       const aimed=strong&&!h.potential&&tgt&&dist(h.slot,tgt.slot)<=reach?tgt:null;
@@ -66236,7 +66568,7 @@ function runEffect0(h,i,s,target){
        고르는 동안은 B.lasso 가 떠 있고, 적 칸을 누르면 lassoDrop 이 옮긴다 */
     if(s.chainMove&&tgt&&tgt.alive&&!tgt.big){
       const L=lassoSpots(tgt);
-      if(L.length){ B.lasso={id:uid(tgt),from:tgt.slot,by:h.name,spots:L};
+      if(L.length){ B.lasso={id:uid(tgt),from:tgt.slot,by:h.name,spots:L,side:sdAdd(h,s,"lassoSide"),scent:sdAdd(h,s,"lassoScent")};
         say(`쇠사슬 올가미 — ${tgt.name}${jo(tgt.name,"eul")} 끌어갈 자리를 고르세요 (거리 1).`,"t1") }
       else say(`쇠사슬 올가미 — 끌어갈 빈 자리가 없습니다.`,"t2");
     }
@@ -66278,7 +66610,7 @@ function runEffect0(h,i,s,target){
     /* ── 오리온 — 사냥감 냄새 (노트 18-5 남기고 · 18-1 거둔다, 2026-10-14) ── */
     if(s.scent&&tgt&&tgt.alive) scentMark(tgt,s.n,1);
     if(s.headbutt&&tgt&&tgt.alive) airborne(h,tgt);   /* 박치기 — 들이받아 띄운다 (노트 2026-10-15) */
-    if(s.scentUse&&tgt&&(tgt.scent||0)>0){ tgt.scent--;
+    if(s.scentUse&&tgt&&(tgt.scent||0)>0&&!sdAdd(h,s,"keepScent")){ tgt.scent--;
       say(`${s.n} — 사냥감 냄새를 하나 거둡니다 (남은 ${tgt.scent}).`,"t2") }
     /* ── 트리스탄 꿰뚫는 화살의 곁가지 ── */
     if(h.name==="트리스탄"&&s.pierce){
@@ -66434,7 +66766,7 @@ function addUnknownCells(n){
 
 /* ─ 턴 ─ */
 function battleLost(){
-  srcAnalysisOff();   /* 진 판에서도 걷는다 */
+  srcAnalysisOff(); sdBattleOff();   /* 진 판에서도 걷는다 */
   try{ coreBattleEnd() }catch(e){ console.error(e) }   /* 진 전투에서 벤 적도 통산에 든다 (2026-10-09) */
   coreGetLater();
   if(run.dun&&run.dun.trial){ trialLost(); return }   /* 시련의 문 — 판이 끝나지 않고 절반의 체력으로 벗어난다 */
@@ -66527,6 +66859,7 @@ function hurtAlly(f,t,raw,label,el,evMsg,pierce,ownFx){   /* evMsg — 회피했
     if(T.waveGuard&&f&&foeAil(f)>0) raw=Math.max(0,raw-T.waveGuard) }
     /* 부착: 방탄판 — 조준 중에는 받는 피해가 줄어든다 (노트 2026-10-15) */
     if(t.name==="데린저"&&t.aimAt!=null&&raw>0){ const g=(t.tag&&t.tag.aimGuard)||0; if(g) raw=Math.max(0,raw-g) }
+    raw=Math.max(0,raw-sdProne(t));   /* 기술 카드 「엎드리기」 */
   /* 갑피 : 한 번에 받는 피해를 그 수치까지로 잘라낸다 (보호막에 들어가는 몫까지 포함) */
   if(t.armor>0&&raw>t.armor){
     fx({side:"mine",slot:t.slot,ring:"#e0c85a",txt:"갑피"+t.armor,cls:"shd",gap:60});
@@ -66648,7 +66981,7 @@ function unitDown(t){
     say(`${t.name}${jo(t.name,"ig")} 부서졌습니다.`,"t3");
     bark(t,"down",1);
     if(t.phantomOf!=null){
-      phantomGone();
+      phantomGone(t);
       const src=B.foes.find(f=>f.id===t.phantomOf&&f.alive);
       if(src) asSrc(run.heroes.find(x=>x.name===t.owner),()=>hurt(src,phantomBackOf(t,src),"환영의 반동","mag"));
     }
@@ -66819,7 +67152,7 @@ function autoImps(){
 }
 function endTurn(){
   if(B.over||B.busy) return;
-  if(B.sdPick){ say("먼저 방어구 카드를 고르세요.","t2"); return }
+  if(B.sdPick){ say(sdPickSay(),"t2"); return }
   if(lassoWait()) return;     /* 끌어갈 자리를 고르기 전에는 턴도 못 넘긴다 (2026-10-15) */
   clearCardPick();
   /* 부착: 개머리판 — 추진력 2 를 치르고 다음 무기 피해 +1 (노트 2026-10-15).
@@ -67339,6 +67672,7 @@ function startMyTurn(){
   try{ vulnSync() }catch(e){}   /* 취약점 — 새로 선 적에도 게이지를 (2026-11-30) */
   B.foeAct=0;   /* 여기부터 내 턴 (바람처럼 사라져라 — 2026-09-30) */
   B.endDone=0;
+  sdTurnTop();   /* 기술 카드 — 엎드리기와 옅은 안개를 걷는다 */
   /* 사냥의 기류 — 오리온이 서 있는 동안, 매 턴 무작위 적 자리 하나에 기류가 흐른다 (노트 18-0, 2026-10-14).
      그 자리의 대상에게 주는 **오리온의** 피해는 치명타다 — 묻는 곳은 critWhy 한 군데다.
      ⚠️ 연출이 아니라 **규칙**이라 게임 주사위(Math.random)로 뽑는다 */
@@ -67440,7 +67774,7 @@ function startMyTurn(){
        라운드가 바뀌면 startBattle 이 걷는다. */
     h.airUp=0; h.potential=0; h.guarded=0;   /* 산들바람 무료는 '다음 4번' — 턴이 바뀌어도 남는다 (라운드마다 비움) (점검 2026-10-07) */ h.armor=0; h.air=0;   /* 공중에 뜸은 내 턴이 열리며 내려온다 (2026-09-29) */
     /* 가시 돋힌 피부 — 응축 폭발이 터질 때까지는 턴이 바뀌어도 가시가 남는다 */
-    h.thornTmp=(h.bomb>0&&h.tag.bombThorn)?h.tag.bombThorn:0;
+    h.thornTmp=h.bomb>0?(h.tag.bombThorn||0)+(h.sdThorn||0):0;
     const es2=itemBt(h,'startTurnShield'); if(es2) addShield(h,es2);
     if(isFF(h)){ h.swapN=0; const sw=h.sk.find(k=>k&&k.swap); if(sw) sw.cost=(h.tag.swapCostUp||0);
       h.elemN=0; const em=h.sk.find(k=>k&&k.elemental); if(em) em.cost=3 }
