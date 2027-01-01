@@ -9571,8 +9571,8 @@ const SFX=(()=>{
 })();
 /* 누르는 소리 — 기술 카드(.sk)만 제 소리(skillclick)를 낸다. 나머지 버튼은 click.
    skillclick 녹음이 없으면 click 으로 내려간다 (sfxOr). */
-/* 제 녹음이 있는 전령의 물건 — 누르는 소리를 겹쳐 내지 않는다 (노트 systems-037) */
-const SND_OWN=".hg-eye,.hg-key,.ht-npc,.ht-orb,.ht-pack,.ht-good,.ht-ware:not(.keep),.ht-bagcap,.ho-handle";
+/* 제 녹음이 있는 전령의 물건과 기술 카드, 소모품 가방 — 누르는 소리를 겹쳐 내지 않는다 (노트 systems-037, 052) */
+const SND_OWN=".hg-eye,.hg-key,.ht-npc,.ht-orb,.ht-pack,.ht-good,.ht-ware:not(.keep),.ht-bagcap,.ho-handle,#hand .sdh,.sdgem,.sdp-spot,.sdo-act .back,.sdown .card,.bfcon .contog,.bfcon .conslot";
 document.addEventListener("pointerdown",e=>{
   const b=e.target.closest && e.target.closest("button,.pick,.rw,.card,.sk,.choice,.cbtn,.cfac,.dtab,.cxh,.hcard");
   if(!b || b.classList.contains("off") || b.classList.contains("no")) return;
@@ -36127,6 +36127,7 @@ const GAME_VER="0.9";   /* 0.9 — 빌드 533(2026-12-22)부터 : 능력치 3배
 /* 업데이트 기록 — 타이틀 오른쪽 패널. 새 줄은 배포 때 tools/changelog-add.py 가 맨 앞에 더한다 (메시지 앞에 ★ 를 두면 중요 표시).
    옛 기록은 pages 저장소의 배포 커밋에서 뽑았다 (2026-09-16). 판이 바뀐 첫 빌드는 저절로 중요 */
 const CHANGELOG=[
+ {"b": 583, "v": "0.9", "d": "2027-01-02", "t": "기술 카드와 소모품의 새 효과음", "big": 0},
  {"b": 582, "v": "0.9", "d": "2027-01-02", "t": "보상 카드 글을 네모 칸 없이 더 읽기 쉽게, 취약 소리 교체, 기력 회복 새 그림", "big": 0},
  {"b": 581, "v": "0.9", "d": "2027-01-02", "t": "업데이트 기록에서 0.9의 시작을 빌드 533(12월 22일)으로", "big": 0},
  {"b": 580, "v": "0.9", "d": "2027-01-02", "t": "소모품 무게, 전투 배낭에 끌어 넣기와 여러 개 집기, 기술 창의 새 바탕", "big": 0},
@@ -37902,7 +37903,7 @@ const CHANGELOG=[
  {"b": 2, "v": "0.1", "d": "2026-09-07", "t": "필드 격자 맵, 시간/일차/오염도, 주둔지, 상점/미지의 구역 UI, 보상 36종, 디버프 시스템", "big": 0},
  {"b": 1, "v": "0.1", "d": "2026-09-07", "t": "균열 전투 프로토타입 첫 배포", "big": 1},
 ];
-const BUILD_NO=582;
+const BUILD_NO=583;
 const UI_TXT={
   title:"균 열",
   sub:"갈라진 세상을 닫으러 간다",
@@ -47015,16 +47016,18 @@ const CF_IMG={};
 function conFxImg(n){ const d=CON_FX[n]; if(!d) return ""; const u="fx/"+d[0]+"-activate.png";
   if(!CF_IMG[n]&&typeof Image!=="undefined"){ CF_IMG[n]=new Image(); CF_IMG[n].src=u } return u }
 
+/* 그 소모품의 제 소리 (수형님이 고른 것, 총괄 노트 systems-052). 연출과 같이 시작하고, 여럿에게 써도 한 번만 난다 */
+const conSndOf=n=>CON_FX[n]&&sfxHas("소모품 "+n)?"소모품 "+n:null;
 /* 연출 줄의 from 자리에 끼운다. at = [[편, 칸] …] — 여럿이면 한꺼번에 뜬다.
-   그 소모품이 스스로 그리던 둥근 고리와 폭발은 새 그림과 겹치므로 뺀다 (숫자, 소리, 흔들림은 그대로) */
+   그 소모품이 스스로 그리던 둥근 고리와 폭발은 새 그림과 겹치므로 뺀다 (숫자, 흔들림은 그대로). 제 소리가 있으면 빌려 쓰던 소리도 뺀다 */
 function conFxPut(n,from,at){
   const d=CON_FX[n]; if(!d||!at.length) return;
   const wait=CF_MS[d[1]].slice(0,FXQ.slice(from).some(o=>o.debIc)?CF_DEB:CF_HIT).reduce((a,b)=>a+b,0);
-  let took="";
-  FXQ.slice(from).forEach(o=>{ if(!at.some(p=>p[0]===o.side&&p[1]===o.slot)) return; delete o.ring; delete o.art;
+  let took=""; const snd=conSndOf(n);
+  FXQ.slice(from).forEach(o=>{ if(!at.some(p=>p[0]===o.side&&p[1]===o.slot)) return; delete o.ring; delete o.art; if(snd) delete o.s;
     /* 집게손 — 콜로서스의 큰 팔은 대원 쪽 칸에만 내려온다. 새 그림의 집게가 적의 칸에서 집는다 */
     if(o.colFx==="grab"){ took=o.colName; delete o.colFx; o.s="콜로서스 집게손"; o.gap=420 } });
-  FXQ.splice(from,0,...at.map((p,i)=>({side:p[0],slot:p[1],conFx:n,conName:took,gap:i<at.length-1?0:wait}))) }
+  FXQ.splice(from,0,...at.map((p,i)=>({side:p[0],slot:p[1],conFx:n,conSnd:i?null:snd,conName:took,gap:i<at.length-1?0:wait}))) }
 
 /* 몸 한가운데 — 그 칸이 비었으면 같은 편의 다른 칸에서 높이만 빌린다 */
 function conFxPt(side,slot){
@@ -47034,6 +47037,7 @@ function conFxPt(side,slot){
   return {x:c.x,y:r?r.bottom-58:c.y} }
 /* 한 번 — 열두 칸을 넘기고 사라진다. 화면 움직임 줄이기에서는 가장 또렷한 일곱째 칸만 보인다 */
 function conUseFX(o){
+  if(o.conSnd) SFX.play(o.conSnd);
   const n=o.conFx, d=CON_FX[n], p=d&&conFxPt(o.side,o.slot); if(!p) return;
   const K=SPD>0?SPD:1, ms=CF_MS[d[1]], all=ms.reduce((a,b)=>a+b,0)*K, B0=B, still=arRM();
   const nd=spawn('<div class="conusefx"></div>',all+60); if(!nd) return;
@@ -60671,12 +60675,12 @@ function sdHold(h,id){ const C=SD_CARDS[sdFind(h,id).k];
   else if(sel){ sel.skill=null; sel.step=2; sel.count=1 } }
 function sdTake(h,id){ if(B.busy) return;
   if(SDU.sel&&SDU.sel.who===h.name&&SDU.sel.id===id) SDU.sel=null; else sdHold(h,id);
-  SFX.play("click"); render() }
+  render() }   /* 소리는 누르는 순간 「기술 카드 집기」 (sdGrab) */
 /* 기술 i 에 적용. 안 되면 까닭을 말한다 */
 function sdPut(h,id,i){ const c=sdFind(h,id); if(!c) return false;
   const why=B.busy?"":sdWhy(h,c,i); if(why){ say(why,"t2"); toast(why); return false }
   const G=document.querySelector(".ghost .sdt"), e=G||cfNode(h,c), a=e&&cfMid([...e.querySelectorAll(".sdg.rdy")].pop()||e), j=h.sdk.cells[i].length;   /* 빛이 떠나는 자리 — 적용하면 칸이 꺼지므로 먼저 잰다 */
-  if(!sdApply(h,id,i)) return false; sdGoldFX(h,i,j,a,!!G); sdSnd(); return true }
+  if(!sdApply(h,id,i)) return false; sdGoldFX(h,i,j,a,!!G); sdSndOf("적용"); return true }
 
 /* ── 끌기 ── 들린 카드의 몸은 손패와 같다 (hand-drag.js 의 cardGhost). 놓는 순간 셈을 끝내고, 날아가는 것은 연출일 뿐이다 */
 const sdIn=(e,x,y)=>{ const r=e.getBoundingClientRect(); return x>=r.left&&x<=r.right&&y>=r.top&&y<=r.bottom };
@@ -60693,7 +60697,7 @@ function sdGrab(e){
   const h=sdHero(card.dataset.own), id=+card.dataset.c, c=h&&sdFind(h,id); if(!c||sdDealAt(card)>Date.now()) return;
   e.preventDefault(); if(c.card&&c.card.type==="part"){ say("부속 카드는 낼 수 없습니다 — 재료와 영혼이 모이면 저절로 합쳐집니다.","t2"); return }
   GHAND_HIDE=1; try{ gHandDraw() }catch(_){}
-  if(sfxHas("카드 집기")) SFX.play("카드 집기");
+  sdSndOf("집기");
   const x0=e.clientX, y0=e.clientY, battle=B, to=!!SD_CARDS[c.k].to, G=cardGhost(card,x0,y0); let moved=0; card.style.opacity=".22";
   const live=()=>document.querySelector(`#hand .sdh[data-key="${card.dataset.key}"]`), light=s=>document.querySelectorAll(".sk.sdover").forEach(x=>{ if(!s||x!==s.e) x.classList.remove("sdover") });
   const end=()=>{ document.removeEventListener("pointermove",move); document.removeEventListener("pointerup",up); document.removeEventListener("pointercancel",stop);
@@ -60741,12 +60745,12 @@ if(typeof window!=="undefined"&&window.addEventListener){
 function sdPickBox(app){
   const G=B.sdPick; if(!G||!G.opts.length) return; const h=sdHero(G.by), age=Date.now()-(G.t0||0);
   if(G.kind==="toss"||G.kind==="burn") return sdOutBox(app,G,h,age);
-  const box=el(`<div class="golempick"><div class="gpcards"></div><div class="gpcap">${G.kind?"가져올 카드를 선택하세요":"가져올 방어구 카드를 선택하세요"}</div></div>`);
+  const box=el(`<div class="golempick sdown"><div class="gpcards"></div><div class="gpcap">${G.kind?"가져올 카드를 선택하세요":"가져올 방어구 카드를 선택하세요"}</div></div>`);
   if(G.kind){ box.classList.add("sdtake"); if(G.opts.length>5) box.classList.add("many") }
   if(age<700) box.style.animationDelay=(-age)+"ms"; else box.classList.add("shown");
   G.opts.forEach((n,j)=>{ const x=G.kind&&sdPickCard(G,h,n)||null, k=x?x.k:null; if(G.kind&&!x) return;
     const c=el(`<div class="gpcard">${!k?cardCard(n,null,1):SD_CARDS[k].to?sdCard(h,k,SD_CARDS[k].use||1):`<div class="ccard cf c-item sdtipc">${sdCard(h,k,0)}</div>`}</div>`); if(G.plus) c.querySelector(".cc-di").innerHTML=rich(sdArmorDesc(n,h,G.plus));
-    c.onclick=()=>{ SFX.play("click"); sdPickTake(j) }; box.querySelector(".gpcards").appendChild(c) });
+    c.onclick=()=>{ sdSndOf("가져오기"); sdPickTake(j) }; box.querySelector(".gpcards").appendChild(c) });
   app.appendChild(el(`<div class="pickveil"></div>`)); app.appendChild(box) }
 
 /* ── 버리기, 소멸시키기 ── 손패는 제자리 그대로, 그 뒤만 어두워진다 (따로 화면을 열지 않는다, 수형님 2027-01-01).
@@ -60760,17 +60764,17 @@ function sdOutBox(app,G,h,age){
   if(age>60) veil.style.animationDelay=box.style.animationDelay=(-age)+"ms";
   const L=G.opts.map((id,j)=>({j:j,c:sdPickCard(G,h,id)})).filter(x=>x.c), inHand=()=>[...document.querySelectorAll("#hand .sdh.sdok")];
   /* 고른 카드를 위로 (id 0 이면 도로 손으로) */
-  const pick=id=>{ if(B.sdPick!==G||G.sel===id) return; const e=inHand().find(x=>+x.dataset.c===id), a=e&&e.getBoundingClientRect(); SFX.play("click"); G.sel=id||null; inHand().forEach(x=>x.classList.toggle("up",+x.dataset.c===id)); show(a) };
+  const pick=id=>{ if(B.sdPick!==G||G.sel===id) return; const e=inHand().find(x=>+x.dataset.c===id), a=e&&e.getBoundingClientRect(); sdSndOf(id?"고르기":"고르기 취소"); G.sel=id||null; inHand().forEach(x=>x.classList.toggle("up",+x.dataset.c===id)); show(a) };
   const show=from=>{ const x=L.find(y=>y.c.id===G.sel);
     if(!x){ G.sel=null; box.innerHTML=`<div class="sdo-cap">${out?"소멸시킬":"버릴"} 카드를 선택하세요</div>`; return }
-    box.innerHTML=`<div class="sdo-side"></div><div class="sdface big" data-key="${esc(sdKey(h,x.c))}">${sdFace(h,x.c.k,x.c.left,x.c)}</div><div class="sdo-side sdo-act"><button type="button" class="go">${out?"소멸시키기":"버리기"}</button><button type="button">취소</button></div>`;
+    box.innerHTML=`<div class="sdo-side"></div><div class="sdface big" data-key="${esc(sdKey(h,x.c))}">${sdFace(h,x.c.k,x.c.left,x.c)}</div><div class="sdo-side sdo-act"><button type="button" class="go">${out?"소멸시키기":"버리기"}</button><button type="button" class="back">취소</button></div>`;
     const b=box.querySelector(".big"), [ok,no]=box.querySelectorAll("button");
     ok.onclick=()=>{ if(B.sdPick!==G) return; if(out) sdBurnFX(h,x.c,b); sdPickTake(x.j) };
     no.onclick=()=>pick(0);
     if(from&&from.width&&b.animate){ const r=b.getBoundingClientRect(), k=from.width/r.width; b.animate([{transform:`translate(${from.left+from.width/2-r.left-r.width/2}px,${from.top+from.height/2-r.top-r.height/2}px) scale(${k})`},{transform:"none"}],{duration:230*(typeof SPD==="number"?SPD:1),easing:"cubic-bezier(.2,.8,.3,1)"}) } };
   box.style.bottom=(app.querySelector(".skwrap")?HAND_SKH+100:250)+"px";   /* 손패 위까지 */
   SDOUT=pick; app.appendChild(veil); app.appendChild(box); show() }
-if(typeof window!=="undefined"&&window.addEventListener) addEventListener("keydown",e=>{ const G=e.key==="Escape"&&view==="battle"&&B&&B.sdPick; if(!G||!G.sel) return; e.preventDefault(); e.stopImmediatePropagation(); G.sel=null; render() },true);
+if(typeof window!=="undefined"&&window.addEventListener) addEventListener("keydown",e=>{ const G=e.key==="Escape"&&view==="battle"&&B&&B.sdPick; if(!G||!G.sel) return; e.preventDefault(); e.stopImmediatePropagation(); G.sel=null; sdSndOf("고르기 취소"); render() },true);
 
 /* ── 점검 판 ── ?deck=1 (run.sdStage). 덱의 단계와 보상을 바로 바꿔 보는 자리. 훈련장 위에 실제에 가까운 체력과 마나로 세운다 */
 const SD_FOES=["작은 죄수","사슬 광인","부서진 파수병"], SD_PARTY=["나이코스","이테리오","그슨대"];
@@ -60817,7 +60821,7 @@ function conFoldPaint(e){ const p=CONU.p, W=parseFloat(e.style.width), H=parseFl
   e.classList.toggle("shut",b===0); if(p<1) d.setAttribute("inert",""); else d.removeAttribute("inert") }
 function conFold(){
   const to=CONU.to?0:1, from=CONU.p, t0=performance.now(), ms=(to?430:340)*Math.abs(to-from)*SPD; CONU.to=to; cancelAnimationFrame(CONU.raf);
-  CONU.sel=null; SFX.play("click"); { const t=document.getElementById("kwtip"); if(t) t.style.display="none" } render();
+  CONU.sel=null; conSnd(to?"가방 열기":"가방 닫기"); { const t=document.getElementById("kwtip"); if(t) t.style.display="none" } render();
   const step=now=>{ const k=arRM()||!(ms>0)?1:Math.min(1,Math.max(0,now-t0)/ms); CONU.p=k===1?to:from+(to-from)*k;
     const e=document.querySelector(".bfcon"); if(e) conFoldPaint(e); if(k<1) CONU.raf=requestAnimationFrame(step) };
   step(t0) }
@@ -60836,12 +60840,13 @@ function conAfter(app){ conPlace(); const n=conNow().sel; if(!n) return;
   const L=conSpots(n); for(const k of ["mine","foe"]) app.querySelectorAll((k==="foe"?"#foeSide":"#mySide")+" .slot[data-slot]").forEach(e=>{ if(L[k].includes(+e.dataset.slot)) e.classList.add("drop","sddrop","condrop") }) }
 
 /* ── 쓰기 ── */
+const conSnd=k=>{ if(sfxHas("소모품 "+k)) SFX.play("소모품 "+k) };   /* 가방 열기, 가방 닫기, 고르기 (총괄 노트 systems-052) */
 const conFree=()=>view==="battle"&&B&&!B.over&&!B.busy&&!B.sdPick&&!lassoWait();
 function conPick(n){ if(!conFree()) return;
   if(CONU.sel===n){ if(conNoAim(n)){ conGo(n); return } CONU.sel=null }
   else { clearCardPick(); sdUiClear(); sel=null; CONU.sel=n }
-  SFX.play("click"); render(); { const t=document.getElementById("kwtip"); if(t&&t.classList.contains("contip")&&t.style.display!=="none") t.innerHTML=conTip(n) } }
-function conGo(n,slot,side){ CONU.sel=null; const ok=conUse(n,slot,side); if(ok&&sfxHas("카드 내기")) SFX.play("카드 내기"); { const t=document.getElementById("kwtip"); if(ok&&t) t.style.display="none" } render(); return ok }
+  if(CONU.sel) conSnd("고르기"); else SFX.play("click"); render(); { const t=document.getElementById("kwtip"); if(t&&t.classList.contains("contip")&&t.style.display!=="none") t.innerHTML=conTip(n) } }
+function conGo(n,slot,side){ CONU.sel=null; const ok=conUse(n,slot,side); if(ok&&!conSndOf(n)&&sfxHas("카드 내기")) SFX.play("카드 내기"); { const t=document.getElementById("kwtip"); if(ok&&t) t.style.display="none" } render(); return ok }
 const conSlotAt=(x,y)=>{ const e=[...document.querySelectorAll("#mySide .slot[data-slot],#foeSide .slot[data-slot]")].find(e=>sdIn(e,x,y)); return e?{e:e,i:+e.dataset.slot,side:e.closest("#foeSide")?"foe":"mine"}:null };
 function conGrab(e){
   if(e.button!==0||!conFree()) return; const b=e.target.closest&&e.target.closest(".bfcon .conslot[data-n]"); if(!b) return;
@@ -60853,7 +60858,7 @@ function conGrab(e){
     if(G) G.stop(); GHAND_HIDE=0; GHAND_MODE="point"; try{ gHandDraw() }catch(_){} CONU.drag=null };
   const move=ev=>{ if(B!==battle) return stop();
     if(!G){ if(Math.hypot(ev.clientX-x0,ev.clientY-y0)<=5) return;
-      GHAND_HIDE=1; try{ gHandDraw() }catch(_){} if(sfxHas("카드 집기")) SFX.play("카드 집기");
+      GHAND_HIDE=1; try{ gHandDraw() }catch(_){} conSnd("고르기");
       G=cardGhost(art,x0,y0); G.g.classList.add("conghost"); CONU.drag=n; clearCardPick(); sdUiClear(); sel=null; CONU.sel=n; render() }
     G.aim(ev.clientX,ev.clientY,0) };
   const stop=()=>{ end(); if(G){ G.g.remove(); CONU.sel=null; render() } };
@@ -60899,7 +60904,7 @@ function sdPilePlace(root){ const w=document.querySelector(".skwrap.sddk"); if(!
 function sdPiles(app){
   app.querySelector(".sdpiles")?.remove(); const h=sel&&sel.hero; if(!app.querySelector(".skwrap.sddk")||!h||!sdOn(h)) return;
   const root=el(`<div class="sdpiles"></div>`); sdPileDraw(root,h); app.appendChild(root); sdPilePlace(root);
-  root.addEventListener("click",e=>{ const b=e.target.closest(".sdp-spot"); if(!b) return; e.stopPropagation(); SFX.play("click"); sdSpread(sel.hero,+b.dataset.pile) }) }
+  root.addEventListener("click",e=>{ const b=e.target.closest(".sdp-spot"); if(!b) return; e.stopPropagation(); sdSndOf("펼치기"); sdSpread(sel.hero,+b.dataset.pile) }) }
 /* 카드가 나는 동안 장수만 다시 */
 function sdPileSync(h){ const root=document.querySelector(".sdpiles"); if(root&&sel&&sel.hero===h&&sdOn(h)) sdPileDraw(root,h) }
 /* 엿보기가 두 주머니를 덮지 않게 안쪽으로 */
@@ -60927,13 +60932,13 @@ function sdSpread(h,side){
   const nameOf=e=>{ const x=e.target.closest&&e.target.closest("[data-name]"); return x?x.dataset.name:null };
   v.addEventListener("pointerover",e=>mark(nameOf(e))); v.addEventListener("focusin",e=>mark(nameOf(e)));
   v.addEventListener("click",e=>{ e.stopPropagation(); const row=e.target.closest(".sdp-row"); if(row) return mark(row.dataset.name,1);
-    const o=spot(1-side); if(o&&e.detail&&sdIn(o,e.clientX,e.clientY)){ side=1-side; SFX.play("click"); fill(); return }   /* 카드가 주머니를 덮은 자리도 주머니가 먼저 */
+    const o=spot(1-side); if(o&&e.detail&&sdIn(o,e.clientX,e.clientY)){ side=1-side; sdSndOf("펼치기"); fill(); return }   /* 카드가 주머니를 덮은 자리도 주머니가 먼저 */
     if(e.target.closest("article,.sdp-tip")) return;
     off() });
   const size=()=>requestAnimationFrame(()=>{ if(v.open) place() }), tick=setInterval(()=>{ if(view!=="battle"||B!==battle||!h.sdk||!spot(side)) off(); else fill() },140);
   addEventListener("resize",size);
   /* 닫기 — 그 자리에서 치운다. 돌아온 초점은 놓아 작은 목록이 남지 않게 */
-  function off(){ clearInterval(tick); removeEventListener("resize",size); if(v.open) v.close(); v.remove(); document.body.classList.remove("sdspread"); const a=document.activeElement; if(a&&a.closest(".sdpiles")) a.blur() }
+  function off(){ if(v.open) sdSndOf("접기"); clearInterval(tick); removeEventListener("resize",size); if(v.open) v.close(); v.remove(); document.body.classList.remove("sdspread"); const a=document.activeElement; if(a&&a.closest(".sdpiles")) a.blur() }
   v.addEventListener("cancel",e=>{ e.preventDefault(); off() }); v._off=off;
   v.showModal(); fill() }
 if(typeof window!=="undefined"&&window.addEventListener){
@@ -60962,6 +60967,8 @@ const cfMid=e=>{ const r=e&&e.getBoundingClientRect(); return r&&r.width?{x:r.le
 const cfTo=(p,x,y)=>({...p,x:p.x+x,y:p.y+y}), cfWay=(a,b,t,up)=>({x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t-up});
 const cfNode=(h,c)=>document.querySelector(`#hand .sdh[data-key="${sdKey(h,c)}"]`);
 const cfSnd=k=>{ if(view==="battle"&&sfxHas(k)) SFX.play(k) };
+/* 기술 카드의 소리 (수형님이 고른 것, 총괄 노트 systems-052) — 여러 대원이 한꺼번에 해도 한 번만 */
+const CF_SND={}; function sdSndOf(k){ k="기술 카드 "+k; const t=performance.now(); if(t-(CF_SND[k]||-99)<60) return; CF_SND[k]=t; cfSnd(k) }
 /* 덱과 대기소의 입 — 기술 창이 닫혀 있으면 마지막 자리, 없으면 창이 설 자리 */
 function cfEnds(){ const a=cfMid(document.querySelector(".sdp-0 .sdp-cap")), b=cfMid(document.querySelector(".sdp-1 .sdp-cap"));
   if(a&&b) CF.ends=[cfTo(a,0,-27),cfTo(b,0,-3)];
@@ -60999,20 +61006,20 @@ function cfShuffle(h,L,at,s){ const n=L.length;
     for(let j=0;j<N;j++){ const v=j%2?1:-1, k=(j-(N-1)/2)*2.4, o=cfTo(r,0,-20), c=cfTo(mid,-v*13,j*1.8);
       cfFly(h,null,[cfPose(o,.11,0,180,0,0),cfPose(cfTo(o,-36,-42),.29,-8,180,1,.1),cfPose(cfTo(mid,v*82,-18),.34,v*15+k,180,1,.31),cfPose(cfTo(mid,v*47,v*16),.36,-v*11,180,1,.43),
         cfPose(c,.34,k,180,1,.56),cfPose(mid,.33,0,180,1,.64),cfPose(cfWay(c,l,.58,15),.32,-8,180,1,.82),cfPose(cfTo(l,0,-15),.3,-2,180,1,.95),cfPose(l,.29,0,180,0,1)],1010,j+2,32*j) }
-    cfThump(1,220); cfSnd("카드 집기") });
+    cfThump(1,220); sdSndOf("섞기") });
   for(let j=0;j<n;j++){ cfLater(at+70+165*j/n,()=>{ s.w.pop(); sdPileSync(h) }); cfLater(at+965+190*j/n,()=>{ s.d.push(L[j]); sdPileSync(h) }) }
-  cfLater(at+1020,()=>{ cfSnd("카드 내기"); cfThump(0,155) }) }
+  cfLater(at+1020,()=>cfThump(0,155)) }
 /* 버리기 — 손에서 빠지기 전에 부른다. 닫힌 덮개 위에서 세로로 얇아지며 들어간다 */
 function sdDropFX(h,cards){ if(!cards.length||!cfCan()||view!=="battle") return;
-  const r=cfEnds()[1], s=cfHold(h,h.sdk.deck,h.sdk.wait), e=cfTo(r,0,-9);
+  const r=cfEnds()[1], s=cfHold(h,h.sdk.deck,h.sdk.wait), e=cfTo(r,0,-9); cfLater(438-200/cfK(),()=>sdSndOf("버리기"));   /* 소리의 0.2초가 덮개에 들어가는 때 */
   cards.forEach((c0,i)=>{ const c={...c0,left:Math.max(1,c0.left)}, a=cfMid(document.querySelector(`.ghost .sdh[data-key="${sdKey(h,c)}"],.sdo-top .big[data-key="${sdKey(h,c)}"]`)||cfNode(h,c))||{x:innerWidth/2,y:r.y,w:71};
     const sc=Math.max(.26,Math.min(.91,a.w/178)), up=Math.min(80,Math.max(36,Math.abs(e.x-a.x)*.13));
     cfFly(h,c,[cfPose(a,sc,0,0,1,0),cfPose(cfTo(a,4,-18),sc*.88,5,5,1,.13),cfPose(cfWay(a,e,.26,up*.85),.39,11,13,1,.34),cfPose(cfWay(a,e,.65,up),.34,16,37,1,.59),
       cfPose(cfTo(e,-20,-47),.27,5,61,1,.81),cfPose(cfTo(e,0,-29),.2,0,78,.95,.9),cfPose(e,.07,0,90,0,1)],465,4+i,94*i);
-    cfLater(94*i+438,()=>{ s.w.push(c); sdPileSync(h); cfThump(1,136); if(!i) cfSnd("카드 내기"); if(i===cards.length-1) cfLet(h,s) }) }) }
+    cfLater(94*i+438,()=>{ s.w.push(c); sdPileSync(h); cfThump(1,136); if(i===cards.length-1) cfLet(h,s) }) }) }
 
 /* 고른 카드를 소멸시킨다 — 그 자리에서 떠오르며 흐려진다 */
-function sdBurnFX(h,c,e){ const a=cfMid(e); if(!a||!cfCan()) return; const k=a.h/280; cfFly(h,{...c,left:Math.max(1,c.left)},[cfPose(a,k,0,0,1,0),cfPose(cfTo(a,0,-10),k,0,0,.8,.4),cfPose(cfTo(a,0,-34),k*1.03,0,0,0,1)],460,4) }
+function sdBurnFX(h,c,e){ const a=cfMid(e); if(!a||!cfCan()) return; sdSndOf("소멸"); const k=a.h/280; cfFly(h,{...c,left:Math.max(1,c.left)},[cfPose(a,k,0,0,1,0),cfPose(cfTo(a,0,-10),k,0,0,.8,.4),cfPose(cfTo(a,0,-34),k*1.03,0,0,0,1)],460,4) }
 
 /* ── 금빛 ── 받은 한 톨(spark)만 쓴다 */
 const cfPt=(p,sc,op,rz)=>({transform:`translate3d(${Math.round(p.x)}px,${Math.round(p.y)}px,0) rotate(${rz||0}deg) scale(${sc})`,opacity:op==null?1:op});
@@ -61038,7 +61045,7 @@ function sdGoldFX(h,i,j,a,drag){ const b=cfMid(cfGem(i,j)); if(!cfCan()||!a||!b)
 function sdUseFX(h,i,j){ if(!cfCan()||view!=="battle") return; const L=CF.lit.get(cfLitKey(h,i,j)); if(L){ L.remove(); cfLit(h,i,j,0) }
   const a=sel&&sel.hero===h?cfMid(cfGem(i,j)):null, img=document.querySelector(`.sk[data-tid="bsk-${i}"] .skico img`), p=cfMid(img); if(!a||!p) return; cfPlane();
   const now=performance.now(), w=Math.max(0,(CF.next-now)/cfK()); CF.next=now+(w+140)*cfK();
-  cfStreak(CF.light,a,p,155,w,3,a.x>p.x?12:-12); cfFlick(CF.light,p,w+113,60);
+  cfLater(w+40,()=>cfSnd("기술 카드 발동")); cfStreak(CF.light,a,p,155,w,3,a.x>p.x?12:-12); cfFlick(CF.light,p,w+113,60);
   cfDot(CF.light,img.src,p.w,[cfPt(p,1,0),cfPt(p,1.14,1),cfPt(p,1.07,.78),cfPt(p,1,0)],300,w+120,CF_HOT) }
 
 /* ── 맞수 ── 상태 아이콘을 반으로 갈라 양쪽에서 부딪힌다. 앞선 맞수가 있으면 표식이 먼저 건너온다. 표식은 늘 하나만 보인다 */
@@ -61049,7 +61056,7 @@ function sdRivalHold(slot,ms){ if(!cfCan()||ms<20) return; cfPlane(); const s=CF
 function sdRivalFX(slot,from){ if(!cfCan()) return; CF.hold?.remove(); CF.hold=null; CF.rival?.remove(); CF.rival=null; if(view!=="battle") return;
   const root=ctrOf("foe",slot)?.e, art=root&&(root.querySelector(".art")||root), x=cfMid(art), src=ICON_PNG.status_naikos_rival; if(!x||!src) return; cfPlane();
   const G=CF.rival=el("<div></div>"); CF.light.appendChild(G); cfHide(G,slot);
-  const p={x:x.x,y:Math.max(96,x.y-x.h*.5-23)}, to=cfMid(document.querySelector(cfBd(slot)))||{...cfTo(x,0,x.h/2+15),w:26}, o=from!=null&&from!==slot?cfMid(document.querySelector(`#foeSide .slot[data-slot="${from}"] .art`)):null, d=o?270:50, hit=d+211;
+  const p={x:x.x,y:Math.max(96,x.y-x.h*.5-23)}, to=cfMid(document.querySelector(cfBd(slot)))||{...cfTo(x,0,x.h/2+15),w:26}, o=from!=null&&from!==slot?cfMid(document.querySelector(`#foeSide .slot[data-slot="${from}"] .art`)):null, d=o?270:50, hit=d+211; cfLater(hit-240/cfK(),()=>sdSndOf("맞수"));
   if(o) cfDot(G,src,44,cfArc(cfTo(o,0,-o.h/2-14),p,45,0),285,0,"brightness(1.5) drop-shadow(0 0 4px #f24d28)");
   [-1,1].forEach(v=>cfDot(G,src,98,[cfPt(cfTo(p,v*55,-12),1.2,0,v*14),cfPt(cfTo(p,v*38,-7),1.08,1,v*8),cfPt(cfTo(p,v*15,-4),1.06),cfPt(p,1)],215,d,"brightness(1.35) drop-shadow(0 3px 3px #160500)",v<0?"inset(0 50% 0 0)":"inset(0 0 0 50%)"));
   cfDot(G,src,98,[cfPt(p,1),cfPt(p,1.08),cfPt(p,1),cfPt(p,.98),cfPt(p,.98),cfPt(p,.97),cfPt(cfTo(p,0,-6),.87),cfPt(to,Math.max(.18,to.w/98))],735,hit,"brightness(1.28) drop-shadow(0 2px 3px #150705)");
@@ -62914,7 +62921,7 @@ function playCardOne(i,slot,side){
     else if(m.name==="사냥개")   /* 사냥개 — 왼쪽 밖에서 달려 들어온다 (사용자 2026-10-15) */
       fx({side:"mine",slot:slot,fn:()=>{ houndRunInFX(slot); SFX.play("사냥개 소환") },
           ring:"#c9a227",glow:1,txt:"소환",cls:"shd",gap:560});
-    else fx({side:"mine",slot:slot,s:mks||minionPlaceSnd(m.name)||sfxOr(c.name+" 배치","summon"),
+    else fx({side:"mine",slot:slot,s:c.con&&sfxHas("소모품 "+c.con)?null:mks||minionPlaceSnd(m.name)||sfxOr(c.name+" 배치","summon"),
         ring:c.con?"":mks?"#e8c060":"#a06ae0",glow:1,txt:"소환",cls:"shd",gap:60});   /* 소모품은 제 그림이 있다 (consume-fx.js) */
     say(`${c.name}${jo(c.name,"ig")} ${slot}번 칸에 소환됩니다.`,"t1");
     setTimeout(()=>bark(m,"in"),80);
