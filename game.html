@@ -1398,7 +1398,7 @@ body.vbattle .hand .card.ccard.arrived{animation:cardArrive .9s ease-out}
   position:relative;z-index:1;flex:1 1 auto;display:flex;align-items:center;
   justify-content:center;box-shadow:inset 0 1px 0 rgba(255,255,255,.03)}
 .rw .rwd p{margin:0;color:var(--fg);font-size:12px;line-height:1.72;opacity:.92}
-.rw.rwpick .rwcond{margin-top:8px}
+.rw.rwpick .rwcond{margin-top:8px} .rw.rwpick .rwcond+.rwft{padding-top:0;margin-top:0}
 /* 우두머리 전리품 카드 — 꼴은 **여느 상급 보상 카드 그대로**다 (사용자 2026-10-23 : 「통일성있게」).
    클래스도 `rw rwpick g3` 로 같이 쓴다. 다른 것은 아래 한 줄뿐 —
    등급 · 전용 두 칩 대신 갈래 글 하나를 가운데에 (장신구 카드의 .srccard .sg 와 같은 결) */
@@ -3458,7 +3458,7 @@ img.ri{width:14px;height:14px;vertical-align:-2px;image-rendering:auto}
 .rw{position:relative}
 .rwcond{display:flex;gap:5px;flex-wrap:wrap;justify-content:center;margin-top:7px}
 .cxr1 .rwcond,.tr1 .rwcond{justify-content:flex-start;margin-top:5px}
-.chip.cond{background:rgba(201,162,39,.12);border-color:rgba(201,162,39,.5);color:var(--brass)}
+/* 남은 횟수(1/1)와 「○○ 필요」 — 네모 칸 없이 작은 글자로 「○○ 전용」 바로 위 (수형님 2027-01-02) */ .rwcond{column-gap:10px} .rwcond .chip.cond{border:0;background:none;padding:0;font-size:11px;color:var(--brass)}
 .hp-hb{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .hp-hb button{font-size:10.5px;padding:2px 9px;letter-spacing:.04em}
 .routebar{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin:0 0 12px;
@@ -8064,7 +8064,7 @@ body:has(#hstage.on) :is(.bagbtn,.herobtn){display:none}
 .ho-front strong{width:100%;min-height:26px;padding-bottom:9px;font:400 calc(16px/var(--hfit,1))/1.25 var(--serif);background:linear-gradient(90deg,transparent,#855a30,transparent) 50% 100%/114px 1px no-repeat}
 .ho-desc{width:100%;margin:auto 0;padding:7px 0}
 .ho-desc p{margin:0;font-size:var(--fs);line-height:1.5;letter-spacing:-.3px;white-space:pre-line}
-.ho-desc .rwcond{margin-top:5px}
+.ho-front .rwcond{margin:0 0 1px;max-width:100%}
 .ho-mark{pointer-events:auto;max-width:100%;margin-bottom:5px;font-size:calc(13px/var(--hfit,1));line-height:1.35;font-weight:400;color:#ff737e;text-shadow:1px 1px #160504;white-space:nowrap;cursor:help}
 .ho-mark img{width:20px;height:20px;image-rendering:pixelated;vertical-align:-4px;margin-right:4px}
 .ho-front em{width:100%;min-height:42px;padding-top:2px;font:400 calc(12.5px/var(--hfit,1))/1.35 var(--serif);color:#e7ba6b}
@@ -22876,7 +22876,7 @@ function rewCondHtml(r,h){
   const c=rewCond(r);
   if(!c) return "";
   const L=[], mx=rwMax(c);
-  if(mx){ const left=Math.max(0,mx-(h?tookN(h,r):0)); L.push(`<span class="chip cond">${left}/${mx}</span>`) }   /* 남은 횟수 / 최대 — '한 번만' 대신 (사용자 2026-10-06) */
+  if(mx){ const left=Math.max(0,mx-(h?tookN(h,r):0)); L.push(`<span class="chip cond">${left}회 획득 가능</span>`) }   /* 앞으로 몇 번 더 — 1/1 대신 (수형님 2027-01-02) */
   (c.need||[]).forEach(nm=>L.push(`<span class="chip cond">${esc(nm)} 필요</span>`));
   if(c.needSouls) L.push(`<span class="chip cond">영혼 ${c.needSouls} 필요</span>`);
   return `<div class="rwcond">${L.join("")}</div>`;
@@ -27914,7 +27914,7 @@ function hoCard(O,c,i,h){
   const desc=c.curse?esc(curseDesc(c.curse)):r?rwDescHtml(r.d,h):"", own=r&&r.own&&h?esc(h.name)+" 전용":"";
   const mark=c.mark?`<div class="ho-mark kw" data-own="1" data-kw="${esc(c.mark.n)}" data-tip="${esc(markDesc(c.mark))}"><img src="${heraldPng("curse-jewel")}" alt="" draggable="false">${esc(markShort(c.mark))}</div>`:"";
   return el(`<div class="ho-card" data-i="${i}" role="button" aria-label="뒷면 카드 ${i+1}" data-name="${esc(name)}"><div class="ho-back"></div>
-    <div class="ho-front" style='background-image:url("${heraldPng(frame)}")'><div class="ho-ic">${icon}</div><strong>${esc(name)}</strong><div class="ho-desc"><p>${desc}</p>${r?rewCondHtml(r,h):""}</div>${mark}<em>${c.curse?"순수 저주":c.mark?HRD_G[c.g]+(own?" "+own:""):own}</em></div>
+    <div class="ho-front" style='background-image:url("${heraldPng(frame)}")'><div class="ho-ic">${icon}</div><strong>${esc(name)}</strong><div class="ho-desc"><p>${desc}</p></div>${mark}${r?rewCondHtml(r,h):""}<em>${c.curse?"순수 저주":c.mark?HRD_G[c.g]+(own?" "+own:""):own}</em></div>
     ${c.cost!=null?`<div class="ho-cost"><img src="${heraldPng("coin")}" alt="금화" draggable="false">${c.cost}</div>`:""}</div>`) }
 /* 긴 글도 카드 안에 — 글자를 줄이고, 그래도 넘치면 그림을 줄이고, 그래도 넘치면 이번 카드를 모두 한 치수 키운다. P : 휴대폰은 기기에서 10px 밑으로 안 가게 3px 위에서 잰다 */
 function hoFit(deck){
@@ -36127,6 +36127,7 @@ const GAME_VER="0.9";   /* 0.9 — 빌드 533(2026-12-22)부터 : 능력치 3배
 /* 업데이트 기록 — 타이틀 오른쪽 패널. 새 줄은 배포 때 tools/changelog-add.py 가 맨 앞에 더한다 (메시지 앞에 ★ 를 두면 중요 표시).
    옛 기록은 pages 저장소의 배포 커밋에서 뽑았다 (2026-09-16). 판이 바뀐 첫 빌드는 저절로 중요 */
 const CHANGELOG=[
+ {"b": 582, "v": "0.9", "d": "2027-01-02", "t": "보상 카드 글을 네모 칸 없이 더 읽기 쉽게, 취약 소리 교체, 기력 회복 새 그림", "big": 0},
  {"b": 581, "v": "0.9", "d": "2027-01-02", "t": "업데이트 기록에서 0.9의 시작을 빌드 533(12월 22일)으로", "big": 0},
  {"b": 580, "v": "0.9", "d": "2027-01-02", "t": "소모품 무게, 전투 배낭에 끌어 넣기와 여러 개 집기, 기술 창의 새 바탕", "big": 0},
  {"b": 579, "v": "0.9", "d": "2027-01-02", "t": "소모품 아트와 사용 이펙트, 전령의 탁자 문구, 설명창 바탕", "big": 0},
@@ -37901,7 +37902,7 @@ const CHANGELOG=[
  {"b": 2, "v": "0.1", "d": "2026-09-07", "t": "필드 격자 맵, 시간/일차/오염도, 주둔지, 상점/미지의 구역 UI, 보상 36종, 디버프 시스템", "big": 0},
  {"b": 1, "v": "0.1", "d": "2026-09-07", "t": "균열 전투 프로토타입 첫 배포", "big": 1},
 ];
-const BUILD_NO=581;
+const BUILD_NO=582;
 const UI_TXT={
   title:"균 열",
   sub:"갈라진 세상을 닫으러 간다",
@@ -48785,7 +48786,7 @@ Object.assign(SD_CARDS,{
  "단결":{pub:1,kind:"전투",tg:"other",tOk:a=>!sdOn(a)?"기술 카드를 쓰는 아군 대원을 고르세요.":a.sdk.deck.length+a.sdk.wait.length?"":`${a.name}에게 뽑을 카드가 없습니다.`,act:(h,a)=>sdDraw(a,2),d:"다른 아군 대원 하나가 기술 카드를 2장 뽑습니다.",ic:"skillcard_common_unity"},
  "휩쓸기":{pub:1,kind:"전투",tg:"self",act:h=>{ for(let q=0;q<1+sdTc(h).draw;q++) B.foes.filter(f=>f.alive).forEach(f=>sdHit(f,4,"휩쓸기")) },d:"모든 적에게 피해를 4 줍니다. 이번 턴에 이 대원이 추가로 뽑은 카드의 수만큼 반복합니다.",ic:"skillcard_common_sweep"},
  "보충":{pub:1,kind:"전투",tg:"self",act:h=>{ sdDraw(h,1); if(h.sdk.deck.length<=3) sdDraw(h,1) },d:"기술 카드를 1장 뽑습니다. 덱에 남은 카드가 3장 이하라면 1장 더 뽑습니다.",ic:"skillcard_kaze_replenish"},
- "기력 회복":{pub:1,kind:"전투",tg:"self",why:h=>sdTc(h).draw>=4?"":`이번 턴에 카드를 추가로 4장 이상 뽑아야 합니다. (지금 ${sdTc(h).draw}장)`,act:h=>{ h.mana+=1; say(`기력 회복 — ${h.name} 마나 +1`,"t2") },d:"이번 턴에 카드를 추가로 4장 이상 뽑았다면 마나를 1 얻습니다.",ic:"skillcard_kaze_vigor"}});
+ "기력 회복":{pub:1,kind:"전투",tg:"self",why:h=>sdTc(h).draw>=4?"":`이번 턴에 카드를 추가로 4장 이상 뽑아야 합니다. (지금 ${sdTc(h).draw}장)`,act:h=>{ h.mana+=1; say(`기력 회복 — ${h.name} 마나 +1`,"t2") },d:"이번 턴에 카드를 추가로 4장 이상 뽑았다면 마나를 1 얻습니다.",ic:"skillcard_common_vigor"}});
 /* 공용 보상 — 이름과 등급은 rewards.js, 넣는 길은 skill-deck.js 의 sdPubGive */
 const SD_PUB={"보호 파괴":["보호 파괴",2],"완벽한 한 방":["완벽한 한 방",1],"두꺼운 안감":["두꺼운 안감",2],"다음 수":["다음 수",2],"가벼운 손짓":["가벼운 손짓",1],"끝나지 않은 공세":["끝나지 않은 공세",1],
  "응급 처치":["응급 처치",1],"다시 쥐기":["다시 쥐기",1],"마나 숨결":["마나 숨결",1],"단결":["단결",1],"휩쓸기":["휩쓸기",1],"보충":["보충",1],"기력 회복":["기력 회복",1]};
