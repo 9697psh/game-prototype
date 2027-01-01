@@ -8287,6 +8287,44 @@ body.vbattle .skwrap[data-hero] .sk .skR small{display:-webkit-box;-webkit-line-
 .skbox .skt-a{margin-top:10px;font-size:13px}
 /* 휴대폰 — 칸이 좁아 비율대로면 셋째 줄이 「자세히」에 닿는다. 높이만 PC 와 같게 */
 html.phone .skwrap[data-hero] .sk{aspect-ratio:auto;height:111px}
+/* ── 안쪽 바탕 ── 기술 창, 네 칸, 기술 설명창을 철 설명창(220px 그림의 가운데 168px)과 같은 바탕으로 (시안 skill-surface, 수형님 2027-01-02) */
+:root{--battle-tip-art:url("ui/menu-iron-tip.png")}
+#kwtip.tidtip.skbox::before,
+body .skwrap[data-hero]::before,
+body .skwrap[data-hero] .sk::after{
+ content:"";position:absolute;z-index:-1;pointer-events:none;
+ background:var(--battle-tip-art) center/130.952381% 130.952381% no-repeat;
+ image-rendering:auto;
+}
+#kwtip.tidtip.skbox::before{
+ inset:-16px;
+ clip-path:polygon(0 12px,5px 12px,5px 9px,9px 9px,9px 5px,12px 5px,12px 0,calc(100% - 12px) 0,calc(100% - 12px) 5px,calc(100% - 9px) 5px,calc(100% - 9px) 9px,calc(100% - 5px) 9px,calc(100% - 5px) 12px,100% 12px,100% calc(100% - 12px),calc(100% - 12px) 100%,12px 100%,0 calc(100% - 12px));
+}
+body .skwrap[data-hero]{isolation:isolate}
+body .skwrap[data-hero]::before{
+ inset:8px;
+ mask:linear-gradient(to right,transparent,#000 30px,#000 calc(100% - 30px),transparent),linear-gradient(transparent,#000 10px,#000 calc(100% - 10px),transparent);
+ mask-composite:intersect;
+ clip-path:polygon(0 28px,28px 0,calc(50% - 9px) 0,50% 10px,calc(50% + 9px) 0,calc(100% - 28px) 0,100% 28px,100% calc(100% - 28px),calc(100% - 28px) 100%,28px 100%,0 calc(100% - 28px));
+}
+body .skwrap[data-hero] .sk::after{
+ inset:0;
+ /* 아이콘 홈, 가로대, 귀 장식은 비워 둔다 */
+ clip-path:polygon(evenodd,
+  5% 4.6%,95% 4.6%,98.4% 14%,98.4% 86%,95% 95.4%,5% 95.4%,1.6% 86%,1.6% 14%,5% 4.6%,
+  25.55% 4.6%,25.55% 95.4%,26.55% 95.4%,26.55% 4.6%,25.55% 4.6%,
+  5% 4.6%,5% 10%,3.1% 15%,3.1% 67%,5% 71%,23% 71%,25% 67%,25% 15%,23% 10%,5% 10%,5% 4.6%);
+ mask:linear-gradient(transparent 4%,#000 9% 25.8%,transparent 27.4% 29.7%,#000 32% 92%,transparent 96%),linear-gradient(to right,transparent 1%,#000 5% 24%,transparent 25.65% 26.55%,#000 28% 95%,transparent 99%);
+ mask-composite:intersect;
+}
+/* 밝아지는 것은 틀과 함께 — 고른 기술, 카드를 놓을 수 있는 칸, 카드를 올린 칸 */
+body .skwrap[data-hero] .sk.on::after{filter:brightness(1.55)}
+body .skwrap[data-hero].sddk .sk.sdcan::after{filter:brightness(1.45)}
+body .skwrap[data-hero].sddk .sk.sdover::after{filter:brightness(1.9)}
+/* 강화된 기술에 지나가는 결(style.css 의 skSheen)은 이 바탕 위를 지난다 */
+body .skwrap[data-hero] .sk.hot::after{background:linear-gradient(115deg,transparent 38%,rgba(150,245,238,.16) 50%,transparent 62%) 180% 0/250% 100%,var(--battle-tip-art) center/130.952381% 130.952381% no-repeat;animation:skSheenIn 2.6s linear infinite}
+@keyframes skSheenIn{from{background-position:180% 0,center}to{background-position:-80% 0,center}}
+@media (prefers-reduced-motion:reduce){body .skwrap[data-hero] .sk.hot::after{animation:none}}
 /* ═══ 기술 카드 (수형님 2026-12-30, 받은 시안 「응축된 빛」) ═══
    받은 그림 : skill-gem 32px 세 칸(적용됨 · 사용함 · 빈칸) · skill-card-frame 카드 틀 254x400 · skill-box-slots 홈을 내린 기술 칸 (tools/skill-card-art.py) */
 .sdg{display:block;background:url("ui/skill-gem.png") 100% 50%/300% 100% no-repeat;image-rendering:pixelated}
@@ -8393,7 +8431,10 @@ body:has(.sdout) #hand .sdok{cursor:pointer} body:has(.sdout) #hand .sdok.up{opa
 .prep .pconrow{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:14px 12px;padding:8px 4px 4px} .prep .pcon{position:relative;cursor:grab;touch-action:none;outline:none} .prep .pcon.pdrag{opacity:.25}
 #app .prep .pcon .conslot{width:46px;height:46px;border-width:8px;border-image-width:8px} #app .prep .pcells .conslot{width:40px;height:40px;border-width:7px;border-image-width:7px} .prep .pcells .conart,.prep .pcells .conart :is(img,svg){width:28px;height:28px} .prep .pcells .conart,.prep .pcon .conart{pointer-events:none}
 #app .prep .conslot>b{font-size:14px;right:-4px;bottom:-6px}
-.prep .pcells{position:absolute;right:0;top:-14px;display:flex;gap:4px} .prep .pbagl .conslot{margin:4px}
+/* 끌리는 칸은 #app 밖에 뜬다 — 목록의 칸과 같은 모양을 여기서 다시 준다 */
+:is(#app,.pghost)>.conslot.kw{box-sizing:border-box;width:46px;height:46px;min-width:0;min-height:0;padding:0;background:none;box-shadow:none;border:8px solid transparent;border-radius:0;border-image:url("ui/menu-square-trim.png") 22 fill/8px stretch;display:flex;align-items:center;justify-content:center;image-rendering:pixelated;text-decoration:none}
+:is(#app,.pghost)>.conslot.kw>b{position:absolute;right:-4px;bottom:-6px;font-weight:400;font-size:14px;line-height:1;color:#f6e6c0;text-shadow:0 0 2px #000,1px 1px #000,-1px 0 #000}
+.prep .pcap.drop :is(.pcells,.pgauge){filter:brightness(1.3)} .prep .pcells{position:absolute;right:0;top:-14px;display:flex;gap:4px} .prep .pbagl .conslot{margin:4px}
 /* 공용 알림창 — view/notice.js (수형님 2027-01-02, 노트 systems-051). 테두리와 바탕은 캔버스가 그린다 */
 #notice{position:fixed;z-index:230;box-sizing:border-box;padding:0 22px;display:flex;align-items:center;justify-content:center;pointer-events:none;animation:notice 2.8s linear both;
   font:400 16px/22px NeoDunggeunmo,var(--sans);letter-spacing:0;text-align:center;color:#eddfc7;text-shadow:1px 2px 0 #0b0807;word-break:keep-all;overflow-wrap:anywhere}
@@ -14390,7 +14431,7 @@ function actCamDrop(){ actCastClear(); actNameClear(1); if(typeof kfinClear==="f
    자리 · 크기 · 투명도만 바뀌는 움직임은 가벼우니 손대지 않는다. 끝이 있는 움직임도 그대로다.
    새 빛 번짐을 끝없이 돌게 만들면 keyframes 이름을 여기 적는다 (tools/shot-load.py 가 빠진 것을 잡는다) */
 const GLOW_MS=90, GLOW_N=20;
-const GLOW_SLOW=new Set(("heroGlow goneGlow skBoxHot skSheen synMine slotHint killA bossAura exPip exPulse mobRim phpulse phdash ptGlow bombPulse bombTick engNd engPd engMd engBgM "
+const GLOW_SLOW=new Set(("heroGlow goneGlow skBoxHot skSheen skSheenIn synMine slotHint killA bossAura exPip exPulse mobRim phpulse phdash ptGlow bombPulse bombTick engNd engPd engMd engBgM "
   +"evGlow boonA relayA caveGlow fflyGlow mroutedoom qClaim resPulse rwGold ownGlow ownGlowV traitRewardGlow sgGlow cgGlow claimPulse blGlow fgTake tuthiA ccGlowLo ccGlowHi").split(" "));
 const GLOW_TAB=new Map(), GLOW_ON=new Set();   /* 재 둔 한 바퀴 · 지금 값을 적어 주는 것들 */
 function glowTake(a,now){
@@ -36082,10 +36123,11 @@ function saveStamp(t){
 
 /* 판 번호 — 앞(0.3)은 손으로 올리고, 빌드는 deploy-pages.sh 가 배포할 때마다 커밋 수로 찍는다.
    'BUILD_NO=' 뒤의 숫자를 갈아 끼우므로 이 줄의 꼴을 바꾸지 말 것 */
-const GAME_VER="0.8";   /* 0.8 — 대체 막(고철의 무덤 · 광기의 투기장) · 새 대원(레이 · 오볼 · 그슨대 · 페블) · 구역 습격 곡 (사용자 2026-11-05 : 0.7 빌드가 590개로 가장 많다) */
+const GAME_VER="0.9";   /* 0.9 — 대원 기술 카드(빌드 574~) · 소모품 · 전령의 탁자 (수형님 2027-01-02, 빌드 580 부터). 0.8 — 대체 막(고철의 무덤 · 광기의 투기장) · 새 대원(레이 · 오볼 · 그슨대 · 페블) · 구역 습격 곡 (사용자 2026-11-05 : 0.7 빌드가 590개로 가장 많다) */
 /* 업데이트 기록 — 타이틀 오른쪽 패널. 새 줄은 배포 때 tools/changelog-add.py 가 맨 앞에 더한다 (메시지 앞에 ★ 를 두면 중요 표시).
    옛 기록은 pages 저장소의 배포 커밋에서 뽑았다 (2026-09-16). 판이 바뀐 첫 빌드는 저절로 중요 */
 const CHANGELOG=[
+ {"b": 580, "v": "0.9", "d": "2027-01-02", "t": "버전 0.9 : 소모품 무게, 전투 배낭에 끌어 넣기와 여러 개 집기, 기술 창의 새 바탕", "big": 1},
  {"b": 579, "v": "0.8", "d": "2027-01-02", "t": "소모품 아트와 사용 이펙트, 전령의 탁자 문구, 설명창 바탕", "big": 0},
  {"b": 578, "v": "0.8", "d": "2027-01-02", "t": "공용 알림창, 소모품, 버리기 화면, 카드 마술은 그 대원의 카드에만", "big": 0},
  {"b": 577, "v": "0.8", "d": "2027-01-01", "t": "기술 카드 : 새 보상 카드 80종, 공용 카드, 버리기와 소멸 화면", "big": 0},
@@ -37858,7 +37900,7 @@ const CHANGELOG=[
  {"b": 2, "v": "0.1", "d": "2026-09-07", "t": "필드 격자 맵, 시간/일차/오염도, 주둔지, 상점/미지의 구역 UI, 보상 36종, 디버프 시스템", "big": 0},
  {"b": 1, "v": "0.1", "d": "2026-09-07", "t": "균열 전투 프로토타입 첫 배포", "big": 1},
 ];
-const BUILD_NO=579;
+const BUILD_NO=580;
 const UI_TXT={
   title:"균 열",
   sub:"갈라진 세상을 닫으러 간다",
@@ -45095,9 +45137,10 @@ function fleeBattle(toCamp,msg){
 const BELT_CAP=20;
 const CARD_W={
  "섬광이 담긴 병":3, "산성 병":3, "밧줄":2, "해독제":5, "각성초":4, "빵":2, "간이 신발":1, "맥주":1,
- "하급 불덩이":2, "중급 불덩이":2, "상급 불덩이":2, "하급 기름 항아리":3, "중급 기름 항아리":3, "상급 기름 항아리":3,
- "소형 방패":3, "중형 방패":3, "대형 방패":3, "악마 소환서":4, "해적의 부름":5, "귀환서":10, "위장 망토":4
-};   /* 등급이 올라도 무게는 같다 (2027-01-01) */
+ "하급 불덩이":2, "중급 불덩이":3, "상급 불덩이":4, "하급 기름 항아리":3, "중급 기름 항아리":4, "상급 기름 항아리":5,
+ "소형 방패":3, "중형 방패":4, "대형 방패":5, "악마 소환서":4, "해적의 부름":5, "귀환서":10, "위장 망토":4,
+ "분해기":2, "집게손":6, "연료 장치":6, "대악마의 날개죽지":6, "오늘의 제물":6, "자물쇠":8
+};   /* 등급이 오르면 1씩 무거워진다 (수형님 2027-01-02) */
 const cardW=n=>CARD_W[n]||0;
 const CARD_META={
  "강철 갑옷":{src:"대원, 나이코스",gone:1}, "강철 각반":{src:"대원, 나이코스",gone:1},
@@ -70489,17 +70532,35 @@ function prepGhost(card){
 function prepCardEl(html,o){
   const w=el(`<div class="${o.kind==="hero"?"pcard":"pcon"}" data-kind="${o.kind}" data-n="${esc(o.n)}" data-from="${o.from}" tabindex="0">${html}</div>`);
   w.addEventListener("pointerdown",e=>{ if(e.button!==0||PREP_BUSY) return; e.preventDefault();
-    const r=w.getBoundingClientRect(); PREP_DRAG={w:w,x:e.clientX,y:e.clientY,dx:e.clientX-r.left,dy:e.clientY-r.top,go:0} });
+    const r=w.getBoundingClientRect(); PREP_DRAG={w:w,x:e.clientX,y:e.clientY,dx:e.clientX-r.left,dy:e.clientY-r.top,go:0};
+    if(o.kind==="card") prepGrab(PREP_DRAG,e.pointerType==="mouse") });
   w.onkeydown=e=>{ if(e.key==="Enter"||e.key===" "){ e.preventDefault(); prepClick(w) } };
   return w;
 }
+/* 여러 개 집기 — 누르고 있으면 하나씩 더, 마우스는 휠로도 (수형님 2027-01-02). 남은 무게와 가진 개수까지만 */
+const PREP_HOLD=[420,170];   /* 더 집히기 시작하는 때, 그다음 하나마다 (ms) */
+function prepRoom(n){ let b=ENTRY_BELT, k=0; while(k<99&&!beltAddWhy(b,n)){ b=beltAdd(b,n); k++ } return k }
+function prepGrab(D,mouse){
+  D.k=1; D.max=prepRoom(D.w.dataset.n); D.mouse=mouse; D.b=D.w.querySelector(".conslot>b"); D.left=D.b?+D.b.textContent:1;
+  if(D.max>1){ const more=()=>{ if(PREP_DRAG!==D||D.go||D.k>=D.max) return; prepCount(D,D.k+1); D.t=setTimeout(more,PREP_HOLD[1]) }; D.t=setTimeout(more,PREP_HOLD[0]) }
+  if(mouse){ D.wh=e=>{ e.preventDefault(); if(D.max>1&&e.deltaY) prepCount(D,D.k+(e.deltaY<0?1:-1)) }; document.addEventListener("wheel",D.wh,{passive:false}) }
+}
+function prepLift(D){ if(!D.g){ D.g=prepGhost(D.w.querySelector(".ccard,.conslot")).g; D.w.classList.add("pdrag") } if(D.k) prepCount(D,D.k) }
+function prepCount(D,k){
+  D.k=Math.max(1,Math.min(Math.max(1,D.max),k)); if(!D.g) return prepLift(D);
+  const b=D.g.querySelector(".conslot>b"); if(b) b.textContent=D.k;
+  if(D.b) D.b.textContent=D.left-D.k;
+  prepSay(`${D.w.dataset.n} ${D.k}개를 집었습니다.${D.mouse&&D.max>1?" 휠을 돌리면 개수가 바뀝니다.":""}`);
+}
+/* 손을 뗐다 — 끌리던 그림, 시계, 휠을 걷고 목록의 개수를 되돌린다 */
+function prepLetGo(D){ clearTimeout(D.t); if(D.wh) document.removeEventListener("wheel",D.wh,{passive:false}); if(D.g) D.g.remove(); D.w.classList.remove("pdrag"); if(D.b) D.b.textContent=D.left }
 /* 누르기 — 목록 대원 : 빈 칸으로 / 칸 대원 : 목록으로 / 목록 카드 : 배낭에 */
-function prepClick(w){
+function prepClick(w,k){
   if(PREP_BUSY) return;
-  const k=w.dataset.kind, n=w.dataset.n, from=w.dataset.from;
-  if(k==="hero"){ if(from==="h"){ const i=ENTRY_PICK.indexOf(null); if(i<0){ prepSay(`출전 대원은 최대 ${PARTY_MAX}명입니다.`); return } prepHeroTo(n,from,i) }
+  const n=w.dataset.n, from=w.dataset.from;
+  if(w.dataset.kind==="hero"){ if(from==="h"){ const i=ENTRY_PICK.indexOf(null); if(i<0){ prepSay(`출전 대원은 최대 ${PARTY_MAX}명입니다.`); return } prepHeroTo(n,from,i) }
     else prepHeroTo(n,from,-1); return }
-  prepPack(n,w);
+  prepPack(n,w,k);
 }
 /* 대원 옮기기 — to : 칸 번호, -1 이면 목록. 차 있는 칸이면 자리를 바꾼다 (목록에서 왔으면 있던 대원은 목록으로) */
 function prepHeroTo(n,from,to){
@@ -70509,14 +70570,15 @@ function prepHeroTo(n,from,to){
   try{ SFX.play("click") }catch(e){} render();
 }
 /* 담기 — 까닭이 있으면 거절. 되면 카드가 배낭으로 날아가 작아지며 사라지고, 도착할 때 고른 것이 바뀐다 */
-function prepPack(n,src){
+function prepPack(n,src,k){   /* k — 몇 개. src 가 없으면 날아가지 않고 바로 담긴다 (끌어 놓았을 때) */
   if(PREP_BUSY) return;
   const why=beltAddWhy(ENTRY_BELT,n);
   if(why){ prepSay(why); const p=document.querySelector(".prep .ppack"); if(p){ p.classList.remove("over"); void p.offsetWidth; p.classList.add("over") } return }
   const tok=++PREP_TOKEN, done=()=>{ if(tok!==PREP_TOKEN) return; PREP_BUSY=0;
     if(view!=="entry"||!ENTRY_BELT) return;
-    const nb=beltAdd(ENTRY_BELT,n); if(!nb){ render(); return }   /* 그새 바뀌었으면 다시 묻는다 */
-    ENTRY_BELT=nb; prepSay(`${n}${jo(n,"eul")} 배낭에 담았습니다.`); render();
+    let nb=null, c=0; while(c<(k||1)){ const x=beltAdd(nb||ENTRY_BELT,n); if(!x) break; nb=x; c++ }
+    if(!nb){ render(); return }   /* 그새 바뀌었으면 다시 묻는다 */
+    ENTRY_BELT=nb; prepSay(c>1?`${n} ${c}개를 배낭에 담았습니다.`:`${n}${jo(n,"eul")} 배낭에 담았습니다.`); render();
     const p=document.querySelector(".prep .ppack"); if(p&&!prepRM()){ p.classList.add("arrival"); setTimeout(()=>p.classList.remove("arrival"),520) }
     try{ SFX.play(sfxHas("카드 드로우")?"카드 드로우":"click") }catch(e){} };
   const pack=document.querySelector(".prep .ppack"), card=src&&src.querySelector(".ccard,.conslot");
@@ -70551,27 +70613,28 @@ function prepBagWire(st){
 if(typeof document!=="undefined"&&!window.__prepDrag){ window.__prepDrag=1;
   const tgt=(x,y)=>{ const L=document.elementsFromPoint(x,y);
     return L.find(e=>e.classList&&(e.classList.contains("pslot")||e.classList.contains("ppack")))
+      ||(L.some(e=>e.closest&&e.closest(".prep .ppackrow"))&&document.querySelector(".prep .ppack"))   /* 배낭 그림, 여섯 칸, 무게 막대 어디든 */
       ||L.find(e=>e.classList&&e.classList.contains("pright"))||null };
   document.addEventListener("pointermove",e=>{ const D=PREP_DRAG; if(!D) return;
     if(!D.go&&Math.hypot(e.clientX-D.x,e.clientY-D.y)<6) return;
-    if(!D.go){ D.go=1; D.g=prepGhost(D.w.querySelector(".ccard,.conslot")).g; D.w.classList.add("pdrag") }
+    if(!D.go){ D.go=1; clearTimeout(D.t); prepLift(D) }
     D.g.style.left=(e.clientX-D.dx)+"px"; D.g.style.top=(e.clientY-D.dy)+"px";
     document.querySelectorAll(".prep .drop,.prep .over").forEach(x=>x.classList.remove("drop","over"));
     const t=tgt(e.clientX,e.clientY), k=D.w.dataset.kind; if(!t) return;
     if(t.classList.contains("pslot")) t.classList.add(k==="hero"?"drop":"over");
-    else if(t.classList.contains("ppack")) t.classList.add(k==="card"&&!beltAddWhy(ENTRY_BELT,D.w.dataset.n)?"drop":"over");
+    else if(t.classList.contains("ppack")){ const ok=k==="card"&&D.max>0; t.classList.add(ok?"drop":"over"); if(ok) document.querySelector(".prep .pcap").classList.add("drop") }
     else if(k==="hero"&&D.w.dataset.from!=="h") t.classList.add("drop") });
-  document.addEventListener("pointercancel",()=>{ const D=PREP_DRAG; if(!D) return; PREP_DRAG=null; if(D.g) D.g.remove(); D.w.classList.remove("pdrag");   /* 끊긴 끌기 — 제자리로 (터치, 2026-12-27) */
+  document.addEventListener("pointercancel",()=>{ const D=PREP_DRAG; if(!D) return; PREP_DRAG=null; prepLetGo(D);   /* 끊긴 끌기 — 제자리로 (터치, 2026-12-27) */
     document.querySelectorAll(".prep .drop,.prep .over").forEach(x=>x.classList.remove("drop","over")) });
   document.addEventListener("pointerup",e=>{ const D=PREP_DRAG; if(!D) return; PREP_DRAG=null;
-    if(D.g) D.g.remove(); D.w.classList.remove("pdrag");
+    prepLetGo(D);
     document.querySelectorAll(".prep .drop,.prep .over").forEach(x=>x.classList.remove("drop","over"));
     if(view!=="entry"||!ENTRY_PICK||PREP_BUSY) return;
-    if(!D.go){ prepClick(D.w); return }
+    if(!D.go){ prepClick(D.w,D.k); return }
     const t=tgt(e.clientX,e.clientY), k=D.w.dataset.kind, n=D.w.dataset.n, from=D.w.dataset.from;
     if(!t){ render(); return }
     if(t.classList.contains("pslot")){ if(k!=="hero"){ prepSay("소모품은 배낭으로, 대원은 슬롯으로 옮기세요."); return } prepHeroTo(n,from,+t.dataset.s); return }
-    if(t.classList.contains("ppack")){ if(k!=="card"){ prepSay("대원은 슬롯으로, 소모품은 배낭으로 옮기세요."); return } prepPack(n,D.w); return }
+    if(t.classList.contains("ppack")){ if(k!=="card"){ prepSay("대원은 슬롯으로, 소모품은 배낭으로 옮기세요."); return } prepPack(n,null,D.k); return }
     if(k==="hero"&&from!=="h"){ prepHeroTo(n,from,-1); return }
     render() });
 }
