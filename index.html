@@ -12012,7 +12012,7 @@ function playFX(o){
   if(o.blowup) blowupFX(o.side,o.slot);
   if(o.fuse) fuseFX(o.side,o.slot);        /* s.fuse 는 기술 쪽이라 다른 것이다 */
   /* 회복 소리는 회복에서만 낸다 — 표를 따로 달 것 없이 이걸 걸이로 쓴다 */
-  if(o.s==="heal") healFX(o.side,o.slot);
+  if(o.s==="heal"&&!o.noHeal) healFX(o.side,o.slot);   /* noHeal — 소모품은 제 그림이 있다 (consume-fx.js) */
   if(o.drain) drainFX(o.side,o.slot,o.drain===2);
   if(o.pain) painFX(o.side,o.slot);
   if(o.rip)  { if(!(o.kfrom&&kuremPullFX(o.kfrom,o.side,o.slot))) ripFX(o.side,o.slot) }   /* v3 — 쿠렘타이에게서 당기는 선 */
@@ -36127,6 +36127,7 @@ const GAME_VER="0.9";   /* 0.9 — 빌드 533(2026-12-22)부터 : 능력치 3배
 /* 업데이트 기록 — 타이틀 오른쪽 패널. 새 줄은 배포 때 tools/changelog-add.py 가 맨 앞에 더한다 (메시지 앞에 ★ 를 두면 중요 표시).
    옛 기록은 pages 저장소의 배포 커밋에서 뽑았다 (2026-09-16). 판이 바뀐 첫 빌드는 저절로 중요 */
 const CHANGELOG=[
+ {"b": 584, "v": "0.9", "d": "2027-01-02", "t": "소모품 최종 시안 V6: 쓰는 방법 넷, 쓸 수 있는 칸만 밝게, 맥주와 귀환서와 악마 소환서 새 아이콘", "big": 0},
  {"b": 583, "v": "0.9", "d": "2027-01-02", "t": "기술 카드와 소모품의 새 효과음", "big": 0},
  {"b": 582, "v": "0.9", "d": "2027-01-02", "t": "보상 카드 글을 네모 칸 없이 더 읽기 쉽게, 취약 소리 교체, 기력 회복 새 그림", "big": 0},
  {"b": 581, "v": "0.9", "d": "2027-01-02", "t": "업데이트 기록에서 0.9의 시작을 빌드 533(12월 22일)으로", "big": 0},
@@ -37903,7 +37904,7 @@ const CHANGELOG=[
  {"b": 2, "v": "0.1", "d": "2026-09-07", "t": "필드 격자 맵, 시간/일차/오염도, 주둔지, 상점/미지의 구역 UI, 보상 36종, 디버프 시스템", "big": 0},
  {"b": 1, "v": "0.1", "d": "2026-09-07", "t": "균열 전투 프로토타입 첫 배포", "big": 1},
 ];
-const BUILD_NO=583;
+const BUILD_NO=584;
 const UI_TXT={
   title:"균 열",
   sub:"갈라진 세상을 닫으러 간다",
@@ -45130,6 +45131,8 @@ function fleeBattle(toCamp,msg){
   toast(msg);
   render();
 }
+/* 소모품으로 떠나기 — 화면이 넘어갈 때까지 조작을 잠그고, 그 전투가 그대로일 때만 떠난다 (귀환서, 위장 망토, 해적의 부름) */
+function leaveBattle(go){ const battle=B; B.busy=1; setTimeout(()=>{ if(B===battle) go() },900) }
 /* 카드의 곁들이 — 기획 노트의 카드 탭에서 옮겨 적었다.
    갈래는 SUMMONS 에 있으면 소환물, 아니면 전투.
    src 는 어디서 얻는가, gone 은 그 판이 끝나면 사라지는가(임시). */
@@ -45186,7 +45189,8 @@ const CARD_LIB={
      fx({side:"mine",slot:a.slot,s:"shield",ring:"#c7452f",txt:"피해 50% 감소",cls:"shd",gap:80});
      say(`대악마의 날개죽지 — ${a.name}, 다음 턴이 시작할 때까지 받는 피해 50% 감소`,"t1") }},
  "오늘의 제물":{d:"적을 선택합니다. 이번 라운드 동안 선택한 적이 받는 피해가 50% 증가하고, 다른 적이 받는 피해는 25% 감소합니다. 한 라운드에 최대 1개 쓸 수 있습니다.",foe:1,
-   use:f=>{ if(B.sac){ say("오늘의 제물 — 이번 라운드에는 이미 썼습니다.","t2"); return "keep" }
+   not:()=>B.sac?"오늘의 제물 — 이번 라운드에는 이미 썼습니다.":"",
+   use:f=>{ if(B.sac) return "keep";
      if(!f||!f.alive){ say("오늘의 제물 — 고를 적이 없습니다.","t2"); return "keep" }
      B.sac={id:uid(f)};   /* B 는 라운드마다 새로 선다 — 라운드가 바뀌면 저절로 걷힌다 */
      fx({side:"foe",slot:f.slot,ring:"#c7452f",txt:"받는 피해 +50%",cls:"crit",gap:100});
@@ -45200,24 +45204,25 @@ const CARD_LIB={
                        fx({side:"mine",slot:a.slot,s:"heal",ring:"#7fd39a",txt:"+5",cls:"heal",gap:60});
                        say(`맥주 — ${a.name} 체력 +5, 보호약화 2`) }},
  "귀환서":   {d:"해당 전투에서 벗어나 주둔지로 즉시 복귀합니다.",noTarget:1,   /* 겨눌 것이 없다 — 받은 대원은 연출 자리에만 쓴다. 아무 아군 칸에나 내려놓아도 나간다 (사용자 2026-10-12) */
-              use:a=>{ fx({side:"mine",slot:a.slot,s:"summon",ring:"#c9a227",txt:"귀환",cls:"shd",gap:60});
+              use:a=>{ fx({side:"mine",slot:a.slot,s:"summon",txt:"귀환",cls:"shd",gap:60});
                        say("귀환서 — 종이가 타오르며 전장이 접힙니다.","t1");
                        flushFX(); fleeFX("주둔지로 돌아갑니다");
-                       setTimeout(()=>fleeBattle(1,"주둔지로 돌아왔습니다."),900) }},
+                       leaveBattle(()=>fleeBattle(1,"주둔지로 돌아왔습니다.")) }},
  "위장 망토":{d:"밤의 습격 전투에서 도망칩니다.",noTarget:1,
               use:a=>{ if(!B||B.kind!=="ambush"){
                          say("위장 망토는 밤의 습격에서만 쓸 수 있습니다.","t2"); return "keep" }
-                       fx({side:"mine",slot:a.slot,s:"wind",ring:"#7a5aa8",txt:"은신",cls:"shd",gap:60});
+                       fx({side:"mine",slot:a.slot,s:"wind",txt:"은신",cls:"shd",gap:60});
                        say("위장 망토 — 어둠에 몸을 숨기고 빠져나옵니다.","t1");
                        flushFX(); fleeFX("도망쳤습니다");
-                       setTimeout(()=>fleeBattle(0,"습격에서 도망쳤습니다."),900) }},
+                       leaveBattle(()=>fleeBattle(0,"습격에서 도망쳤습니다.")) }},
  "연료 장치":{d:"빈 칸에 연료 장치를 소환합니다.",summon:1},   /* 실험 책임자 전리품 (2026-10-23) */
  "악마 하수인":{d:"빈 칸에 악마 하수인을 소환합니다.",summon:1},
  "악마 장군":{d:"빈 칸에 악마 장군을 소환합니다.",summon:1},
  "간이 신발":{single:1,d:"거리 1을 이동합니다.",
               /* 자리를 **고르게** 한다 (사용자 2026-10-15) — 쇠사슬 올가미와 같은 길(B.step) */
+              not:a=>stepSpots(a).length?"":"움직일 데가 없습니다.",
               use:a=>{ const L=stepSpots(a);
-                       if(!L.length){ say("움직일 데가 없습니다.","t2"); return "keep" }
+                       if(!L.length) return "keep";
                        B.step={id:uid(a),from:a.slot,by:"간이 신발",spots:L};
                        say(`간이 신발 — ${a.name}${jo(a.name,"ig")} 갈 자리를 고르세요 (거리 1).`,"t1") }},
  /* ── 상점 전투 카드 일곱 (사용자 2026-10-14) ──
@@ -45234,8 +45239,9 @@ const CARD_LIB={
  /* 우두머리 전리품 — 콜로서스 (사용자 2026-10-23).
     콜로서스의 「집게손」과 **같은 연출** — 위에서 팔이 내려와 집어 간다 */
  "집게손":{d:"대상을 3턴 동안 전투에서 제외시킵니다.",foe:1,
+   not:f=>f.boss?"집게손 — 우두머리는 집히지 않습니다.":"",
    use:f=>{ if(!f||!f.alive){ say("집을 상대가 없습니다.","t2"); return "keep" }
-     if(f.boss){ say("집게손 — 우두머리는 집히지 않습니다.","t2"); return "keep" }
+     if(f.boss) return "keep";
      const sl=f.slot;
      f.alive=0; f.held={back:(B.turn||1)+3,slot:sl};
      fx({side:"foe",slot:sl,colFx:"grab",colName:f.name,gap:1300});
@@ -45282,7 +45288,8 @@ const CARD_LIB={
      fx({side:"foe",slot:w.slot,s:"boom",ring:"#b08030",txt:"분해",cls:"dmg",gap:120});
      say(`분해기 — ${w.name}의 잔해를 부쉈습니다.`,"t2") }},
  "밧줄":{single:1,d:"대상 적을 맨 앞으로 끌어옵니다.",foe:1,
-   use:f=>{ if(f.slot<=1){ say("이미 맨 앞에 있는 적입니다.","t2"); return "keep" }
+   not:f=>f.slot<=1?"이미 맨 앞에 있는 적입니다.":"",
+   use:f=>{ if(f.slot<=1) return "keep";
             const occ=foeAt(1), from=f.slot;
             f.slot=1; if(occ&&occ!==f) occ.slot=from;
             fx({side:"foe",slot:1,s:"step",ring:"#9c8d77",glow:1,txt:"끌려옴",cls:"moved",gap:120});
@@ -45450,7 +45457,7 @@ function beltPick(){ return !!((typeof run!=="undefined"&&run&&run.cards||[]).so
                  B 가 아니라 run 에 둔 까닭 : 저장, 이어하기, 전투 초기화(BSNAP)가 모두 run 을 따라간다
    ── 쓰는 길 ── conCard(이름) 이 낼 것 하나를 만들고 playCard 가 그대로 받는다 (con 이 붙어 있으면 카드가 아니다 :
      이기심, 과시, 카드 마술, 동전 마술, 셔플, 빼앗기가 돌지 않는다). 효과는 CARD_LIB 의 use 한 곳.
-   ── 겨눌 것이 없는 소모품 ── noTarget(귀환서, 위장 망토, 해적의 부름, 자물쇠)과 all(섬광이 담긴 병)은 두 번 눌러 쓴다 */
+   ── 쓰는 방법 ── conWay(이름) 한 곳이 정한다 (최종 시안 v6). 누르기, 끌기, 빛나는 칸, 안내 문구가 모두 이것을 읽는다 */
 const CON_SLOTS=6;
 const CON_ALL=["하급 불덩이","중급 불덩이","상급 불덩이","하급 기름 항아리","중급 기름 항아리","상급 기름 항아리","소형 방패","중형 방패","대형 방패",
   "맥주","빵","섬광이 담긴 병","산성 병","해독제","밧줄","간이 신발","각성초","분해기","악마 소환서","귀환서","위장 망토","해적의 부름",
@@ -45478,16 +45485,21 @@ function conCard(n){ const L=CARD_LIB[n]; if(!L||!isCon(n)) return null;
   return L.summon?{type:"summon",name:L.mins||n,con:n}:{type:"item",name:n,d:L.d,use:x=>conUseOf(n,L,x),foe:L.foe,con:n} }
 /* 효과는 L.use 그대로. 쓰는 데 성공했으면 그 앞에 사용 연출을 끼운다 (보이는 것만 — src/fx/consume-fx.js. 화면이 없으면 아무 일도 없다) */
 function conUseOf(n,L,x){
-  const from=FXQ.length, foes=(B.foes||[]).filter(f=>f.alive&&f.slot>0).map(f=>["foe",f.slot]), r=L.use(x);
+  const from=FXQ.length, s0=x&&x.slot, foes=(B.foes||[]).filter(f=>f.alive&&f.slot>0).map(f=>["foe",f.slot]), r=L.use(x);
   if(r==="keep"||typeof conFxPut!=="function") return r;
   const w=L.wreck&&FXQ.slice(from).find(o=>o.side==="foe"&&o.slot>0);   /* 분해기 — 부순 잔해의 칸 */
-  conFxPut(n,from,conEvery(n)?foes:w?[["foe",w.slot]]:x&&x.slot>0?[[(B.foes||[]).indexOf(x)>=0?"foe":"mine",x.slot]]:[]);
+  conFxPut(n,from,conEvery(n)?foes:w?[["foe",w.slot]]:s0>0?[[(B.foes||[]).indexOf(x)>=0?"foe":"mine",x.slot>0?x.slot:s0]]:[]);   /* 밧줄은 끌려온 칸에서, 칸을 떠난 것은 있던 칸에서 */
   return r }
 /* 모든 적에게 미치는 것 */
 const conEvery=n=>n==="자물쇠"||!!(CARD_LIB[n]||{}).all;
+/* 쓰는 방법 — "twice" 같은 칸을 두 번, "now" 한 번에 바로, "every" 아무 적이나 골라 모두에게, "aim" 대상을 골라서 (최종 시안 v6, 2027-01-02) */
+const conWay=n=>n==="귀환서"||n==="위장 망토"?"twice":n==="해적의 부름"?"now":conEvery(n)?"every":"aim";
+/* 규칙이 대상 칸을 스스로 정하는 것 (화면의 쓰는 방법과는 다르다 — 그것은 conWay) */
 const conNoAim=n=>{ const L=CARD_LIB[n]||{}; return !!(L.noTarget||L.all) };
-/* 놓을 수 있는 칸들 {mine, foe} */
-function conSpots(n){ return cardSpots(conCard(n)) }
+/* 놓을 수 있는 칸들 {mine, foe} — 모두에게 쓰는 것은 살아 있는 적의 칸, 겨누지 않는 것은 없다 */
+function conSpots(n){ const w=conWay(n), o={mine:[],foe:[]}; if(w==="aim") return cardSpots(conCard(n));
+  if(w==="every"&&B) for(let s=1;s<=SLOTS;s++) if(foeAt(s)) o.foe.push(s);
+  return o }
 function cardSpots(c){ const o={mine:[],foe:[]}; if(!c||!B) return o;
   for(let s=1;s<=SLOTS;s++){ if(!cardWhy(c,s,"mine")) o.mine.push(s); if(!cardWhy(c,s,"foe")) o.foe.push(s) } return o }
 /* 쓰기 — 겨눌 것이 없으면 slot 을 안 줘도 된다 */
@@ -46352,10 +46364,10 @@ function obolShipHit(f){
 /* 「해적의 부름」 — 오볼의 카드 (노트 cards : 전투에서 벗어나 무작위 선박 상점으로 이동합니다) */
 if(typeof CARD_LIB!=="undefined"){
   CARD_LIB["해적의 부름"]={d:"전투에서 벗어나 무작위 선박 상점으로 이동합니다.",noTarget:1,
-    use:a=>{ fx({side:"mine",slot:a.slot,s:sfxOr("해적의 부름","summon"),ring:"#5fd8cf",txt:"해적의 부름",cls:"shd",gap:60});
+    use:a=>{ fx({side:"mine",slot:a.slot,s:sfxOr("해적의 부름","summon"),txt:"해적의 부름",cls:"shd",gap:60});
       say("해적의 부름 — 안개 너머에서 유령 선박이 다가옵니다.","t1");
       flushFX(); fleeFX("유령 선박으로 갑니다");
-      setTimeout(pirateCall,900) }};
+      leaveBattle(pirateCall) }};
   if(typeof CARD_META!=="undefined") CARD_META["해적의 부름"]={src:"오볼"};
 }
 /* ═══ 오볼 전용 보상의 갈고리 (노트 19, 2026-10-31 — 보상 표는 src/rules/obol-rewards.js) ═══ */
@@ -46994,10 +47006,10 @@ function gsdBurstFX(o){
   const safe=setTimeout(done,(Math.max(end0+300,1650)+400)*K);
   raf=requestAnimationFrame(tick);
 }
-/* ═══ 소모품을 쓸 때의 연출 (수형님 시안 effects-v5, 2027-01-02, 총괄 노트 systems-049) ═══
+/* ═══ 소모품을 쓸 때의 연출 (수형님 최종 시안 effects-v6, 2027-01-02, 총괄 노트 systems-049) ═══
    그림은 art/이펙트/소모품/<id>-activate.png — 64px 열두 칸 한 줄. build.sh 가 web/fx/ 로 나른다.
-   최종 아트가 아니다 : 같은 이름으로 파일만 갈아 끼우면 바뀐다. 칸마다의 길이는 아래 CF_MS, 크기는 2배(128px).
-   ⚠️ 귀환서, 위장 망토, 해적의 부름은 일부러 없다 — 화면 전체에서 보이는 연출로 따로 만든다 (수형님 2027-01-02).
+   같은 이름으로 파일만 갈아 끼우면 바뀐다. 칸마다의 길이는 아래 CF_MS, 크기는 2배(128px).
+   ⚠️ 귀환서, 위장 망토, 해적의 부름은 일부러 없다 — 전투에서 벗어나는 화면 전환(fleeFX)만 나온다 (최종 시안 v6).
    규칙(src/rules/consume.js)은 쓰기에 성공했을 때 conFxPut 만 부른다. 여기서 연출 줄의 그 자리에 끼운다 */
 const CF_MS={
   fire:[50,45,40,35,55,75,55,55,60,65,75,80], oil:[64,54,48,36,50,70,82,92,96,84,75,66],
@@ -47019,12 +47031,13 @@ function conFxImg(n){ const d=CON_FX[n]; if(!d) return ""; const u="fx/"+d[0]+"-
 /* 그 소모품의 제 소리 (수형님이 고른 것, 총괄 노트 systems-052). 연출과 같이 시작하고, 여럿에게 써도 한 번만 난다 */
 const conSndOf=n=>CON_FX[n]&&sfxHas("소모품 "+n)?"소모품 "+n:null;
 /* 연출 줄의 from 자리에 끼운다. at = [[편, 칸] …] — 여럿이면 한꺼번에 뜬다.
-   그 소모품이 스스로 그리던 둥근 고리와 폭발은 새 그림과 겹치므로 뺀다 (숫자, 흔들림은 그대로). 제 소리가 있으면 빌려 쓰던 소리도 뺀다 */
+   그 소모품이 스스로 그리던 둥근 고리, 폭발, 번쩍임, 공용 회복 빛은 새 그림과 겹치므로 뺀다 (숫자, 흔들림은 그대로). 제 소리가 있으면 빌려 쓰던 소리도 뺀다.
+   맥주는 보호약화의 큰 화살표도 뺀다 — 걸리는 것과 발밑 아이콘, 글씨는 그대로다 */
 function conFxPut(n,from,at){
   const d=CON_FX[n]; if(!d||!at.length) return;
   const wait=CF_MS[d[1]].slice(0,FXQ.slice(from).some(o=>o.debIc)?CF_DEB:CF_HIT).reduce((a,b)=>a+b,0);
   let took=""; const snd=conSndOf(n);
-  FXQ.slice(from).forEach(o=>{ if(!at.some(p=>p[0]===o.side&&p[1]===o.slot)) return; delete o.ring; delete o.art; if(snd) delete o.s;
+  FXQ.slice(from).forEach(o=>{ if(!at.some(p=>p[0]===o.side&&p[1]===o.slot)) return; delete o.ring; delete o.art; delete o.glow; o.noHeal=1; if(snd) delete o.s; if(n==="맥주") delete o.debIc;
     /* 집게손 — 콜로서스의 큰 팔은 대원 쪽 칸에만 내려온다. 새 그림의 집게가 적의 칸에서 집는다 */
     if(o.colFx==="grab"){ took=o.colName; delete o.colFx; o.s="콜로서스 집게손"; o.gap=420 } });
   FXQ.splice(from,0,...at.map((p,i)=>({side:p[0],slot:p[1],conFx:n,conSnd:i?null:snd,conName:took,gap:i<at.length-1?0:wait}))) }
@@ -60796,14 +60809,22 @@ function sdBar(){
 try{ if(typeof location!=="undefined"&&/[?&]deck=1(&|$)/.test(location.search)) setTimeout(()=>{ try{ sdPreview() }catch(e){ console.error(e) } },0) }catch(e){}
 /* ═══ 소모품 칸 (수형님 2027-01-01, 총괄 노트 systems-049, 시안 문서/소모품) ═══
    전투 화면 왼쪽 위 — 조합 아이콘 아래의 여섯 칸. 셈은 모두 src/rules/consume.js 가 하고 여기서는 읽고 그리고 눌림만 받는다.
-     쓰기    눌러 들고 놓을 칸을 누르거나, 끌어다 놓는다. 쓸 수 있는 칸이 빛난다 (기술 카드와 같은 길 .sddrop)
-     두 번   겨눌 것이 없는 것(귀환서, 위장 망토, 섬광이 담긴 병 …)은 같은 칸을 한 번 더 누르면 쓴다. 끌리지 않는다
+     쓰는 방법은 이름으로 정해져 있다 (conWay, 최종 시안 v6)
+       aim    눌러 들고 놓을 칸을 누르거나, 끌어다 놓는다. 쓸 수 있는 칸만 빛난다 (기술 카드와 같은 길 .sddrop)
+       every  같은데 살아 있는 적의 칸이 모두 빛나고, 아무 적이나 고르면 모두에게 한 번에 간다
+       twice  귀환서, 위장 망토 — 같은 칸을 한 번 더 누르면 쓴다. 끌리지 않고 전장을 눌러도 안 쓰인다
+       now    해적의 부름 — 한 번 누르면 바로 쓴다
    누르는 일은 창 전체에서 한 번에 받는다 (capture) — 다시 그려도 살아 있다 */
 /* 가방 (수형님 시안 battle-v5, 2027-01-02) — 맨 위 배낭 단추로 접고 편다. 접은 채로 다음 전투에 가면 접힌 채로 선다.
    p 는 펼친 정도 0~1, to 는 가려는 끝, top 은 조합 아이콘 아래 자리 */
-const CONU={b:null,sel:null,drag:null,p:1,to:1,raf:0,top:58};
-function conNow(){ if(CONU.b!==B){ CONU.b=B; CONU.sel=CONU.drag=null } if(CONU.sel&&!(conHave(CONU.sel)>0)) CONU.sel=null; return CONU }
+const CONU={b:null,sel:null,drag:null,stop:null,eat:-1,p:1,to:1,raf:0,top:58};
+function conNow(){ if(CONU.b!==B){ CONU.b=B; if(CONU.stop) CONU.stop(1); CONU.sel=CONU.drag=null } if(CONU.sel&&!(conHave(CONU.sel)>0)) CONU.sel=null; return CONU }
 function conUiClear(){ CONU.sel=null }
+/* 고른 표시와 빛나는 칸만 걷는다 (다시 그리지 않고) */
+function conOff(){ CONU.sel=null; document.querySelectorAll(".bfcon .on").forEach(x=>{ x.classList.remove("on"); x.setAttribute("aria-pressed","false") }); document.querySelectorAll(".condrop").forEach(x=>x.classList.remove("drop","sddrop","condrop")) }
+const conTipOff=()=>{ const t=document.getElementById("kwtip"); if(t&&t.classList.contains("contip")) t.style.display="none" };
+/* 그만두기 — 우클릭, Esc, 접기, 다른 창으로 나감. 끌던 그림과 고른 것을 함께 걷는다 */
+function conDrop(){ if(!CONU.sel&&!CONU.stop) return false; if(CONU.stop) CONU.stop(1); CONU.sel=null; conTipOff(); if(view==="battle"&&B) render(); return true }
 /* 칸 하나 — 전투, 전투 준비, 가방이 같이 쓴다. 설명은 커서를 올리면 */
 function conCell(n,c,cls,tip,attr){
   return n?`<button type="button" class="conslot kw${cls?" "+cls:""}" data-n="${esc(n)}" data-kw="${esc(n)}" data-tip="${esc(cardDesc(n)+(tip?"\n"+tip:""))}" aria-label="${esc(n)} ${c}개"${attr||""}><span class="conart">${cardArt(n)}</span><b>${c}</b></button>`:`<span class="conslot none"></span>` }
@@ -60811,7 +60832,7 @@ function conCell(n,c,cls,tip,attr){
 function conBox(){ const S=conNow(), L=conList(), cols=L.length>CON_SLOTS?3:2, n=Math.max(CON_SLOTS,Math.ceil(L.length/cols)*cols), W=cols===3?206:144, H=62*(n/cols)+62;
   L.forEach(x=>conFxImg(x.n));   /* 연출 그림을 미리 받아 둔다 */
   const e=el(`<div class="bfcon${cols===3?" wide":""}" style="--cc:${cols};width:${W}px;height:${H}px;top:${S.top}px"><div class="condrawer"></div><button type="button" class="contog" aria-label="소모품 가방" aria-expanded="${S.to?"true":"false"}"><span class="conplate"></span><i></i></button></div>`);
-  e.firstChild.innerHTML=Array.from({length:n},(_,i)=>{ const x=L[i]; return x?conCell(x.n,x.c,S.sel===x.n?"on":""):conCell() }).join("");
+  e.firstChild.innerHTML=Array.from({length:n},(_,i)=>{ const x=L[i]; return x?conCell(x.n,x.c,S.sel===x.n?"on":"","",` aria-pressed="${S.sel===x.n}"`):conCell() }).join("");
   conFoldPaint(e);
   return e }
 /* 접힘 — 단추가 먼저 넓어지고(앞 42%) 가방이 아래로 펼쳐진다. 모서리 그림은 늘어나지 않는다 */
@@ -60821,7 +60842,7 @@ function conFoldPaint(e){ const p=CONU.p, W=parseFloat(e.style.width), H=parseFl
   e.classList.toggle("shut",b===0); if(p<1) d.setAttribute("inert",""); else d.removeAttribute("inert") }
 function conFold(){
   const to=CONU.to?0:1, from=CONU.p, t0=performance.now(), ms=(to?430:340)*Math.abs(to-from)*SPD; CONU.to=to; cancelAnimationFrame(CONU.raf);
-  CONU.sel=null; conSnd(to?"가방 열기":"가방 닫기"); { const t=document.getElementById("kwtip"); if(t) t.style.display="none" } render();
+  if(CONU.stop) CONU.stop(1); CONU.sel=null; conSnd(to?"가방 열기":"가방 닫기"); { const t=document.getElementById("kwtip"); if(t) t.style.display="none" } render();
   const step=now=>{ const k=arRM()||!(ms>0)?1:Math.min(1,Math.max(0,now-t0)/ms); CONU.p=k===1?to:from+(to-from)*k;
     const e=document.querySelector(".bfcon"); if(e) conFoldPaint(e); if(k<1) CONU.raf=requestAnimationFrame(step) };
   step(t0) }
@@ -60829,53 +60850,63 @@ function conFold(){
 function conPlace(){ const e=document.querySelector(".bfcon"), s=document.querySelector(".bfsyn"); if(!e||!s) return;
   CONU.top=Math.max(58,s.offsetTop+s.offsetHeight+12); if(e.style.top!==CONU.top+"px") e.style.top=CONU.top+"px" }
 /* 설명창 (#kwtip, battle-ui.js 가 가방 오른쪽에 세운다) — 이름과 보유, 누구에게, 효과 */
-function conAim(n){ const L=CARD_LIB[n]||{};
-  return conEvery(n)?["모든 적",1]:L.noTarget?["두 번 클릭",0]:L.any?["적 또는 아군",1]:L.summon?["아군 빈 칸",0]:L.wreck?["잔해 하나",1]:
+const CON_ASK={twice:"다시 누르면 사용합니다",every:"아무 적이나 선택하세요",aim:"표시된 곳을 선택하세요",now:""};
+function conAim(n){ const L=CARD_LIB[n]||{}, w=conWay(n);
+  return w==="every"?["모든 적",1]:w==="twice"?["두 번 클릭",0]:w==="now"?["대상 없음",0]:L.any?["적 또는 아군",1]:L.summon?["아군 빈 칸",0]:L.wreck?["잔해 하나",1]:
     n==="밧줄"?["전열 뒤의 적",1]:n==="집게손"?["일반, 정예 적",1]:L.foe?["적 하나",1]:["아군 하나",0] }
 function conTip(n){ const A=conAim(n), x=conList().find(v=>v.n===n)||{c:0,tmp:0};
-  return `<div class="cth">${cardArt(n)}<span>${esc(n)}</span><small>보유 ${x.c}개</small></div><p class="${A[1]?"foe":"ally"}"><span>${A[0]}</span>${CONU.sel===n?`<span>${conNoAim(n)?"다시 누르면 사용합니다":"표시된 곳을 선택하세요"}</span>`:""}</p><div>${esc(cardDesc(n))}</div>${x.tmp?`<div class="tmp">${x.tmp<x.c?`${x.tmp}개는 `:""}전투가 끝나면 사라집니다.</div>`:""}` }
+  return `<div class="cth">${cardArt(n)}<span>${esc(n)}</span><small>보유 ${x.c}개</small></div><p class="${A[1]?"foe":"ally"}"><span>${A[0]}</span>${CONU.sel===n?`<span>${CON_ASK[conWay(n)]}</span>`:""}</p><div>${esc(cardDesc(n))}</div>${x.tmp?`<div class="tmp">${x.tmp<x.c?`${x.tmp}개는 `:""}전투가 끝나면 사라집니다.</div>`:""}` }
 /* 다 그린 뒤 — 든 소모품을 놓을 칸을 밝힌다 */
 function conAfter(app){ conPlace(); const n=conNow().sel; if(!n) return;
-  app.querySelectorAll(".sddrop").forEach(e=>e.classList.remove("drop","sddrop","condrop")); if(conNoAim(n)) return;
+  app.querySelectorAll(".sddrop").forEach(e=>e.classList.remove("drop","sddrop","condrop"));
   const L=conSpots(n); for(const k of ["mine","foe"]) app.querySelectorAll((k==="foe"?"#foeSide":"#mySide")+" .slot[data-slot]").forEach(e=>{ if(L[k].includes(+e.dataset.slot)) e.classList.add("drop","sddrop","condrop") }) }
 
 /* ── 쓰기 ── */
 const conSnd=k=>{ if(sfxHas("소모품 "+k)) SFX.play("소모품 "+k) };   /* 가방 열기, 가방 닫기, 고르기 (총괄 노트 systems-052) */
 const conFree=()=>view==="battle"&&B&&!B.over&&!B.busy&&!B.sdPick&&!lassoWait();
-function conPick(n){ if(!conFree()) return;
-  if(CONU.sel===n){ if(conNoAim(n)){ conGo(n); return } CONU.sel=null }
+function conPick(n){ if(!conFree()) return; const w=conWay(n);
+  if(w==="now"){ clearCardPick(); sdUiClear(); sel=null; conGo(n); return }
+  if(CONU.sel===n){ if(w==="twice"){ conGo(n); return } CONU.sel=null }
   else { clearCardPick(); sdUiClear(); sel=null; CONU.sel=n }
   if(CONU.sel) conSnd("고르기"); else SFX.play("click"); render(); { const t=document.getElementById("kwtip"); if(t&&t.classList.contains("contip")&&t.style.display!=="none") t.innerHTML=conTip(n) } }
-function conGo(n,slot,side){ CONU.sel=null; const ok=conUse(n,slot,side); if(ok&&!conSndOf(n)&&sfxHas("카드 내기")) SFX.play("카드 내기"); { const t=document.getElementById("kwtip"); if(ok&&t) t.style.display="none" } render(); return ok }
+function conGo(n,slot,side){ CONU.sel=null; const w=conWay(n), free=view==="battle"&&B&&!B.over&&!B.busy;
+  /* 모두에게 쓰는 것 — 고른 칸에 살아 있는 적이 있는지 먼저 보고, 효과는 한 번만 (대상마다 부르지 않는다) */
+  const ok=free&&(w!=="every"||side==="foe"&&conSpots(n).foe.includes(slot))&&conUse(n,slot,side); if(ok&&!conSndOf(n)&&sfxHas("카드 내기")) SFX.play("카드 내기"); { const t=document.getElementById("kwtip"); if(ok&&t) t.style.display="none" } render(); return ok }
 const conSlotAt=(x,y)=>{ const e=[...document.querySelectorAll("#mySide .slot[data-slot],#foeSide .slot[data-slot]")].find(e=>sdIn(e,x,y)); return e?{e:e,i:+e.dataset.slot,side:e.closest("#foeSide")?"foe":"mine"}:null };
 function conGrab(e){
-  if(e.button!==0||!conFree()) return; const b=e.target.closest&&e.target.closest(".bfcon .conslot[data-n]"); if(!b) return;
-  const n=b.dataset.n; if(conNoAim(n)) return;   /* 두 번 눌러 쓰는 것은 끌리지 않는다 — 누르기는 conClick 이 */
-  e.preventDefault();
-  const art=b.querySelector(".conart"), x0=e.clientX, y0=e.clientY, battle=B; let G=null;
+  if(e.button!==0||!conFree()) return; const b=e.target.closest&&e.target.closest(".bfcon .conslot[data-n]");
+  if(!b){ if(CONU.sel&&e.target.closest&&e.target.closest("#hand")) conOff(); return }   /* 카드를 집으면 소모품은 내려놓는다 */
+  const n=b.dataset.n, w=conWay(n), x0=e.clientX, y0=e.clientY, far=ev=>Math.hypot(ev.clientX-x0,ev.clientY-y0)>5;
+  /* 겨누지 않는 것은 끌리지 않는다 — 누르기는 conClick 이. 누른 채 움직였다 떼면 누른 것으로 치지 않는다 */
+  if(w==="twice"||w==="now"){ document.addEventListener("pointerup",ev=>{ if(far(ev)) CONU.eat=ev.timeStamp },{once:true}); return }
+  e.preventDefault(); if(CONU.stop) CONU.stop(1);
+  const art=b.querySelector(".conart"), battle=B; let G=null;
   const live=()=>[...document.querySelectorAll(".bfcon .conslot[data-n]")].find(x=>x.dataset.n===n);
   const end=()=>{ document.removeEventListener("pointermove",move); document.removeEventListener("pointerup",up); document.removeEventListener("pointercancel",stop);
-    if(G) G.stop(); GHAND_HIDE=0; GHAND_MODE="point"; try{ gHandDraw() }catch(_){} CONU.drag=null };
+    if(G) G.stop(); GHAND_HIDE=0; GHAND_MODE="point"; try{ gHandDraw() }catch(_){} CONU.drag=CONU.stop=null };
   const move=ev=>{ if(B!==battle) return stop();
-    if(!G){ if(Math.hypot(ev.clientX-x0,ev.clientY-y0)<=5) return;
+    if(!G){ if(!far(ev)) return; conTipOff();
       GHAND_HIDE=1; try{ gHandDraw() }catch(_){} conSnd("고르기");
       G=cardGhost(art,x0,y0); G.g.classList.add("conghost"); CONU.drag=n; clearCardPick(); sdUiClear(); sel=null; CONU.sel=n; render() }
     G.aim(ev.clientX,ev.clientY,0) };
-  const stop=()=>{ end(); if(G){ G.g.remove(); CONU.sel=null; render() } };
-  const up=ev=>{ if(!G) return end(); if(B!==battle) return stop();
+  const stop=q=>{ end(); if(G){ G.g.remove(); G=null; CONU.sel=null; if(q!==1) render() } };
+  const up=ev=>{ if(!G) return end(); CONU.eat=ev.timeStamp; if(B!==battle) return stop();   /* 뒤따르는 누름 하나는 삼킨다 — 놓자마자 또 쓰이지 않게 */
     end(); const s=conSlotAt(ev.clientX,ev.clientY), r=s&&s.e.getBoundingClientRect(), ok=!!s&&conGo(n,s.i,s.side); if(!s){ CONU.sel=null; render() }
     if(ok){ G.fly(r.left+r.width/2,r.top+r.height/2,.3,0,Math.round(200*SPD)); return }
     const t=live(); if(!t){ G.g.remove(); return } const q=t.getBoundingClientRect(); G.fly(q.left+q.width/2,q.top+q.height/2,1,1,240) };
-  document.addEventListener("pointermove",move); document.addEventListener("pointerup",up); document.addEventListener("pointercancel",stop) }
+  document.addEventListener("pointermove",move); document.addEventListener("pointerup",up); document.addEventListener("pointercancel",stop); CONU.stop=stop }
 function conClick(e){ if(view!=="battle"||!B) return; const q=s=>e.target.closest&&e.target.closest(s), eat=()=>{ e.preventDefault(); e.stopPropagation() };
+  if(e.timeStamp-CONU.eat<30&&CONU.eat>=0){ CONU.eat=-1; eat(); return } CONU.eat=-1;
   if(q(".bfcon .contog")){ eat(); conFold(); return }
   const b=q(".bfcon .conslot[data-n]"); if(b){ eat(); conPick(b.dataset.n); return }
   const n=CONU.sel; if(!n) return;
-  const s=q("#mySide .slot[data-slot],#foeSide .slot[data-slot]"); if(s&&!conNoAim(n)){ eat(); conGo(n,+s.dataset.slot,s.closest("#foeSide")?"foe":"mine"); return }
-  CONU.sel=null; document.querySelectorAll(".bfcon .on").forEach(x=>x.classList.remove("on")); document.querySelectorAll(".sddrop").forEach(x=>x.classList.remove("drop","sddrop","condrop")) }
+  const s=q("#mySide .slot[data-slot],#foeSide .slot[data-slot]"); if(s&&(conWay(n)==="aim"||conWay(n)==="every")){ eat(); conGo(n,+s.dataset.slot,s.closest("#foeSide")?"foe":"mine"); return }
+  conOff() }
 if(typeof window!=="undefined"&&window.addEventListener){
   addEventListener("click",conClick,true); addEventListener("pointerdown",conGrab,true);
-  addEventListener("keydown",e=>{ if(e.key!=="Escape"||view!=="battle"||!CONU.sel) return; e.preventDefault(); e.stopImmediatePropagation(); CONU.sel=null; render() },true) }
+  addEventListener("keydown",e=>{ if(e.key==="Escape"&&view==="battle"&&conDrop()){ e.preventDefault(); e.stopImmediatePropagation() } },true);
+  addEventListener("contextmenu",e=>{ if(view==="battle"&&!TC.on&&conDrop()){ e.preventDefault(); e.stopImmediatePropagation() } },true);
+  addEventListener("blur",()=>{ if(view==="battle") conDrop() }) }
 
 /* ── 가방 ── 칸과 이름, 설명이 한 줄씩 */
 const conRows=L=>`<div class="conrows">${L.map(x=>`<div class="conrow">${conCell(x.n,x.c)}<div><b>${esc(x.n)}</b><p>${rich(cardDesc(x.n))}</p></div></div>`).join("")}</div>`;
@@ -61527,7 +61558,8 @@ function pickCount(n){
   function show(el2){
     const b=box(); if(!b) return;
     b.classList.remove("wide"); b.classList.remove("itemtip"); b.classList.remove("cargotip"); b.classList.remove("tidtip"); b.classList.remove("pkcard"); b.classList.remove("dmgtip"); b.classList.remove("skbox","cols"); b.classList.remove("contip");
-    if(el2.matches(".bfcon .conslot[data-n]")){   /* 소모품 — 가방 오른쪽에 (consume.js, 2027-01-02) */
+    if(el2.matches(".bfcon .conslot[data-n]")){   /* 소모품 — 가방 오른쪽에 (consume.js, 2027-01-02). 끄는 동안에는 안 뜬다 */
+      if(CONU.drag){ b.style.display="none"; return }
       b.innerHTML=conTip(el2.dataset.n); b.classList.add("contip"); b.style.left="0px"; b.style.display="block";
       const r=el2.getBoundingClientRect(), g=el2.closest(".bfcon").getBoundingClientRect();
       b.style.left=Math.max(6,Math.min(innerWidth-b.offsetWidth-6,g.right+9))+"px"; b.style.top=Math.max(6,Math.min(innerHeight-b.offsetHeight-6,r.top-5))+"px";
@@ -61662,6 +61694,10 @@ function pickCount(n){
     if(pinned&&document.contains(pinned)){ if(e.target.closest&&e.target.closest(".kw[data-kw]")) hide2(); return }
     if(e.target.closest&&e.target.closest(".kw[data-kw],.kw[data-card],.kw[data-cards],.kw[data-item],.kw[data-syn],.kw[data-tid],.kw[data-fintn],.kw[data-sdc]")) hide();
   });
+  /* 키보드로 소모품 칸에 초점을 줘도 설명이 선다 */
+  const conFoc=e=>!(pinned&&document.contains(pinned))&&e.target.matches&&e.target.matches(".bfcon .conslot[data-n]");
+  document.addEventListener("focusin",e=>{ if(conFoc(e)&&e.target.matches(":focus-visible")) show(e.target) });
+  document.addEventListener("focusout",e=>{ if(conFoc(e)&&!e.target.matches(":hover")) hide() });
   document.addEventListener("click",e=>{
     const t=e.target.closest&&e.target.closest(".kw[data-kw],.kw[data-card],.kw[data-cards],.kw[data-item],.kw[data-syn],.kw[data-tid],.kw[data-fintn],.kw[data-sdc]");
     if(inBox(e.target)) return;   /* 고정한 설명창 안을 누름 — 그대로 둔다 */
@@ -62760,7 +62796,7 @@ function cardWhy(i,slot,side){
   if(c.con&&side!=="foe"&&(CARD_LIB[c.name]||{}).wreck) return `${cn}${jo(cn,"eun")} 잔해가 있는 칸에 써야 합니다.`;
   if(side==="foe"&&(CARD_LIB[c.stock||c.name]||{}).wreck) return wreckAt(slot)?"":"그 칸에는 잔해가 없습니다.";   /* 분해기 — 잔해 칸 */
   if(wantFoe){ if(side!=="foe") return `${cn}${jo(cn,"eun")} 적의 칸에 던져야 합니다.`;
-    return foeAt(slot)?"":"그 칸에는 적이 없습니다." }
+    const f=foeAt(slot); return f?conNot(c,f):"그 칸에는 적이 없습니다." }
   if(side==="foe"&&cardNoTarget(c)) return "";   /* 대상 없는 카드 — 적 칸에 놓아도 쓴다 (해적의 검, 사용자 2026-11-16) */
   if(side==="foe"){
     if(c.type==="summon"&&(SUMMONS[c.name]||{}).foeOk) return foeBlock(slot)?"그 칸에는 이미 무엇인가 있습니다.":"";   /* 저주받은 성벽 — 적 전장의 빈 칸 (사용자 2026-10-06) */
@@ -62768,8 +62804,10 @@ function cardWhy(i,slot,side){
   if(c.type==="summon"||c.type==="hero") return occAt(slot)?"그 칸에는 이미 누군가 있습니다.":"";
   { const u=unitAt(slot), L=CARD_LIB[c.stock||c.name]; if(u&&u.isMin&&L&&L.heroOnly) return `${cn}${jo(cn,"eun")} 대원에게만 ${c.con?"쓸":"낼"} 수 있습니다.` }   /* 대원에게만 내는 카드 (감시) */
   if(cardNoTarget(c)) return "";   /* 귀환서 · 위장 망토 — 빈 칸에도 (적 칸은 위에서 걸러졌다) */
-  return unitAt(slot)?"":(c.con?"쓸 아군이 없는 칸입니다.":"카드를 쓸 아군이 없는 칸입니다.");
+  return unitAt(slot)?conNot(c,unitAt(slot)):(c.con?"쓸 아군이 없는 칸입니다.":"카드를 쓸 아군이 없는 칸입니다.");
 }
+/* 소모품을 그 대상에게 못 쓰는 까닭 — CARD_LIB 의 not 한 곳 (우두머리는 집히지 않는다 …). 빛나는 칸도 이것을 따른다 */
+function conNot(c,u){ const L=c.con&&CARD_LIB[c.con]; return L&&L.not?L.not(u):"" }
 /* 까닭을 말한다 — 같은 말은 짧은 사이 한 번만 */
 let _whyAt=0,_whyTx="";
 function cardSayWhy(w){ if(!w) return; const t=Date.now(); if(w===_whyTx&&t-_whyAt<1500) return; _whyTx=w; _whyAt=t; say(w,"t2") }
