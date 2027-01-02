@@ -9876,6 +9876,10 @@ const IDLE_PH={"균열 애벌레":0.91};
       나중에 art-cut 의 「기준」으로 다시 구우면 이 표에서 빼면 된다 */
 const SP_K={};   /* 2027-01-02 — 네 지역 적의 새 그림은 여백을 두고 구워져 와서 일반 적의 0.7 을 뺐다 (남겨 두면 두 번 줄어 26px 가 된다) */
 SP_K["수거 드론"]=0.8;   /* 작은 기계다 — 다른 고철 적의 60% (사용자 2026-10-21). 새 그림의 몸 31px, 용접 팔 41px */
+/* 새 그림에서 몸집이 크게 달라진 열 — 588 의 전투에 서 있던 크기로 (수형님 2027-01-03, 노트 systems-053). 점검 tools/shot-foe-size.py
+   모양이 그대로인 것은 키로, 자세가 달라진 넷(생산라인 구동부 · 피 웅덩이 · 책벌레 · 폭도)은 키와 너비를 함께 보아 맞췄다 */
+Object.assign(SP_K,{"감옥의 눈":1.36,"술집 난동꾼":1.23,"균열 공작":1.23,"고문 기술자":1.18,"생산라인 구동부":1.11,
+  "간수의 손":0.85,"책벌레":0.82,"피 웅덩이":0.82,"억울한 죄수":0.71,"폭도":0.68});
 const spPh=(name,ph)=>{ const k=SP_K[name]; const v=+ph||1; return k?Math.round(v*k*1000)/1000:v };
 function idleSkillUsed(h){ if(h){ h._idleAt=Date.now(); h._idleB=idleBid(); h._idleNext=h._idleAt+idleRand(IDLE_SAY.after); h._imNext=h._idleAt+idleRand(IDLE_MO.after) } }   /* doSkill 이 부른다 */
 setInterval(()=>{
@@ -15938,7 +15942,7 @@ function zoneLong(g,at,P,x,n,q){
 /* 조각의 그 기둥 둘레에서 그림이 놓인 높이 */
 function zoneMid(at,sx,sy,w,h){ let d=null; try{ const v=document.createElement("canvas"); v.width=w; v.height=h; const g=v.getContext("2d",{willReadFrequently:true}); g.drawImage(at,sx,sy,w,h,0,0,w,h); d=g.getImageData(0,0,w,h).data }catch(e){ return ()=>0 }
   const M={}; return x=>{ if(M[x]!=null) return M[x]; let n=0, t=0; for(let i=Math.max(0,x-2);i<Math.min(w,x+3);i++) for(let j=0;j<h;j++){ const a=d[(j*w+i)*4+3]*(d[(j*w+i)*4]+d[(j*w+i)*4+1]+d[(j*w+i)*4+2]+1); n+=a; t+=a*j } return M[x]=n?t/n:h/2 } }
-const zoneScale=(c,G)=>{ const q=ctrOf("foe",c.born), s=q&&q.e, n=c.bornName, D=n&&PNG_SPRITE[n]; if(!D) return 1; const H=(typeof ELITE_NAMES!=="undefined"&&ELITE_NAMES[n]?160:124)*D.idle.ph/60, mine=(G.im.offsetHeight||124)/(c.A.h||60); return H/mine };
+const zoneScale=(c,G)=>{ const q=ctrOf("foe",c.born), s=q&&q.e, n=c.bornName, D=n&&PNG_SPRITE[n]; if(!D) return 1; const H=(typeof ELITE_NAMES!=="undefined"&&ELITE_NAMES[n]?160:124)*spPh(n,D.idle.ph)/60, mine=(G.im.offsetHeight||124)/(c.A.h||60); return H/mine };
 function zoneLay(c,G){ [["cb",document.querySelector(".bfstage > .field")],["cf",document.getElementById("fx")]].forEach(([id,home])=>{ const cv=c[id]; if(!cv) return; home=home||document.getElementById("fx"); if(!home) return;
   if(cv.parentNode!==home) home.appendChild(cv);
   let s=G.s, x=G.x+(c.lo-c.home)*s, y=G.y-ZONE_FOOT*s; if(id==="cb"&&home.id!=="fx"){ const r=home.getBoundingClientRect(), z=home.offsetWidth?r.width/home.offsetWidth:1; x=(x-r.left)/z; y=(y-r.top)/z; s/=z }
@@ -36255,6 +36259,7 @@ const GAME_VER="0.9";   /* 0.9 — 빌드 533(2026-12-22)부터 : 능력치 3배
 /* 업데이트 기록 — 타이틀 오른쪽 패널. 새 줄은 배포 때 tools/changelog-add.py 가 맨 앞에 더한다 (메시지 앞에 ★ 를 두면 중요 표시).
    옛 기록은 pages 저장소의 배포 커밋에서 뽑았다 (2026-09-16). 판이 바뀐 첫 빌드는 저절로 중요 */
 const CHANGELOG=[
+ {"b": 595, "v": "0.9", "d": "2027-01-03", "t": "몸집이 크게 달라졌던 적 열의 크기를 예전대로", "big": 0},
  {"b": 594, "v": "0.9", "d": "2027-01-03", "t": "모바일 맞춤 : 카드 글 잘림, 전투 카드 비율, 이어하기", "big": 0},
  {"b": 593, "v": "0.9", "d": "2027-01-03", "t": "전투 화면 정리, 피로도 삭제, 카드 마술 하나로, 이어하기 글자 겹침, 전령의 눈 불꽃 밑단", "big": 0},
  {"b": 592, "v": "0.9", "d": "2027-01-02", "t": "대원의 강한 강조 기술이 적 앞으로 나가지 않고 제자리 확대와 암전으로", "big": 0},
@@ -38042,7 +38047,7 @@ const CHANGELOG=[
  {"b": 2, "v": "0.1", "d": "2026-09-07", "t": "필드 격자 맵, 시간/일차/오염도, 주둔지, 상점/미지의 구역 UI, 보상 36종, 디버프 시스템", "big": 0},
  {"b": 1, "v": "0.1", "d": "2026-09-07", "t": "균열 전투 프로토타입 첫 배포", "big": 1},
 ];
-const BUILD_NO=594;
+const BUILD_NO=595;
 const UI_TXT={
   title:"균 열",
   sub:"갈라진 세상을 닫으러 간다",
