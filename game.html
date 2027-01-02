@@ -36395,6 +36395,7 @@ const GAME_VER="0.9";   /* 0.9 — 빌드 533(2026-12-22)부터 : 능력치 3배
 /* 업데이트 기록 — 타이틀 오른쪽 패널. 새 줄은 배포 때 tools/changelog-add.py 가 맨 앞에 더한다 (메시지 앞에 ★ 를 두면 중요 표시).
    옛 기록은 pages 저장소의 배포 커밋에서 뽑았다 (2026-09-16). 판이 바뀐 첫 빌드는 저절로 중요 */
 const CHANGELOG=[
+ {"b": 591, "v": "0.9", "d": "2027-01-02", "t": "기술 카드의 홈이 모자라면 남은 적용 횟수는 버림, 정의의 심판과 찬란한 광맥의 적용 횟수 1", "big": 0},
  {"b": 590, "v": "0.9", "d": "2027-01-02", "t": "고철의 무덤, 광기의 투기장, 마력의 탑 적의 새 대기 움직임과 기술 연출이 나오지 않던 것 고침", "big": 1},
  {"b": 589, "v": "0.9", "d": "2027-01-02", "t": "네 지역 적의 새 그림과 연출 (핏빛 감옥, 고철의 무덤, 광기의 투기장, 마력의 탑), 기술 카드는 한 번에 모두 적용, 처치할 때 달려나가지 않음", "big": 1},
  {"b": 588, "v": "0.9", "d": "2027-01-02", "t": "취약 낱말 설명", "big": 0},
@@ -38178,7 +38179,7 @@ const CHANGELOG=[
  {"b": 2, "v": "0.1", "d": "2026-09-07", "t": "필드 격자 맵, 시간/일차/오염도, 주둔지, 상점/미지의 구역 UI, 보상 36종, 디버프 시스템", "big": 0},
  {"b": 1, "v": "0.1", "d": "2026-09-07", "t": "균열 전투 프로토타입 첫 배포", "big": 1},
 ];
-const BUILD_NO=590;
+const BUILD_NO=591;
 const UI_TXT={
   title:"균 열",
   sub:"갈라진 세상을 닫으러 간다",
@@ -48656,7 +48657,7 @@ function monteDown(t){
 /* ═══ 기술 카드 — 대원마다 자기 덱 (수형님 2026-12-29 · 12-30, 총괄 노트 systems-044) ═══
    본 게임, 연습장, 시뮬 모두 (2026-12-31). 덱이 있는 대원은 SD_HERO 에 적힌 대원뿐이고, 없는 대원에게는 아래 함수가 모두 곧바로 물러선다.
    ── 낱말 ──
-     적용 횟수  카드 한 장이 채우는 홈의 수 (c.left). 한 번 내면 그만큼 한꺼번에 채운다 (수형님 2027-01-02). 빈 홈이 모자라 못 채운 만큼만 손에 남는다
+     적용 횟수  카드 한 장이 채우는 홈의 수 (c.left). 한 번 내면 그만큼 한꺼번에 채운다 (수형님 2027-01-02). 빈 홈이 모자라면 못 채운 몫은 버려진다
      홈        기술마다 한 턴에 적용할 수 있는 최대 횟수 (sdMax). 턴이 바뀌면 전부 비운다
      카드의 남은 횟수와 홈의 사용량은 따로 센다
    ── 상태 h.sdk ── (전투마다 새로. 라운드가 바뀌면 소멸한 것만 빼고 다시 섞는다)
@@ -48898,7 +48899,7 @@ Object.assign(SD_CARDS,{
  "방패 쳐내기":{kind:"기술",use:1,to:[0],shove:1,need:h=>h.sk[0].n==="방패 밀치기"?"":"방패 밀치기에만 적용할 수 있습니다.",d:"대상을 1칸 뒤로 밀쳐냅니다. 방패 밀치기에만 적용할 수 있습니다.",ic:"skillcard_hecto_shield_shove"},
  "엄한 눈빛":{kind:"기술",use:1,to:[1],justAtk:1,once:1,d:"대상에게 공격약화를 1 부여합니다.",ic:"skillcard_hecto_stern_gaze"},
  "흔들리지 않는 신념":{kind:"기술",use:1,to:[0,1],after:(h,t,s,x)=>{ if(h.shield>=10) sdDraw(h,2*x) },d:"헥토의 보호막이 10 이상이라면 기술 카드를 2장 뽑습니다.",ic:"skillcard_hecto_conviction"},
- "정의의 심판":{kind:"기술",use:2,to:[1],tag:{justiceAll:1},d:"정의의 기운이 모든 적을 대상으로 합니다.",ic:"skillcard_hecto_all_judgement"},
+ "정의의 심판":{kind:"기술",use:1,to:[1],tag:{justiceAll:1},d:"정의의 기운이 모든 적을 대상으로 합니다.",ic:"skillcard_hecto_all_judgement"},
  "저주받은 성벽":{kind:"기술",use:1,to:[3],tag:{cursedWall:1},d:"저주받은 성벽도 1장 가져옵니다.",ic:"skillcard_hecto_cursed_wall"},
  "집결하라!":{kind:"기술",use:1,to:[0],after:(h,t,s,x)=>{ const v=cfRound(h.def,65)*x; if(v>0) onField().filter(a=>a!==h&&a.hp>0&&hasTag(a,"왕실")).forEach(a=>sdShd(a,v,"집결하라!")) },d:"다른 왕실 대원들에게 헥토의 추가 보호력의 65%만큼 보호막을 부여합니다.",ic:"skillcard_hecto_rally"},
  "방어 후 막기":{kind:"기술",use:1,to:[2],tag:{vanFree:1},d:"다음 방패 막기의 비용이 0이 됩니다.",ic:"skillcard_hecto_chain_guard"},
@@ -49063,7 +49064,7 @@ Object.assign(SD_CARDS,{
  /* 페블 */
  "다부진 자세":{kind:"기술",use:1,to:[0],need:h=>h.sk[0].pbPrep?"":"내려찍기 준비 상태에서만 적용할 수 있습니다.",dyn:{shield:(h,s)=>s.pbPrep&&h.pbPrep>0?4:0},d:"이미 1번 준비했다면 보호막량이 4 증가합니다. 내려찍기 준비 상태에서만 적용할 수 있습니다.",ic:"skillcard_pebble_sturdy_stance"},
  "여파":{kind:"기술",use:1,to:[0],smash:1,side:1,after:(h,t,s)=>{ if(s.pbSmash) h.sdk.side=1 },d:"내려찍기가 대상의 양옆 적에게도 피해를 줍니다.",ic:"skillcard_pebble_aftershock"},
- "찬란한 광맥":{kind:"기술",use:2,to:[1],draw:1,d:"카드를 1장 뽑습니다.",ic:"skillcard_pebble_radiant_vein"},
+ "찬란한 광맥":{kind:"기술",use:1,to:[1],draw:1,d:"카드를 1장 뽑습니다.",ic:"skillcard_pebble_radiant_vein"},
  "대규모 채광":{kind:"기술",use:1,to:[1],once:1,veinAll:1,d:"제시된 광맥의 효과를 모두 얻습니다.",ic:"skillcard_pebble_mass_mining"},
  "망치 고쳐 쥐기":{kind:"기술",use:1,to:[2],once:1,after:(h,t,s,x,i)=>sdUnlock(h,i,x,"망치 고쳐 쥐기"),d:"휘두르기의 잠금이 1턴 감소합니다.",ic:"skillcard_pebble_regrip_hammer"},
  "꼬마 영웅":{kind:"전투",tg:"self",once:1,act:h=>{ if(h.pbHero){ h.mana+=2; say(`꼬마 영웅 — ${h.name} 마나 +2`,"t2") } else sdShd(h,6,"꼬마 영웅") },d:"영웅 상태라면 마나를 2 얻고, 아니라면 보호막을 6 얻습니다.",ic:"skillcard_pebble_little_hero"},
@@ -49282,10 +49283,10 @@ function sdApply(h,id,i){
   const first=c.left===(SD_CARDS[c.k].use||1);   /* 이 손에서 처음 적용 — 카드를 낸 것은 한 장에 한 번 */
   const C=SD_CARDS[c.k], L=h.sdk.cells[i], from=L.length, n=Math.min(c.left,sdMax(h,i)-from);
   for(let q=0;q<n;q++) L.push(c.x>1?{k:c.k,id:c.id,used:0,x:c.x}:{k:c.k,id:c.id,used:0});
-  c.left-=n; B._prC=null; sdTagSync(h);
+  c.left=0; B._prC=null; sdTagSync(h);
   if(C.now) for(let j=from;j<from+n;j++){ L[j].used=1; sdTagSync(h); C.now(h); if(typeof sdUseFX==="function") sdUseFX(h,i,j) }
-  say(`${sdN(c.k)} — ${h.sk[i].n}에 적용합니다.${c.left>0?` (남은 적용 ${c.left}회)`:""}`,"t1");
-  if(c.left<=0) sdLeave(h,c);
+  say(`${sdN(c.k)} — ${h.sk[i].n}에 적용합니다.`,"t1");
+  sdLeave(h,c);
   if(first) cardTrick(h);
   return true }
 /* 바로 내는 카드 — 지금 못 내는 까닭과, 그 칸의 대상에게 못 쓰는 까닭. 비었으면 된다 (화면의 밝은 칸도 이것을 본다) */
