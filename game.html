@@ -9901,11 +9901,8 @@ const IDLE_PH={"균열 애벌레":0.91};
    정예(56.3 vs 57.7)·우두머리(56.4 vs 56.0)는 이미 맞다 — **일반만** 줄인다.
    ⚠️ 그림을 다시 굽지 않고 보이는 키만 줄인다 (data/art.js 는 생성물이라 손대면 다시 구울 때 날아간다).
       나중에 art-cut 의 「기준」으로 다시 구우면 이 표에서 빼면 된다 */
-const SP_K={};
-["수거 드론","용접 팔","보급 레일","순찰기","재활용기","고철 수집가","해체공","밀수꾼",
- "설계도 도둑","규격 검사기","분해 라인","배관","녹아내린 기체","균열 용광로"]
-  .forEach(n=>{ SP_K[n]=0.7 });
-SP_K["수거 드론"]=0.42;   /* 작은 기계다 — 위에서 다시 40% (사용자 2026-10-21) */
+const SP_K={};   /* 2027-01-02 — 네 지역 적의 새 그림은 여백을 두고 구워져 와서 일반 적의 0.7 을 뺐다 (남겨 두면 두 번 줄어 26px 가 된다) */
+SP_K["수거 드론"]=0.8;   /* 작은 기계다 — 다른 고철 적의 60% (사용자 2026-10-21). 새 그림의 몸 31px, 용접 팔 41px */
 const spPh=(name,ph)=>{ const k=SP_K[name]; const v=+ph||1; return k?Math.round(v*k*1000)/1000:v };
 function idleSkillUsed(h){ if(h){ h._idleAt=Date.now(); h._idleB=idleBid(); h._idleNext=h._idleAt+idleRand(IDLE_SAY.after); h._imNext=h._idleAt+idleRand(IDLE_MO.after) } }   /* doSkill 이 부른다 */
 setInterval(()=>{
@@ -10448,6 +10445,7 @@ function foeViewAt(side,sl,body){
 function foeViewRecord(o){
   if(PRED_DRY) return;
   const a=foeViewActive(); if(!a) return;
+  if(o.side==="mine"&&o.slot) o.zu=unitAt(o.slot)||bodyAt(o.slot)||null;   /* 이 순간 그 칸에 선 대원 — 뒤에 자리가 바뀌어도 그 몸을 좇는다 (zone-fx.js) */
   const changes=[];
   [...run.heroes,...B.mins||[],...B.foes].forEach(u=>{
     const v=foeViewShot(u), prev=a.last.get(u), patch={};
@@ -10677,6 +10675,8 @@ function foeActionCollect(groups,meta,start,acted){
   meta.calm=!meta.attack&&!list.some(o=>o.side==='mine'&&o.hit)?1:0;   /* 공격이 아니면 확대와 암전 없이 일반 화면에서 (수형님 2026-12-26 — 너무 자주 되풀이돼 어지럽다) */
   const fk=forestKey(meta.u);   /* 정령숲 새 연출 — 줄을 띠에 맞춘다. 이펙트가 날아가니 다가서지 않고, 여럿을 칠 때는 대상과 같은 크기로 제자리에 */
   if(fk){ if(meta.attack){ meta.ranged=true; meta.flat=meta.targets.length>1 } groups.push({meta:meta,list:forestRetime(list,fk,meta.u)}); return }
+  const zk=zoneKey(meta.u);   /* 네 지역 새 연출 (zone-fx.js) — 위와 같은 까닭으로 다가서지 않는다. 달려드는 것은 그림이 스스로 달린다 */
+  if(zk){ if(meta.attack){ meta.ranged=true; meta.flat=meta.targets.length>1 } groups.push({meta:meta,list:zoneRetime(list,zk,meta.u)}); return }
   groups.push({meta:meta,list:list});
 }
 function foeActionQueue(groups){
@@ -11235,6 +11235,7 @@ function guardChgFX(slot,n){
    받은 그림 한 장(fx_sc_beam, 512×32)을 가로로 늘려 쓴다 — 콜로서스 빔과 같은 결.
    분해 라인의 「분해 광선」과 1세대 돌보미의 「에너지 방출」이 같이 쓴다 */
 function scrapBeamFX(slot){
+  if(zoneBusy(slot)) return;   /* 새 그림에 광선이 있다 */
   const u=(typeof ICON_PNG!=="undefined")&&ICON_PNG.fx_sc_beam; if(!u) return;
   const p=(typeof bodyPoint==="function"&&bodyPoint("foe",slot))||ctrOf("foe",slot); if(!p) return;
   const nd=spawn('<div class="scbeam"></div>'); if(!nd) return;
@@ -11916,6 +11917,7 @@ function playFX(o){
   if(o.lastHit&&o.cls&&String(o.cls).indexOf("lasthit")<0) o.cls+=" lasthit";   /* 마지막 숫자를 조금 크게 */
   if(o.foeFocusEnd){ foeFocusEnd(); return }
   if(o.forest){ forestStart(o.forest); return }   /* 정령숲 — 몸 띠와 이펙트 (forest-fx.js) */
+  if(o.zone){ if(o.s) SFX.play(o.s); zoneStart(o.zone); return }   /* 네 지역 — 몸 스무 칸과 이펙트 (zone-fx.js) */
   if(o.crit){ critFX(o.side,o.slot,o.kfin); return }
   if(o.conFx){ conUseFX(o); return }   /* 소모품을 쓸 때 (consume-fx.js) */
   if(o.s) SFX.play(o.s);
@@ -11947,9 +11949,10 @@ function playFX(o){
   if(o.dieDone){ const f=o.dieDone, c=ctrOf("foe",o.slot);   /* 쓰러짐 — 흐려지며 칸에서 빠진다 */
     if(f&&f.name==="콜로서스") colDeathFX(f);   /* 머리가 떨어져 잔해로 (사용자 2026-10-07) */
     if(f&&/^폐기물 더미/.test(f.name)&&typeof resBossDeathFX==="function") resBossDeathFX(f,c);   /* 죽음 자세 · 핵 잔불 소멸 (2026-10-29) */
-    const kd=typeof kdOnDie==="function"&&kdOnDie(f,o.slot);   /* 종족별 소멸 (kill-race-v4) — 캔버스가 그 몸을 대신 그리면 옛 흐려짐은 걸지 않는다 */
+    const zd=zoneDie(f);   /* 꼭두각시 폭발 — 그림 안에서 이미 터져 사라졌다 (zone-fx.js) */
+    const kd=!zd&&typeof kdOnDie==="function"&&kdOnDie(f,o.slot);   /* 종족별 소멸 (kill-race-v4) — 캔버스가 그 몸을 대신 그리면 옛 흐려짐은 걸지 않는다 */
     const fd=forestDie(f,o.slot);   /* 정령숲 — 제 쓰러짐 띠(영혼 · 추락)와 발밑에 남는 씨앗 */
-    if(c&&c.e&&!kd&&!fd) c.e.classList.add(f&&f.obolShip?"obolscatter":"fall");   /* 오볼의 유령선 — 흩어지며 (2026-10-31) */
+    if(c&&c.e&&!kd&&!fd&&!zd) c.e.classList.add(f&&f.obolShip?"obolscatter":"fall");   /* 오볼의 유령선 — 흩어지며 (2026-10-31) */
     /* 처치 임팩트(.field.kimp)가 도는 동안은 다시 그리지 않는다 — 판을 새로 그리면 임팩트가 중간에 끊긴다 (2026-10-03) */
     const tidy=(n)=>{ if((document.querySelector(".field.kimp")||f.dieWait)&&n<40){ setTimeout(()=>tidy(n+1),100); return }   /* dieWait — 제 마지막 연출이 끝날 때까지 칸에 남는다 (초월체, 2026-10-13) */
       if(f.dieHold){ f.dieHold=0; const a=foeViewActive(), v=a&&a.units.get(f); if(v) v.dieHold=0; f.hpShow=null; f.dash=0; if(B&&!B.over) render() } };
@@ -12956,6 +12959,7 @@ function stealCardFly(cl,slot){
   a.onfinish=a.oncancel=()=>cl.remove();
 }
 function wreckSuckFX(name,fromSlot,toSlot){
+  if(zoneBusy(toSlot)){ fx({side:"foe",slot:toSlot,zoneAt:fromSlot,gap:0}); return 0 }   /* 새 그림이 그 잔해 자리에서 빨아들인다 */
   const q=ctrOf("foe",fromSlot), p=bodyPoint("foe",toSlot)||ctrOf("foe",toSlot);
   if(!q||!p) return 0;
   const set=(typeof PNG_SPRITE!=="undefined")&&PNG_SPRITE[name];
@@ -15731,6 +15735,264 @@ function forestSync(){
   FOREST.wait.forEach(w=>{ const p=ctrOf("mine",w.slot), a=p&&p.e.querySelector(".art"); if(a) a.style.visibility="hidden" });
 }
 if(typeof window!=="undefined"&&typeof setInterval==="function") setInterval(forestTick,50);
+/* 네 지역(핏빛 감옥 · 고철의 무덤 · 광기의 투기장 · 마력의 탑) 적 — 대기 움직임과 기술 연출 (받은 묶음 2027-01-02).
+   **보이는 것만 맡는다.** 누구를 때릴지 · 얼마인지 · 언제 바뀌는지는 규칙이 이미 정해 연출 줄(FXQ)에 실어 둔 뒤다 (정령숲 forest-fx.js 와 같은 짜임).
+   그림 · 칸 길이 · 좌표는 tools/zone-bake.py 가 구운 data/foe-<지역>.js 에 있고, 그 지역 적이 선 전투에서만 읽는다.
+   읽지 못했으면 아무 일도 하지 않는다 — 기본 그림으로 서서 옛 자세와 옛 연출이 그대로 나온다.
+   잣대 : 무대 점(dot). 원본 무대 256×96, 발 y=76, 쏘는 몸은 x=home(tr[0][0]). 그림 한 점의 크기(G.s)는 쏘는 몸의 한 점과 같다 */
+const ZONE_OF={};   /* 적 이름(그림 이름) → 지역 */
+Object.entries({
+  prison:"미믹,대포,대포병,작은 죄수,사슬 광인,굶주린 그림자,감옥 경비병,억울한 죄수,술집 난동꾼,경비견,고문 기술자,녹슨 철창 골렘,폭도,사슬 간수,피 먹는 자,감옥의 눈,떠도는 불씨,풀려난 장군,정체 모를 주술사,간수의 손,오염된 갑주,사슬에 묶인 마귀,사슬에 묶인 마귀 (각성)",
+  scrap:"수거 드론,용접 팔,보급 레일,순찰기,고철 수집가,해체공,밀수꾼,녹아내린 기체,균열 용광로,재활용기,규격 검사기,분해 라인,배관,설계도 도둑,1세대 돌보미,미조립 개체,압착기,무덤지기,생산라인 구동부,생산라인 조립대",
+  arena:"호객꾼,나팔꾼,덫 관리인,광인 검투사,갈고리 검투사,패배한 검투사,난입한 관중,피 웅덩이,유망주,흥행 감독관,인조된 집행인,광기의 관중단,풀려난 야수,채점관,먹보,꼭두각시 검투사,종지기,시체 도둑,거울 검투사,기침하는 관중,부풀어오른 검투사,시샘하는 검투사,질투의 대사제,생체실험 대상자",
+  tower:"시종,근위병의 갑옷,떠드는 마도서,책벌레,장부쟁이,마나 결정체,흘러나온 시간,모형 창병,모형 기병,모형 기사단장,모형 궁수,모형 궁정 마법사,시평선의 문지기,결정에 갇힌 잔영,미치광이 인형사,모형 전략가,마나 정제로,균열 공작,누군가의 기억,꼭두각시"
+}).forEach(([z,L])=>L.split(",").forEach(n=>{ ZONE_OF[n]=z }));
+/* 여럿에게 쓸 때 — 여기 적은 것은 시전 하나가 가장 먼 대상까지 가고 맞는 그림만 대상마다 놓는다. 나머지는 대상마다 따로 날아간다 */
+const ZONE_ONE=new Set(["응시","바라보기","진동","두번찍기","할퀴기","분해 광선","에너지 방출","톱니공격","사슬 채찍","광란의 합창","되비추기","고철판 내려치기","마력 방출","마나 폭발","날개 폭풍","오염폭발","촛불 끄기","네 팔 휘두르기","난타"]);
+/* 기술마다 다른 것 — t 원본 무대에서 대상이 선 자리(좌표표와 다를 때) · pull 끌려오는 칸 [처음,끝] · born 부른 몸이 서는 칸 · sz 부른 몸의 크기로 · own 제 몸의 변화가 뜨는 칸 */
+const ZONE_HOW={
+  "갈고리 던지기":{pull:[12,16]}, "잡아 끌기":{pull:1}, "사슬 걸기":{pull:1}, "빨아들이기":{pull:1},
+  "작은 죄수 소환":{born:11}, "조립":{born:20,sz:1}, "배관 라인":{born:20,sz:1}, "재조립":{born:20,sz:1}, "고철수집":{born:20,sz:1,own:12},
+  "삼키기":{t:130,own:12}, "갈증":{own:16}, "피 빨기":{own:14}, "질투의 칼날":{own:14}, "마나 흡수":{own:15}, "흡수":{own:11}, "연막":{own:8}, "과열":{own:10}, "포탄 장전":{own:9}
+};
+const ZONE_R=28, ZONE_FOOT=76;
+/* 그림 — 이 지역 것을 읽었을 때만 */
+function zoneArt(n){ const A=typeof window!=="undefined"&&window.ZONE_ART; return A?(ZONE_OF[n]&&A[ZONE_OF[n]]||A.dev||{})[n]||null:null }
+const zoneName=u=>u.name==="사슬에 묶인 마귀"&&u.awake?"사슬에 묶인 마귀 (각성)":u.name;
+/* 이 적의 이 행동이 어느 기술 그림인가 — 주인과 이름으로 함께 찾는다 (같은 이름의 기술이 여럿이다) */
+function zoneKey(u){
+  const A=u&&!ZONE.off&&zoneArt(zoneName(u)), I=A&&(u.lastAct||u.intent); if(!I) return null;
+  const D=FOE[u.name]||{}; let n=null;
+  if(I.t==="sk"){ const S=(D.sk||[])[I.i]; if(!S||S.chg) return null; n=S.puppetBomb?"꼭두각시 폭발":S.n; if(S.puppetBomb) return zoneArt("꼭두각시")?n:null }
+  else if(I.t==="atk"||I.t==="volley") n=D.hit;
+  return n&&A.sk[n]?n:null;
+}
+
+/* ── 읽기 ── */
+let ZONE={battle:null,clips:[],raf:0,load:{},seen:new Set(),st:new Map(),off:0};
+function zoneLoad(z){
+  if(ZONE.load[z]) return; ZONE.load[z]=1;
+  const s=document.createElement("script"); s.src="data/foe-"+z+".js?b="+(typeof BUILD_NO!=="undefined"?BUILD_NO:0); s.async=true;
+  s.onload=()=>{ ZONE.load[z]=2; zoneTick() }; s.onerror=()=>{ ZONE.load[z]=3; console.warn("[네 지역] 그림을 읽지 못했다 — 옛 연출로 돈다 : "+z) };
+  document.head.appendChild(s);
+}
+const ZONE_IMG=new Map();
+const zoneImg=u=>{ let im=ZONE_IMG.get(u); if(!im){ im=new Image(); im.src=u; if(im.decode) im.decode().catch(()=>{}); ZONE_IMG.set(u,im) } return im };
+/* 이 적이 쓸 그림을 미리 풀어 둔다 — 첫 기술에서 비지 않게 */
+function zoneReady(n){ if(ZONE.seen.has(n)) return; const A=zoneArt(n); if(!A) return; ZONE.seen.add(n);
+  const L=A.idle?A.idle.c.slice():[]; Object.values(A.sk).forEach(k=>L.push(k.at,...(k.a||[])));
+  let i=0; const go=()=>{ for(let e=Math.min(L.length,i+8);i<e;i++) zoneImg(L[i]); if(i<L.length) setTimeout(go,30) }; go() }
+
+/* ── 맞추기 ── 연출 줄을 그림의 칸에 맞춰 다시 벌리고 맨 앞에 그림을 여는 마디를 끼운다. 값 · 소리 · 글자 · 상태 변화는 그대로 두고 겹치는 옛 그림만 뺀다 */
+const zoneT=(K,p)=>{ let t=0; for(let i=0;i<20&&i<p;i++) t+=K.ms[i]*Math.min(1,p-i); return t };
+const zoneP=(K,ms)=>{ for(let i=0;i<20;i++){ if(ms<K.ms[i]) return i+ms/K.ms[i]; ms-=K.ms[i] } return 20 };
+/* n 번 맞는 기술의 n 번째가 뜨는 때 — 강조 칸이 모자라면 그 사이를 고르게 나눈다 */
+function zoneHit(K,n,N){ const H=K.h; if(N<=H.length) return zoneT(K,H[n]); const a=zoneT(K,H[0]), b=Math.max(zoneT(K,H[H.length-1]),a+(N-1)*110); return a+(b-a)*n/(N-1) }
+const ZONE_OLD=["lunge","quiverLunge","eyeBeam","ember","chainPull","mhit"];
+function zoneStrip(o){ ZONE_OLD.forEach(k=>delete o[k]); if(["atk","bless","roar","charge","fed","stun"].includes(o.pose)&&o.side==="foe") delete o.pose;
+  if(o.art==="claw") delete o.art; if(/^fx_(general|rift_duke|puppet_boom)/.test(o.sheet||"")){ delete o.sheet; delete o.sheetOpt } return o }
+function zoneRetime(list,k,u){
+  const un=list.findIndex(o=>o.zone);   /* 사슬 해방이 먼저 돌았다 — 그것과 「각성」을 다 보인 뒤에 이번 행동이 시작된다 */
+  if(un>=0){ const e=list.findIndex((o,i)=>i>un&&o.side==="foe"&&o.quake); if(e>0) return list.slice(0,e+1).concat(zoneRetime(list.slice(e+1),k,u)) }
+  if(k==="포탄 장전") return zoneCannon(list,u);
+  if(k==="꼭두각시 폭발") return zonePuppets(list,u);
+  const pre=[]; let i=0;   /* 앞으로 나서고 치는 것 — 걸음이 먼저다 */
+  const own=o=>o.side==="foe"&&o.slot===u.slot||o.side==="foe"&&u.big&&o.slot===u.slot+1, strike=list.findIndex(o=>o.side==="mine"||o.lunge||o.pose==="atk");
+  if(strike>0&&list.slice(0,strike).some(o=>o.side==="foe"&&o.s==="step")) for(;i<strike;i++) pre.push(list[i]);
+  return pre.concat(zoneLine(list.slice(i),k,u,zoneName(u),own));
+}
+function zoneLine(list,k,u,n,own){
+  const K=zoneArt(n).sk[k], how=ZONE_HOW[k]||{}, T=[], has=x=>T.some(t=>t.u===x.u&&t.slot===x.slot&&t.side===x.side), N=new Map(), C=new Map(), tot=zoneT(K,20), L=[];
+  const key=o=>o.zu?o.zu:o.side+o.slot, spec={n:n,k:k,u:u,slot:u.slot,T:T};
+  list.forEach(o=>{
+    if(o.zoneAt){ T.push({side:"foe",slot:o.zoneAt}); return }
+    if(o.side==="mine"&&o.slot){ const t={side:"mine",slot:o.zu?0:o.slot,u:o.zu||null}; if((o.hit||o.evade||o.debIc||o.txt||o.fn)&&!has(t)) T.push(t); if(o.hit||o.evade) N.set(key(o),(N.get(key(o))||0)+1) }
+    else if(o.side==="foe"&&o.slot&&!own(o)&&(o.s||o.txt)){ const t={side:"foe",slot:o.slot}; if(!has(t)&&o.s!=="step"){ T.push(t); if(o.s==="summon"){ spec.born=o.slot; spec.bornName=(foeViewPast(o.slot)||{}).name } } } });
+  if(T.some(t=>t.side==="mine")&&k!=="작은 죄수 소환") for(let i=T.length-1;i>=0;i--) if(T[i].side==="foe") T.splice(i,1);
+  const H0=zoneT(K,K.h[0]), last=new Map(); let prev=0, hit=0;
+  list.forEach((o,i)=>{
+    let t=null; const q=key(o);
+    if(o.zoneAt) return;
+    if(o.hit||o.evade){ if(o.side==="mine"){ const c=C.get(q)||0; C.set(q,c+1); t=zoneHit(K,c,N.get(q)); hit=1 } }
+    else if(o.side==="mine"&&(o.debIc||o.txt||o.trig||o.ring||o.s)){
+      const moved=how.pull&&/당겨짐/.test(o.txt||"")||o.chainPull; t=moved?zoneT(K,how.pull&&how.pull[0]||K.h[0]):C.has(q)?Math.max(prev,H0):Math.max(H0,C.get("s"+(q.name||q))||0); if(!C.has(q)) C.set("s"+(q.name||q),t+80) }
+    else if(o.side==="foe"&&o.s==="summon") t=zoneT(K,how.born||K.h[0])-(how.born===20?30:0);
+    else if(own(o)){ if(o.s==="step"&&hit) t=tot; else if(how.own!=null&&(o.txt||o.s)&&!(k==="갈증"&&!hit)) t=zoneT(K,how.own); else if((o.txt||o.ring)&&!o.fn&&!hit&&k!=="갈증") t=H0; else if(o.quake||o.fn) t=H0 }
+    else if(o.side==="foe"&&(o.s||o.txt)) t=H0;
+    if(hit&&(o.foeViewChanges||[]).some(c=>c.u===u&&c.patch&&c.patch.slot)) t=tot;   /* 치고 나서 나아가는 것 — 그림이 제자리로 돌아온 뒤에 칸이 바뀐다 */
+    if(t==null) t=prev; if(o.chainPull) t=Math.max(t,zoneT(K,how.pull&&how.pull[0]||K.h[0]));
+    (o.foeViewChanges||[]).forEach(c=>{ t=Math.max(t,last.get(c.u)||0); last.set(c.u,t) });   /* 같은 몸의 값은 규칙이 바꾼 차례대로 */
+    prev=t; L.push({o:o,t:t,i:i}) });
+  L.sort((a,b)=>a.t-b.t||a.i-b.i); L.forEach(x=>zoneStrip(x.o));
+  const end=Math.max(tot,L.length?L[L.length-1].t:0), out=[{zone:spec,gap:L.length?L[0].t:end,foeLife:end*SPD}];
+  L.forEach((x,i)=>{ x.o.gap=(i+1<L.length?L[i+1].t:end)-x.t; out.push(x.o) });
+  return out;
+}
+/* 줄 둘 이상을 한 시계 위에 겹친다 — [시작 ms, 줄] */
+function zoneWeave(A){ const L=[]; A.forEach(([t,l])=>l.forEach(o=>{ L.push({o:o,t:t,i:L.length}); t+=o.gap||0; L.end=Math.max(L.end||0,t) })); const end=L.end||0;
+  L.sort((a,b)=>a.t-b.t||a.i-b.i); L.forEach((x,i)=>{ x.o.gap=(i+1<L.length?L[i+1].t:end)-x.t }); return L.map(x=>x.o) }
+/* 대포병 — 포탄이 대포에 들어간 뒤 그 대포가 쏜다 */
+function zoneCannon(list,u){
+  const A=[], head=[], K=zoneArt("대포병").sk["포탄 장전"]; let g=null;
+  list.forEach(o=>{ if(o.side==="foe"&&o.pose==="atk"&&o.lunge){ g={slot:o.slot,u:foeAt(o.slot),l:[o]}; A.push(g) } else (g?g.l:head).push(o) });
+  const load={zone:{n:"대포병",k:"포탄 장전",u:u,slot:u.slot,T:A.map(x=>({side:"foe",slot:x.slot}))},gap:zoneT(K,20),foeLife:0}, t1=zoneT(K,14);
+  const own=x=>o=>o.side==="foe"&&o.slot===x.slot;
+  return zoneWeave([[0,head],[0,[load]]].concat(A.map((x,i)=>[t1+i*160,x.u&&zoneArt("대포")?zoneLine(x.l,"대포 발사",x.u,"대포",own(x)):x.l])));
+}
+/* 꼭두각시 폭발 — 꼭두각시마다 제 대상에게 한꺼번에 달려가 터진다. 인형사는 줄만 놓는다 */
+function zonePuppets(list,u){
+  const K=zoneArt("꼭두각시").sk["꼭두각시 폭발"], A=[], P=new Map(), head=[], kept=[], H=zoneT(K,K.h[0]); let cur=null;
+  list.forEach(o=>{
+    if((o.quiverLunge||o.gap===300&&!o.side)&&o.foeViewChanges) kept.push({gap:0,foeLife:0,foeViewChanges:o.foeViewChanges,foeViewBattle:o.foeViewBattle});   /* 줄은 빼도 값의 변화는 남긴다 */
+    if(o.quiverLunge&&o.side==="foe"){ const p=foeViewPast(o.slot); P.set(o.slot,{l:[],aim:o.quiverLunge.tSlot,s:o.s,p:p}); return }
+    if(o.side==="mine"&&o.sheet==="fx_puppet_boom"){ cur=[...P.values()].find(x=>!x.l.length&&x.aim===o.slot)||null }
+    if(cur){ cur.l.push(o); if(o.dieDone){ cur.u=o.dieDone; cur=null } } else head.push(o) });
+  const line=x=>{ const c=(o,at)=>({o:o,at:at}), L=x.l.map(o=>c(zoneStrip(o),o.dieDone?zoneT(K,19.4):H)); const tg=x.l.find(o=>o.zu);
+    const spec={zone:{n:"꼭두각시",k:"꼭두각시 폭발",u:x.u,slot:x.u?x.u.slot:0,die:1,T:[{side:"mine",slot:tg?0:x.aim,u:tg?tg.zu:null}]},gap:L.length?L[0].at:0,s:x.s||null,foeLife:zoneT(K,20)*SPD};
+    L.forEach((y,i)=>{ y.o.gap=(i+1<L.length?L[i+1].at:zoneT(K,20))-y.at }); return [spec].concat(L.map(y=>y.o)) };
+  const first=head.filter(o=>!(o.gap===300&&!o.side)); first.forEach(o=>{ delete o.lunge });
+  return zoneWeave([[0,first],[0,kept]].concat([...P.values()].filter(x=>x.u).map(x=>[120,line(x)])));
+}
+const foeViewPast=slot=>B.foes.find(f=>f.slot===slot)||null;
+
+/* ── 자리 ── */
+const zoneSlot=t=>t.u?(foeViewUnit(t.u)||t.u).slot||t.u.slot:t.slot;
+function zoneSpot(c){
+  const sl=c.u?zoneSlot(c):c.slot, p=ctrOf("foe",sl), art=p&&p.e.querySelector(".art"), im=art&&art.querySelector("img.pxs"); if(!im||!im.offsetWidth) return c.at0||null;
+  const a=art.getBoundingClientRect(), r=p.e.getBoundingClientRect(), z=art.offsetWidth?a.width/art.offsetWidth:1, big=(c.A.h||60)>64?128:64, l=im.offsetWidth/big;
+  return c.at0={s:l*z,l:l,x:r.left+r.width/2,y:r.bottom+(c.dy!=null?c.dy*z:(c.dy=(a.bottom-r.bottom)/z)*z),p:p,im:im,art:art};
+}
+/* 대상이 서 있는 자리 — 쏘는 몸에서 몇 점 떨어졌나 */
+function zoneTo(c,G,t,i){ const p=ctrOf(t.side,zoneSlot(t)); if(p) t.x=p.x; const x=t.x==null?G.x-(c.home-c.K.tr[0][2])*G.s:t.x; if(t.x0==null) t.x0=x;
+  t.dx=(t.x0-x)*(1-c.pu)*(c.pull&&t.side==="mine"?1:0); return c.home+(x+t.dx-G.x)/G.s }
+
+/* ── 기술 ── */
+const zoneBody=u=>document.querySelector(`#foeSide .slot[data-foe-id="${u.id}"] .art img.pxs`);
+function zoneReset(){ ZONE.clips.forEach(zoneDrop); ZONE.clips=[]; ZONE.battle=B }
+function zoneDrop(c){ c.off=1; [c.cf,c.cb].forEach(v=>v&&v.remove()); const im=c.im; if(im&&!c.die){ im.style.translate=""; const a=im.closest(".art"); if(a) a.style.translate="" }
+  if(c.up){ c.up.style.zIndex=""; c.up=null }
+  (c.moved||[]).forEach(m=>{ m.style.translate="" }); if(c.grown) c.grown.style.clipPath=c.grown.style.translate="" }
+function zoneStart(spec){
+  if(PRED_DRY||view!=="battle"||!B) return null;
+  const A=zoneArt(spec.n), K=A&&A.sk[spec.k]; if(!K) return null;
+  if(ZONE.battle!==B) zoneReset();
+  const how=ZONE_HOW[spec.k]||{}, c=Object.assign({},spec,{A:A,K:K,how:how,at:Date.now(),sp:SPD||1,home:K.tr[0][0],tot:zoneT(K,20),f:-1,T:spec.T||[]});
+  const cx=K.tr.map(t=>t[0]), m=Math.min(...cx); if(c.home-m>40){ const i=cx.indexOf(m); c.dash={min:m,gap:m-K.tr[i][2]} }
+  c.pull=how.pull||0; c.pu=0; c.tx0=how.t||K.tr[0][2]; c.tx1=K.tr.reduce((a,t)=>Math.abs(t[2]-c.tx0)>Math.abs(a-c.tx0)?t[2]:a,c.tx0);
+  ZONE.clips.filter(x=>x.u&&x.u===c.u).forEach(zoneEnd);   /* 한 몸은 한 그림만 */
+  zoneImg(K.at); ZONE.clips.push(c); zoneFrame(); return c;
+}
+function zoneFrame(){
+  if(ZONE.battle&&(ZONE.battle!==B||view!=="battle")) zoneReset();
+  const now=Date.now();
+  ZONE.clips.slice().forEach(c=>{ const e=Math.max(0,(now-c.at)/c.sp); if(e>=c.tot) zoneEnd(c); else try{ zoneStep(c,zoneP(c.K,e),now) }catch(err){ console.warn("[네 지역]",c.k,err); zoneEnd(c) } });
+  if(ZONE.clips.length&&!ZONE.raf) ZONE.raf=requestAnimationFrame(()=>{ ZONE.raf=0; zoneFrame() });
+}
+function zoneEnd(c){
+  if(c.off) return; const i=ZONE.clips.indexOf(c); if(i>=0) ZONE.clips.splice(i,1);
+  zoneDrop(c); const im=c.im; if(!im||c.die) return;
+  im._strip=0; const s=PNG_SPRITE[im.dataset.nm], p=s&&s[im.dataset.pose||"idle"]; if(p) im.src=p.u;
+  ZONE.st.delete(forestId(im)); zoneTick();
+}
+function zoneStep(c,p,now){
+  const K=c.K, f=Math.min(19,Math.floor(p)), r=p-f, A=K.tr[f], Z=K.tr[Math.min(19,f+1)], mix=i=>A[i]+(Z[i]-A[i])*r, G=zoneSpot(c); if(!G) return;
+  const cx=Math.round(mix(0)), cy=Math.round(mix(1)), tx=c.how.t||mix(2);
+  /* 끌려오는 만큼 */
+  if(c.pull) c.pu=Array.isArray(c.pull)?Math.max(0,Math.min(1,(p-c.pull[0])/(c.pull[1]-c.pull[0]))):Math.max(0,Math.min(1,(tx-c.tx0)/(c.tx1-c.tx0||1)));
+  const X=c.T.map((t,i)=>zoneTo(c,G,t,i)), ones=ZONE_ONE.has(c.k)||c.dash, far=!X.length?tx:c.dash?Math.max(...X):Math.min(...X);
+  c.X=X; const body=x=>{ if(!c.dash||cx>=c.home) return c.home+cx-c.home; const u=(c.home-cx)/(c.home-c.dash.min); return Math.round(c.home-u*(c.home-(x+c.dash.gap))) };
+  const XC=body(far);
+  /* 몸 — 좌우는 그림자까지(.art), 위아래는 몸만 */
+  const im=G.im, v=c.u?foeViewUnit(c.u):null; c.im=im;
+  if(v&&!v.alive&&!c.die) c.gone=1;   /* 도는 중에 쓰러졌다 — 몸은 쓰러짐에 넘기고 나간 것은 끝까지 */
+  if(!c.gone&&!im.closest(".slot.arstopped")){
+    if(im._pt){ clearTimeout(im._pt); im._pt=0 } delete im._stripToken;
+    const S=PNG_SPRITE[im.dataset.nm], u=K.a?K.a[f]:S&&S.atk&&S.atk.u; if(u&&im.getAttribute("src")!==u) im.src=u; im._strip=now+140;
+    const far0=Math.abs(XC-c.home)>ZONE_R, sl=G.p.e; if(c.up&&(c.up!==sl||!far0)){ c.up.style.zIndex=""; c.up=null } if(far0){ sl.style.zIndex=37; c.up=sl }   /* 달려든 몸은 대원보다 앞에 */
+    G.art.style.translate=((XC-c.home)*G.l).toFixed(1)+"px 0"; im.style.translate="0 "+((cy-ZONE_FOOT)*G.l).toFixed(1)+"px" }
+  /* 그림 */
+  const sig=f+"|"+XC+"|"+Math.round(tx)+"|"+X.map(Math.round); if(c.sig!==sig){ c.sig=sig; zonePaint(c,f,cx,tx,XC,X,ones,far,G) } zoneLay(c,G);
+  /* 끌리는 대원과 자리를 내준 대원 */
+  if(c.pull){ c.moved=c.moved||[]; if(!c.p0){ c.p0=new Map(); document.querySelectorAll("#mySide .slot[data-unit-key]").forEach(s=>{ const q=s.getBoundingClientRect(); c.p0.set(s.dataset.unitKey,q.left+q.width/2) }) }
+    document.querySelectorAll("#mySide .slot[data-unit-key]").forEach(s=>{ const x0=c.p0.get(s.dataset.unitKey), q=s.getBoundingClientRect(), d=x0-(q.left+q.width/2), m=s.querySelector(".art img.pxs,.art svg"), z=s.offsetWidth?q.width/s.offsetWidth:1; if(!m||x0==null) return;
+      if(Math.abs(d)>3||m.style.translate){ m.style.translate=(d*(1-c.pu)/z).toFixed(1)+"px 0"; if(!c.moved.includes(m)) c.moved.push(m) } }) }
+  /* 부른 몸이 솟는다 */
+  if(c.born&&c.how.born<20&&p>=c.how.born){ const q=ctrOf("foe",c.born), m=q&&q.e.dataset.foeId&&q.e.querySelector(".art img.pxs"); if(m){ c.grown=m; const u=Math.min(1,(p-c.how.born)/5); m.style.clipPath=u<1?`inset(${((1-u)*100).toFixed(0)}% -30% 0 -30%)`:"" } }
+}
+/* 원본 무대의 x 를 실제 자리로 — 몸 · 대상 가까이는 그대로 옮기고 그 사이만 거리에 맞춰 벌린다 */
+function zoneWarp(P){
+  P.sort((a,b)=>a[0]-b[0]); const Q=P.filter((p,i)=>!i||p[0]-P[i-1][0]>1);
+  return x=>{ if(x<=Q[0][0]) return Q[0][1]+x-Q[0][0]; const e=Q[Q.length-1]; if(x>=e[0]) return e[1]+x-e[0];
+    let i=0; while(x>Q[i+1][0]) i++; const a=Q[i], b=Q[i+1], g=b[0]-a[0], D=b[1]-a[1], r=D>0?Math.min(ZONE_R,g/2,D/2):0;
+    if(x<=a[0]+r) return a[1]+x-a[0]; if(x>=b[0]-r) return b[1]-(b[0]-x); return a[1]+r+(x-a[0]-r)*(D-2*r)/Math.max(.001,g-2*r) };
+}
+function zonePaint(c,f,cx,tx,XC,X,ones,far,G){
+  const K=c.K, q=K.q, at=zoneImg(K.at), home=c.home, knots=x=>{ const P=[[cx,XC]]; if(x!=null) P.push([tx,x]); if(Math.abs(cx-home)>ZONE_R*2) P.push([home,home]); return zoneWarp(P) };
+  const W=knots(X.length?far:null), each=X.length?X.map(x=>knots(x)):[W], lo=Math.min(home-60,XC-90,...X.map(x=>x-90))-20, hi=Math.max(home+90,XC+70,...X.map(x=>x+70))+20;
+  const near=x=>Math.abs(x-tx)<=Math.min(ZONE_R+4,Math.abs(x-cx)), sz=c.how.sz&&c.born?zoneScale(c,G):1;
+  ["b","f"].forEach(l=>{ const L=(K[l]||[])[f]||[], id="c"+l; let cv=c[id]; if(!K[l]) return;
+    if(!cv){ cv=c[id]=document.createElement("canvas"); cv.className="forestfx zonefx"; cv.dataset.k=c.k }
+    if(c.lo==null||lo<c.lo||hi>c.hi){ c.lo=Math.floor(Math.min(lo,c.lo??lo)); c.hi=Math.ceil(Math.max(hi,c.hi??hi)) }
+    const w=(c.hi-c.lo)*q; if(cv.width!==w||cv.height!==96*q){ cv.width=w; cv.height=96*q } const g=cv.getContext("2d"); g.setTransform(1,0,0,1,0,0); g.clearRect(0,0,cv.width,cv.height); g.imageSmoothingEnabled=false; if(!at.complete||!at.naturalWidth) return;
+    for(const P of L){ const [sx,sy,pw,ph,dx,dy,sm]=P, x0=dx/q, x1=(dx+pw)/q, m=(x0+x1)/2, half=(x1-x0)/2;
+      const put=(F,z)=>{ const c0=F(m), a=F(x0), b=F(x1), rigid=!sm||half<=48&&(Math.abs(m-tx)<=ZONE_R+4||Math.abs(m-cx)<=ZONE_R+4)||b<=a;
+        if(rigid||Math.abs(b-a-2*half)<=2){ const X0=Math.round((c0-half-c.lo)*q);
+          if(z!==1){ const t=F(tx); g.drawImage(at,sx,sy,pw,ph,Math.round((t+(x0-tx)*z-c.lo)*q),Math.round((ZONE_FOOT+(dy/q-ZONE_FOOT)*z)*q),Math.round(pw*z),Math.round(ph*z)) }
+          else g.drawImage(at,sx,sy,pw,ph,X0,dy,pw,ph) }
+        else zoneLong(g,at,P,Math.round((a-c.lo)*q),Math.round((b-a)*q),q) };
+      if(near(m)&&half<=48||!ones&&Math.abs(m-cx)>ZONE_R&&X.length>1||!ones&&half>48) each.forEach(F=>put(F,near(m)?sz:1)); else put(W,1) } });
+}
+/* 긴 조각(광선 · 사슬) — 양 끝의 그림은 그대로 두고 가운데 마디만 되풀이하거나 덜어 낸다. 마디의 앞뒤 높이가 다르면 그만큼을 온 길이에 나누어 이어 붙인 데가 꺾이지 않게 한다 */
+function zoneLong(g,at,P,x,n,q){
+  const [sx,sy,w,h,,y,S]=P, E=n-w, blit=(a,b,X,W,f)=>{ if(b<=a||W<=0) return; const k=(b-a)/W;   /* f(X) 만큼 아래로 — 같은 값이 이어지는 기둥끼리 한 번에 */
+    for(let i=0;i<W;){ const d=f(X+i); let e=i+1; while(e<W&&f(X+e)===d) e++; g.drawImage(at,sx+a+i*k,sy,(e-i)*k,h,Math.round(x+X+i),y+d,e-i,h); i=e } };
+  const Y=S.y||(S.y=zoneMid(at,sx,sy,w,h));
+  if(E>=0){ const [a,b]=S.l, L=b-a, k=Math.round(E/L), M=L*(k+1)+(E-k*L), D=Y(b)-Y(a), fall=X=>-k*D*X/n; blit(0,a,0,a,X=>Math.round(fall(X)));
+    for(let i=0;i<=k;i++){ const X0=a+Math.round(M*i/(k+1)), X1=a+Math.round(M*(i+1)/(k+1)); blit(a,b,X0,X1-X0,X=>Math.round(i*D+fall(X))) }
+    blit(b,w,a+M,w-b,X=>Math.round(k*D+fall(X))); return }
+  const i=Math.min(S.c.length-1,Math.round(-E/(4*q))-1), d=(i+1)*4*q, c=S.c[i]; if(i<0||w-d<8){ blit(0,w,0,Math.max(4,n),()=>0); return }
+  const D=Y(c+d)-Y(c), r=w-c-d, X1=Math.max(0,n-r); blit(0,c,0,Math.min(c,n),X=>Math.round(D*X/n)); blit(c+d,w,X1,r,X=>Math.round(D*X/n-D));
+}
+/* 조각의 그 기둥 둘레에서 그림이 놓인 높이 */
+function zoneMid(at,sx,sy,w,h){ let d=null; try{ const v=document.createElement("canvas"); v.width=w; v.height=h; const g=v.getContext("2d",{willReadFrequently:true}); g.drawImage(at,sx,sy,w,h,0,0,w,h); d=g.getImageData(0,0,w,h).data }catch(e){ return ()=>0 }
+  const M={}; return x=>{ if(M[x]!=null) return M[x]; let n=0, t=0; for(let i=Math.max(0,x-2);i<Math.min(w,x+3);i++) for(let j=0;j<h;j++){ const a=d[(j*w+i)*4+3]*(d[(j*w+i)*4]+d[(j*w+i)*4+1]+d[(j*w+i)*4+2]+1); n+=a; t+=a*j } return M[x]=n?t/n:h/2 } }
+const zoneScale=(c,G)=>{ const q=ctrOf("foe",c.born), s=q&&q.e, n=c.bornName, D=n&&PNG_SPRITE[n]; if(!D) return 1; const H=(typeof ELITE_NAMES!=="undefined"&&ELITE_NAMES[n]?160:124)*D.idle.ph/60, mine=(G.im.offsetHeight||124)/(c.A.h||60); return H/mine };
+function zoneLay(c,G){ [["cb",document.querySelector(".bfstage > .field")],["cf",document.getElementById("fx")]].forEach(([id,home])=>{ const cv=c[id]; if(!cv) return; home=home||document.getElementById("fx"); if(!home) return;
+  if(cv.parentNode!==home) home.appendChild(cv);
+  let s=G.s, x=G.x+(c.lo-c.home)*s, y=G.y-ZONE_FOOT*s; if(id==="cb"&&home.id!=="fx"){ const r=home.getBoundingClientRect(), z=home.offsetWidth?r.width/home.offsetWidth:1; x=(x-r.left)/z; y=(y-r.top)/z; s/=z }
+  const st=`left:${x.toFixed(1)}px;top:${y.toFixed(1)}px;width:${((c.hi-c.lo)*s).toFixed(1)}px;height:${(96*s).toFixed(1)}px`; if(cv._st!==st){ cv._st=st; cv.style.cssText=st } }) }
+/* 옛 그림이 스스로 비켜야 하는가 — 이 칸의 적이 새 그림으로 하는 중 (분해 빔 · 잔해 빨아들이기 · 던지는 것 · 거울 빛 · 덫) */
+function zoneBusy(slot,k){ if(PRED_DRY||!B) return false; if(ZONE.clips.some(c=>k?c.k===k:(c.u?zoneSlot(c):c.slot)===slot)) return true;
+  const u=!k&&FOE_CAPTURING&&B.foes.find(f=>f.alive&&f.slot===slot); return !!(u&&zoneKey(u)) }
+/* 그림 안에서 이미 사라진 몸 (playFX dieDone) */
+const zoneDie=f=>ZONE.clips.some(c=>c.die&&c.u===f);
+/* 사슬 해방 — 사슬 간수가 모두 쓰러진 그 순간 한 번 (boundCheck) */
+function zoneUnbindFX(f){ if(PRED_DRY||!onStage()||ZONE.off) return; const A=zoneArt("사슬에 묶인 마귀"), K=A&&A.sk["사슬 해방"]; if(!K) return;
+  fx({zone:{n:"사슬에 묶인 마귀",k:"사슬 해방",u:f,slot:f.slot,T:[]},gap:zoneT(K,K.h[0])}); return zoneT(K,20)-zoneT(K,K.h[0]) }
+
+/* ── 대기 ── 숨쉬기를 몇 바퀴 돈 뒤 잔동작 한 번. 저마다 다른 데서 시작하고, 전투 난수를 쓰지 않는다 */
+const zoneSum=L=>L.reduce((a,b)=>a+b,0);
+function zoneIdle(im,I,now){
+  const id=forestId(im); let st=ZONE.st.get(id); const B0=I.B||(I.B=zoneSum(I.bm)), A0=I.am?I.A||(I.A=zoneSum(I.am)):0;
+  if(!st||now-st.seen>8000){ if(ZONE.st.size>80) ZONE.st.clear(); ZONE.st.set(id,st={at:now-Math.floor(fxRand()*B0),n:0,act:-1}) } st.seen=now;
+  let e=now-st.at, g=0;
+  for(;;){ const len=st.act>=0?A0:B0; if(e<len||g++>40) break; e-=len; st.at+=len;
+    if(st.act>=0){ st.act=-1; st.n=0 } else { st.n++; if(I.a&&st.n>=I.n&&(st.n>=I.x||fxRand()<I.p)) st.act=Math.floor(fxRand()*I.a.length) } }
+  const M=st.act>=0?I.am:I.bm, O=st.act>=0?I.a[st.act]:I.b; let i=0; while(i<M.length-1&&e>=M[i]) e-=M[i++];
+  const u=I.c[O[i]]; if(im.getAttribute("src")!==u) im.src=u;
+}
+function zoneTick(){
+  if(typeof document==="undefined"||PRED_DRY||document.hidden) return;
+  const now=Date.now();
+  document.querySelectorAll("img.pxs.foe[data-nm]").forEach(im=>{ const n=im.dataset.nm, z=ZONE_OF[n]; if(!z) return;
+    if(z&&!ZONE.load[z]&&view==="battle") zoneLoad(z);
+    const A=zoneArt(n); if(!A) return; zoneReady(n);
+    if(!A.idle||ZONE.off||im._pt||im._strip>now||im.dataset.pose!=="idle"||im.closest(".slot.arstopped,.slot.wreck,.slot.dying,.slot.fall")) return;
+    zoneIdle(im,A.idle,now) });
+}
+/* render() 뒤 — 새로 그려진 몸에 지금 칸을 이어 붙인다 */
+function zoneSync(){ if(PRED_DRY) return; if(ZONE.battle&&ZONE.battle!==B) zoneReset(); if(ZONE.clips.length) zoneFrame(); zoneTick() }
+if(typeof window!=="undefined"&&typeof setInterval==="function") setInterval(zoneTick,50);
 /* 화면을 되묻거나 화면에 바로 손대는 일 — **규칙이 하지 않도록 여기 한 곳**으로 모았다
    (사용자 2026-10-26, 유니티 포팅 1단계 ④). 유니티에서는 이 파일만 제 것으로 갈아 끼운다. */
 
@@ -17935,7 +18197,7 @@ function pxFigure(name,pose){
       const ck="@"+name+"|"+p;
       if(PXCACHE[ck]) return PXCACHE[ck];
       const isFoe0=!!FOE_NAMES[name];
-      const anim=(p==="idle"&&(set.idleA&&set.idleA.length||set.c_breath)&&!IDLE_STILL[name])?' data-anim="1"':"";   /* 대기 움직임 띠가 있으면 ticker 가 src 를 바꾼다 (2026-09-20) */
+      const anim=(p==="idle"&&((set.idleA&&set.idleA.length||set.c_breath)&&!IDLE_STILL[name]||ZONE_OF[name]))?' data-anim="1"':"";   /* 대기 움직임 띠가 있으면 ticker 가 src 를 바꾼다 (2026-09-20) */
       /* 대기 띠의 칸 안에서 몸이 작게 그려지는 것들 — 띠에만 제 ph 를 준다 (사용자 2026-10-14).
          기본.png 는 몸을 꽉 채워 자르는데 띠 칸은 네모라 여백이 남는다. 그 여백만큼 키운다 */
       const ph=spPh(name,(anim&&IDLE_PH[name])?IDLE_PH[name]:v.ph);
@@ -35339,6 +35601,7 @@ function render(){
   puppetVisualSync();
   driftFxSync();
   forestSync();   /* 정령숲 — 도는 띠를 새로 그린 몸에 이어 붙인다 (src/fx/forest-fx.js) */
+  zoneSync();   /* 네 지역 — 위와 같다 (src/fx/zone-fx.js) */
   try{ reiZoneSync() }catch(e){}   /* 뇌관 — 폭풍 지대 표시 (사용자 2026-10-22) */
   try{ plagueZoneSync() }catch(e){}   /* 역병 지대 — 가장자리 띠 (2026-10-22) */
   foeFocusSync();
@@ -36132,6 +36395,7 @@ const GAME_VER="0.9";   /* 0.9 — 빌드 533(2026-12-22)부터 : 능력치 3배
 /* 업데이트 기록 — 타이틀 오른쪽 패널. 새 줄은 배포 때 tools/changelog-add.py 가 맨 앞에 더한다 (메시지 앞에 ★ 를 두면 중요 표시).
    옛 기록은 pages 저장소의 배포 커밋에서 뽑았다 (2026-09-16). 판이 바뀐 첫 빌드는 저절로 중요 */
 const CHANGELOG=[
+ {"b": 589, "v": "0.9", "d": "2027-01-02", "t": "네 지역 적의 새 그림과 연출 (핏빛 감옥, 고철의 무덤, 광기의 투기장, 마력의 탑), 기술 카드는 한 번에 모두 적용, 처치할 때 달려나가지 않음", "big": 1},
  {"b": 588, "v": "0.9", "d": "2027-01-02", "t": "취약 낱말 설명", "big": 0},
  {"b": 587, "v": "0.9", "d": "2027-01-02", "t": "도미니코 리워크 : 족쇄는 취약한 적을 기절, 지팡이는 보호막", "big": 0},
  {"b": 586, "v": "0.9", "d": "2027-01-02", "t": "휴대폰 카드 : 칸은 그대로, 글이 길면 글자만 줄임", "big": 0},
@@ -37913,7 +38177,7 @@ const CHANGELOG=[
  {"b": 2, "v": "0.1", "d": "2026-09-07", "t": "필드 격자 맵, 시간/일차/오염도, 주둔지, 상점/미지의 구역 UI, 보상 36종, 디버프 시스템", "big": 0},
  {"b": 1, "v": "0.1", "d": "2026-09-07", "t": "균열 전투 프로토타입 첫 배포", "big": 1},
 ];
-const BUILD_NO=588;
+const BUILD_NO=589;
 const UI_TXT={
   title:"균 열",
   sub:"갈라진 세상을 닫으러 간다",
@@ -47133,6 +47397,7 @@ function arFloor(side,slot){
 function arTrapSetFX(slot,tr){
   /* 떨어지는 그림은 칸에 놓일 덫과 자리 · 크기가 같다 — 닿는 순간 맞바꾸니 이음매가 없다 */
   const land=()=>{ if(tr) tr.landing=0; if(view==="battle") render() };
+  if(zoneBusy(slot,"덫 설치")){ land(); return }   /* 새 그림이 놓는다 */
   if(tr) tr.landing=1;
   if(view==="battle") render();
   const u=ICON_PNG.fx_ar_trap_set, g=document.querySelector(`#mySide .slot[data-slot="${slot}"] > .artrap`), r=g&&g.getBoundingClientRect();
@@ -47160,6 +47425,7 @@ function arTrapShutFX(slot){
 /* 던진 것이 날아간다 — 돌은 높은 궤도, 단검은 낮은 궤도로 돌면서 (사용자 2026-11-03).
    o.arc 높은 궤도 · o.spin 돈다 · o.z 크기 배율(단검 피해가 오를 때마다 조금씩 커진다) */
 function arThrowFX(fromSlot,toSlot,key,o){
+  if(zoneBusy(fromSlot)) return;   /* 새 그림에 던지는 것이 있다 */
   o=o||{}; const u=o.src||ICON_PNG[key]; if(!u) return;   /* src — 그림 주소를 바로 (떠돌이 상인이 던지는 카드 그림) */
   const a=bodyPoint("foe",fromSlot)||ctrOf("foe",fromSlot), b=bodyPoint("mine",toSlot)||ctrOf("mine",toSlot); if(!a||!b) return;
   const ms=Math.round((o.arc?480:340)*SPD), S=Math.round(58*(o.z||1));   /* 30 → 58 — 작아서 잘 안 보였다 (사용자 2026-11-14) */
@@ -47187,6 +47453,7 @@ function arSweepFX(key,side,slot,o){
     {duration:ms,easing:"cubic-bezier(.2,.7,.2,1)",fill:"forwards"}) }
 /* 거울 광선 — 충전 자세에서 대원 전장을 가로질러 (분해 빔과 같은 판형) */
 function arBeamFX(slot){
+  if(zoneBusy(slot)) return;   /* 새 그림에 빛줄기가 있다 */
   const u=ICON_PNG.fx_ar_mirror_beam; if(!u) return;
   const p=bodyPoint("foe",slot)||ctrOf("foe",slot); if(!p) return;
   const nd=spawn('<div class="arbeam"></div>',900); if(!nd) return;
@@ -48388,7 +48655,7 @@ function monteDown(t){
 /* ═══ 기술 카드 — 대원마다 자기 덱 (수형님 2026-12-29 · 12-30, 총괄 노트 systems-044) ═══
    본 게임, 연습장, 시뮬 모두 (2026-12-31). 덱이 있는 대원은 SD_HERO 에 적힌 대원뿐이고, 없는 대원에게는 아래 함수가 모두 곧바로 물러선다.
    ── 낱말 ──
-     적용 횟수  카드 한 장이 채울 수 있는 홈의 수 (c.left). 남은 만큼 손에 남는다
+     적용 횟수  카드 한 장이 채우는 홈의 수 (c.left). 한 번 내면 그만큼 한꺼번에 채운다 (수형님 2027-01-02). 빈 홈이 모자라 못 채운 만큼만 손에 남는다
      홈        기술마다 한 턴에 적용할 수 있는 최대 횟수 (sdMax). 턴이 바뀌면 전부 비운다
      카드의 남은 횟수와 홈의 사용량은 따로 센다
    ── 상태 h.sdk ── (전투마다 새로. 라운드가 바뀌면 소멸한 것만 빼고 다시 섞는다)
@@ -49012,8 +49279,10 @@ function sdApply(h,id,i){
   if(B.over||B.busy) return false;
   const c=sdFind(h,id), why=sdWhy(h,c,i); if(why){ say(why,"t2"); return false }
   const first=c.left===(SD_CARDS[c.k].use||1);   /* 이 손에서 처음 적용 — 카드를 낸 것은 한 장에 한 번 */
-  h.sdk.cells[i].push(c.x>1?{k:c.k,id:c.id,used:0,x:c.x}:{k:c.k,id:c.id,used:0}); c.left--; B._prC=null; sdTagSync(h);
-  const C=SD_CARDS[c.k]; if(C.now){ const L=h.sdk.cells[i], x=L[L.length-1]; x.used=1; sdTagSync(h); C.now(h); if(typeof sdUseFX==="function") sdUseFX(h,i,L.length-1) }
+  const C=SD_CARDS[c.k], L=h.sdk.cells[i], from=L.length, n=Math.min(c.left,sdMax(h,i)-from);
+  for(let q=0;q<n;q++) L.push(c.x>1?{k:c.k,id:c.id,used:0,x:c.x}:{k:c.k,id:c.id,used:0});
+  c.left-=n; B._prC=null; sdTagSync(h);
+  if(C.now) for(let j=from;j<from+n;j++){ L[j].used=1; sdTagSync(h); C.now(h); if(typeof sdUseFX==="function") sdUseFX(h,i,j) }
   say(`${sdN(c.k)} — ${h.sk[i].n}에 적용합니다.${c.left>0?` (남은 적용 ${c.left}회)`:""}`,"t1");
   if(c.left<=0) sdLeave(h,c);
   if(first) cardTrick(h);
@@ -57147,7 +57416,8 @@ function boundCheck(f){
   if(B.foes.some(x=>x.alive&&x.name==="사슬 간수")) return;
   f.awake=1; f.awakeTurns=0;
   if(f.deb) f.deb.bind=0;   /* 사슬이 끊겼으니 속박도 풀린다 (2026-09-29) */
-  fx({side:"foe",slot:f.slot,quake:1,s:"summon",ring:"#e0705a",glow:1,txt:"각성",cls:"crit",gap:200});
+  const fxRest=zoneUnbindFX(f);   /* 사슬이 끊기는 연출 (zone-fx.js) — 그림이 없으면 아래 한 줄만 */
+  fx({side:"foe",slot:f.slot,quake:1,s:"summon",ring:"#e0705a",glow:1,txt:"각성",cls:"crit",gap:fxRest||200});
   say(`${f.name}${jo(f.name,"ig")} 사슬을 끊고 각성합니다!`,"t1");
   bark(f,"awake",1);
   if(f.intent&&f.intent.t==="sk"){ f.intent={t:"wait"}; rollIntents(true) }   /* 묶인 채 정한 수는 버린다 */
@@ -57980,8 +58250,8 @@ function bark(u,cat,force,quiet){
    대원이 적을 처치한 타격 하나에만. 피해 · 판정은 손대지 않는다 — 줄(FXQ)의 칸과 틈, 그림 층만.
    · 시간표 하나 — kfinPlan 이 줄의 틈(1배속 ms)으로 ti(스팟→처치 타격) · 정지 · 무너짐을 정해 K.T 에 적고,
      spotFX 는 그 값에 연출 속도(SPD)를 **한 번만** 곱해 그린다 (줄도 SPD 를 한 번 곱한다).
-   · 근거리(melee) — 0~84 뒤로 13px, 84~245 파고듦(136 공격 자세), 245 명중. 1.095배(발 기준). 정지 뒤 +6px, 무너짐 68% 에서 188ms 복귀.
-     강한 강조(무대 끌어내기)로 이미 대상 앞이면(near) 그 움직임을 이어 쓴다 — 추가 접근 · 확대 없음.
+   · 근거리(melee) — 대원은 제자리에서 기술의 원래 동작으로 친다. 적 앞까지 달려나가던 움직임은 뺐다 (사용자 2027-01-02). 전장의 약한 확대는 그대로.
+     강한 강조(무대 끌어내기)로 이미 대상 앞이면(near) 전장 확대도 없다.
    · 원거리(ranged) — 대원 고정. 전장만 적 쪽으로 최대 13px(1360 폭) 수평 이동, 정지 뒤 35ms 머물렀다 한 번 복귀. 확대 · 상하 · 떨림 0.
    · 반응(react) — 도트 · 반격 등 직접 동작이 어색한 처치 : 대상 반응만.
    · 그슨대 조명(only) — 처치가 아니다 : 옛 암전 그대로 (konly).
@@ -58036,8 +58306,8 @@ function spotFX(slot,foeSlot,foeName,barkU,barkLine,kf){
         K_FIN.kd.push(x.slot) }) }
   kfinSync();
   const A=K_FIN, tm=(fn,ms)=>A.timers.push(setTimeout(()=>{ if(K_FIN===A) fn() },w(ms)));
-  /* 근거리 — 136ms(명중 245 기준)에 공격 자세, 복귀가 끝날 때까지 */
-  if(o.mode==="melee"&&!o.near&&!o.only){ const a0=Math.max(0,T.ti-KFIN_TI+136);
+  /* 근거리 — 명중 109ms 앞에 공격 자세, 정지가 풀리고 조금 뒤까지 (제자리) */
+  if(o.mode==="melee"&&!o.near&&!o.only){ const a0=Math.max(0,T.ti-109);
     tm(()=>{ try{ setPose("mine",slot,"atk",w(T.tr+188-a0)) }catch(e){} },a0) }
   /* 맞는 순간 — 전장의 다른 움직임을 정지만큼 세운다 (우리 것은 그 정지를 이미 품고 있다) · 외형 처치 연출 */
   tm(()=>{
@@ -58096,19 +58366,6 @@ function kfinPlay(key,el,keys,dur,origin,pseudo){
   let an; try{ an=el.animate(keys,op) }catch(e){ return }
   an._kf=1; an.currentTime=Math.min(dur,Math.max(0,Date.now()-A.at)); A.anims[key]=an;
 }
-/* 근거리 공격자 — 뒤로 무게 → 파고듦 → 명중 → +6px → 버팀 → 복귀 (1배속 ms 로 뽑고 길이에 SPD 를 곱한다) */
-function kfinHeroKeys(T,reach,sc,zoom){
-  const n=90, tot=T.te, d0=T.ti-KFIN_TI, back=13*sc, push=4*sc*Math.sign(reach||1), out=[];
-  for(let i=0;i<=n;i++){ const t=tot*i/n, u=t-d0, a=kfinWarp(t-T.ti,T.stop), ret=t>T.ti?kfSm((a-109)/231):0; let x=0,y=0;
-    if(u<=0) x=0;
-    else if(u<=84) x=-back*Math.sign(reach||1)*kfSm(u/84);
-    else if(t<=T.ti){ const v=(u-84)/(KFIN_TI-84), b0=-back*Math.sign(reach||1); x=b0+(reach-b0)*kfOut(v,1.6); y=-8*sc*Math.sin(Math.PI*v) }
-    else { x=(reach+push*kfSm(a/55))*(1-ret); y=-4*sc*Math.sin(Math.PI*ret) }
-    const k={offset:i/n,translate:`${x.toFixed(1)}px ${y.toFixed(1)}px`};
-    if(zoom){ const z=1+.045*kfSm((u-96)/139)*(1-ret); k.scale=z.toFixed(4) }
-    out.push(k) }
-  return out;
-}
 /* 대상 — 정지 동안 밝게, 피격 자세에서 무게가 풀리며 위에서 아래로 들쭉날쭉(4px) 지워진다. 바닥 아래로는 안 나간다 */
 function kfinFoeKeys(A,x,W,H){
   const o=A.o, T=A.T, sc=A.sc, mode=o.mode||"react", rng=mode==="ranged", crit=!!o.crit;
@@ -58161,15 +58418,6 @@ function kfinSync(){
   A.sc=W/KFIN_W;
   const t0=ctrOf("foe",o.foes[0].slot);
   if(A.dir==null){ const hx=h&&h.e?kfinLx(h.e)+h.e.offsetWidth/2:0, tx=t0&&t0.e?kfinLx(t0.e)+t0.e.offsetWidth/2:hx+1; A.dir=tx>=hx?1:-1 }
-  /* 공격자 — 근거리만, 대상 앞까지 (실제 몸 폭 · 무기 길이 : 두 그림 폭으로 멈출 자리) */
-  if(o.mode==="melee"&&!o.near&&!KFIN_RM&&h&&h.e){
-    const art=h.e.querySelector(".art");
-    if(A.reach==null){ const ta=t0&&t0.e&&t0.e.querySelector(".art"), hx=kfinLx(h.e)+h.e.offsetWidth/2, tx=t0&&t0.e?kfinLx(t0.e)+t0.e.offsetWidth/2:hx;
-      const gap=Math.max(62*A.sc,((art&&art.offsetWidth)||80)*.42+((ta&&ta.offsetWidth)||80)*.3);
-      A.reach=Math.round((tx-hx)-A.dir*gap); if(A.reach*A.dir<0) A.reach=0 }
-    const zoom=!(typeof HERO_CAST!=="undefined"&&HERO_CAST&&HERO_CAST.tier>=1);   /* 중간 강조는 이미 1.22배 — 크기는 그쪽 것 */
-    kfinPlay("hero",art,kfinHeroKeys(T,A.reach,A.sc,zoom),w(T.te),"50% 100%");
-  }
   /* 대상 */
   o.foes.forEach((x,i)=>{ const c=ctrOf("foe",x.slot); if(!c||!c.e||kd(x.slot)) return;
     const art=c.e.querySelector(".art"); if(!art) return;
@@ -60702,7 +60950,7 @@ function sdTake(h,id){ if(B.busy) return;
 function sdPut(h,id,i){ const c=sdFind(h,id); if(!c) return false;
   const why=B.busy?"":sdWhy(h,c,i); if(why){ say(why,"t2"); toast(why); return false }
   const G=document.querySelector(".ghost .sdt"), e=G||cfNode(h,c), a=e&&cfMid([...e.querySelectorAll(".sdg.rdy")].pop()||e), j=h.sdk.cells[i].length;   /* 빛이 떠나는 자리 — 적용하면 칸이 꺼지므로 먼저 잰다 */
-  if(!sdApply(h,id,i)) return false; sdGoldFX(h,i,j,a,!!G); sdSndOf("적용"); return true }
+  if(!sdApply(h,id,i)) return false; for(let q=j;q<h.sdk.cells[i].length;q++) sdGoldFX(h,i,q,a,!!G); sdSndOf("적용"); return true }
 
 /* ── 끌기 ── 들린 카드의 몸은 손패와 같다 (hand-drag.js 의 cardGhost). 놓는 순간 셈을 끝내고, 날아가는 것은 연출일 뿐이다 */
 const sdIn=(e,x,y)=>{ const r=e.getBoundingClientRect(); return x>=r.left&&x<=r.right&&y>=r.top&&y<=r.bottom };
@@ -60738,8 +60986,8 @@ function sdGrab(e){
     const b=live(); if(!b){ G.g.remove(); return } b.style.opacity="0"; const r=b.getBoundingClientRect(); G.fly(r.left+r.width/2,r.top+r.height/2,r.width/G.gc.offsetWidth,1,240,()=>{ b.style.opacity="" }) };
   document.addEventListener("pointermove",move); document.addEventListener("pointerup",up); document.addEventListener("pointercancel",stop) }
 /* 든 카드를 누른 홈의 기술에 — 적용한 카드를 고정해 보여 준다 */
-function sdDrop(i){ const h=sel.hero, S=SDU.sel; if(!S||S.who!==h.name||!sdPut(h,S.id,i)) return;
-  SDU.pin={who:h.name,i:i,j:h.sdk.cells[i].length-1}; SDU.hov=SDU.sel=null; render() }
+function sdDrop(i){ const h=sel.hero, S=SDU.sel, j=h.sdk.cells[i].length; if(!S||S.who!==h.name||!sdPut(h,S.id,i)) return;
+  SDU.pin={who:h.name,i:i,j:j}; SDU.hov=SDU.sel=null; render() }
 function sdClick(e){
   if(view!=="battle"||!sdLive()||!B) return;
   const q=s=>e.target.closest&&e.target.closest(s), eat=()=>{ e.preventDefault(); e.stopPropagation() }, g=q(".sdgem"), late=SDU.eat; SDU.eat=null;
@@ -64543,9 +64791,9 @@ function kfinUnwarp(a,S){
   if(a<=s2){ const k=.35/KFIN_RAMP, v=a-s1; return S+KFIN_SLOW+(-.3+Math.sqrt(.09+4*k*v))/(2*k) }
   return S+KFIN_SLOW+KFIN_RAMP+(a-s2);
 }
-const KFIN_TI=245, KFIN_RLEAD=180, KFIN_CRIT=36, KFIN_W=1360, KFIN_STAG={melee:24,ranged:42,react:24}, KFIN_STAG_MAX=120;
+const KFIN_TI=140, KFIN_RLEAD=180, KFIN_CRIT=36, KFIN_W=1360, KFIN_STAG={melee:24,ranged:42,react:24}, KFIN_STAG_MAX=120;
 const kfinKind=K=>K.kind==="last"?"last":K.kind==="elite"?"elite":K.foes.length>1?"multi":"normal";
-/* 줄에 적는다 — 스팟 e 의 앞당김(근거리 245 · 원거리 180 이 모자랄 때만), 데린저 총알 비행, 마지막 처치 타격 뒤의 기다림.
+/* 줄에 적는다 — 스팟 e 의 앞당김(근거리 140 · 원거리 180 이 모자랄 때만. 근거리 245 는 달려나가던 때의 것), 데린저 총알 비행, 마지막 처치 타격 뒤의 기다림.
    같은 칸을 여러 번 고쳐도(합쳐지는 처치 · 기술 카메라) 더했던 몫(_kAdd)을 빼고 다시 더한다 */
 function kfinPlan(e){
   const K=e&&e.kfin; if(!K||K.only||typeof FXQ==="undefined") return;
